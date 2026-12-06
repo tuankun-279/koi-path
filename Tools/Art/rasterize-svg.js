@@ -81,6 +81,9 @@ const HTML = [
   ['<div style="width:400px;height:400px;border-radius:44px;box-shadow:inset 0 0 120px 10px #fff"></div>', 'Board', 'vignette', 1, { w: 400, h: 400 }],
   // Light band of the clear sweep (M4)
   ['<div style="width:240px;height:64px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 50%,rgba(255,255,255,0))"></div>', 'Fx', 'band', 1, { w: 240, h: 64 }],
+  // Tide of the next-level koi current (M2): wavy crest (fill) and its ripple line, tinted water-top and ripple
+  ['<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="124" viewBox="0 0 1160 124"><path d="M0 70 C120 20 240 20 360 62 S600 110 720 64 S960 18 1160 60 V124 H0Z" fill="#fff"/></svg>', 'Backgrounds', 'wave_fill', 1, { w: 1160, h: 124 }],
+  ['<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="124" viewBox="0 0 1160 124"><path d="M0 76 C140 34 260 40 380 70 S620 104 740 72 S980 34 1160 70" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>', 'Backgrounds', 'wave_line', 1, { w: 1160, h: 124 }],
   // Rounded shapes for frames and cards, 9-sliced (radius in the name's FixedBorder entry)
   ['<div style="width:240px;height:240px;border-radius:84px;background:#fff"></div>', 'Common', 'ui_frame', 1, { w: 240, h: 240 }],
   ['<div style="box-sizing:border-box;width:240px;height:240px;border-radius:84px;border:4px solid #fff"></div>', 'Common', 'ui_frame_line', 1, { w: 240, h: 240 }],

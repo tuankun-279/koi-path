@@ -20,6 +20,7 @@ namespace KoiPath.EditorTools
         {
             var root = Stretch(Node("HomeScreen", null));
             var home = root.gameObject.AddComponent<HomeView>();
+            root.gameObject.AddComponent<CanvasGroup>();
             var bg = Img(Stretch(Node("Background", root)), null);
             Gradient(bg, UiRole.BackgroundTop, UiRole.BackgroundBottom);
             Role(Img(Box(Node("Spot", root), -200, -120, 1480, 1100), "Board/glow"), UiRole.Spot);
@@ -147,7 +148,124 @@ namespace KoiPath.EditorTools
                 new TankSwimmers.School { Group = 3, Fry = 2, Ax = 320, Ay = 200, Fx = 0.45f, Fy = 0.95f, Px = 1, Py = 4, Cy = -20, Lag = 0.55f },
             };
             home.Tank = sw;
+            home.Bubbles = Bubbles(inside, 11, 820);
+            home.Bubbles.transform.SetSiblingIndex(fxRt.GetSiblingIndex());
             Role(Pill(Stretch(Node("Line", tank)), "Common/ui_frame_line", 150), UiRole.TankLine).pixelsPerUnitMultiplier = 84f / 150f;
+        }
+
+        /// <summary>
+        /// #wipe: the screen transitions over everything (<see cref="ScreenWipe"/>): ripple wipe (water circle, two rings,
+        /// nine bubbles) and the next-level koi current (tide with a wavy crest, six schools, the level banner).
+        /// </summary>
+        public static GameObject BuildWipe(KoiPiece leader, KoiPiece fry)
+        {
+            var root = Stretch(Node("Wipe", null));
+            var wipe = root.gameObject.AddComponent<ScreenWipe>();
+            wipe.Group = root.gameObject.AddComponent<CanvasGroup>();
+            var caus = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPaths.UI + "/Backgrounds/caustics.png");
+            RawImage Caustics(RectTransform parent, string name)
+            {
+                var ri = Stretch(Node(name, parent)).gameObject.AddComponent<RawImage>();
+                ri.texture = caus;
+                ri.raycastTarget = false;
+                return ri;
+            }
+
+            // ripple wipe: a circle mask grows from the tapped point; the water inside stays fixed to the screen
+            var clip = Node("Clip", root);
+            clip.anchorMin = clip.anchorMax = new Vector2(0, 1);
+            clip.pivot = new Vector2(0.5f, 0.5f);
+            clip.sizeDelta = Vector2.zero;
+            var disc = Img(clip, "Common/circle");
+            disc.raycastTarget = true;
+            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var water = Node("Water", clip);
+            water.anchorMin = water.anchorMax = new Vector2(0.5f, 0.5f);
+            water.pivot = new Vector2(0.5f, 0.5f);
+            water.sizeDelta = new Vector2(1080, 1920);
+            var wimg = Img(water, null);
+            Gradient(wimg, UiRole.WaterTop, UiRole.WaterBottom);
+            wipe.Water = water;
+            wipe.Clip = clip;
+            wipe.Caustics = new[] { Caustics(water, "Caustics"), Caustics(water, "Caustics2") };
+            wipe.Bubbles = new Image[9];
+            for (int i = 0; i < 9; i++)
+            {
+                var b = Node("Bubble" + (i + 1), water);
+                b.anchorMin = b.anchorMax = new Vector2(0.5f, 0.5f);
+                b.sizeDelta = new Vector2(40, 40);
+                wipe.Bubbles[i] = Img(b, "Fx/bubble", new Color(1, 1, 1, 0));
+            }
+            wipe.Rings = new RectTransform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var r = Node("Ring" + (i + 1), root);
+                r.anchorMin = r.anchorMax = new Vector2(0, 1);
+                r.sizeDelta = new Vector2(120, 120);
+                Role(Img(r, "Fx/ring"), UiRole.Ripple);
+                wipe.Rings[i] = r;
+            }
+
+            // koi current: the tide (crest + water body) and the school
+            var tide = Node("Tide", root);
+            tide.anchorMin = new Vector2(0, 1);
+            tide.anchorMax = new Vector2(1, 1);
+            tide.pivot = new Vector2(0, 1);
+            tide.sizeDelta = new Vector2(0, 3000);
+            var body = Img(Box(Node("Body", tide), 0, 120, 1080, 2880), null);
+            Gradient(body, UiRole.WaterTop, UiRole.WaterBottom);
+            body.raycastTarget = true;
+            wipe.TideCaustics = new[] { Caustics(body.rectTransform, "Caustics"), Caustics(body.rectTransform, "Caustics2") };
+            Role(Img(Box(Node("Crest", tide), -40, 0, 1160, 124), "Backgrounds/wave_fill"), UiRole.WaterTop);
+            Role(Img(Box(Node("CrestLine", tide), -40, 0, 1160, 124), "Backgrounds/wave_line"), UiRole.Ripple, 0.9f);
+            wipe.Tide = tide;
+
+            var school = Layer(Node("School", root));
+            wipe.School = school;
+            wipe.Fish = new KoiPiece[18];
+            for (int f = 0; f < 6; f++)
+                for (int i = 0; i < 3; i++)
+                {
+                    bool lead = i == 0;
+                    var p = ((GameObject)PrefabUtility.InstantiatePrefab((lead ? leader : fry).gameObject, school)).GetComponent<KoiPiece>();
+                    // mockup mkSeg scale 1.15 (leader) and 1.2 (fry); the prefabs carry 0.84 and 0.92
+                    float k = lead ? 1.15f / 0.84f : 1.2f / 0.92f;
+                    p.Rect.localScale = new Vector3(k, k, 1);
+                    wipe.Fish[f * 3 + i] = p;
+                }
+
+            // banner: "Level N" 132 px, "Chapter n" 46 px muted, three 70 px pearls; top 820
+            var ban = Node("Banner", root);
+            ban.anchorMin = ban.anchorMax = new Vector2(0.5f, 1);
+            ban.pivot = new Vector2(0.5f, 1);
+            ban.sizeDelta = new Vector2(1080, 330);
+            ban.anchoredPosition = new Vector2(0, -820);
+            wipe.Banner = ban.gameObject.AddComponent<CanvasGroup>();
+            wipe.BannerTitle = Text(Box(Node("Title", ban), 0, 0, 1080, 140), "Level 13", Fonts.Display, 132, UiRole.Text, TextAlignmentOptions.Center);
+            wipe.BannerSub = Text(Box(Node("Chapter", ban), 0, 150, 1080, 60), "Chapter 1", Fonts.Body, 46, UiRole.TextMuted, TextAlignmentOptions.Center);
+            wipe.BannerPearls = new PearlView[3];
+            for (int i = 0; i < 3; i++)
+                wipe.BannerPearls[i] = Pearl(Box(Node("Pearl" + (i + 1), ban), (1080 - 3 * 70 - 2 * 18) / 2f + i * 88, 244, 70, 70));
+
+            wipe.Group.alpha = 0;
+            wipe.Group.blocksRaycasts = false;
+            root.gameObject.SetActive(false);
+            return root.gameObject;
+        }
+
+        /// <summary>Mockup bubbles(host, n): n rising bubbles in a tank of the given height (moved by <see cref="TankBubbles"/>).</summary>
+        internal static TankBubbles Bubbles(RectTransform inside, int n, float height)
+        {
+            var host = Layer(Node("Bubbles", inside));
+            var tb = host.gameObject.AddComponent<TankBubbles>();
+            tb.Height = height;
+            tb.Bubbles = new Image[n];
+            for (int i = 0; i < n; i++)
+            {
+                float size = 24 + i * 37 % 40;
+                tb.Bubbles[i] = Img(Box(Node("Bubble" + (i + 1), host), 40 + i * 131 % 800, height + 80 - size, size, size), "Fx/bubble", new Color(1, 1, 1, 0));
+            }
+            return tb;
         }
 
         /// <summary>.chap: 90, 1296, 900 x 120, radius 60; label 48, track 22 with nodes at 5 / 10 / 15, count 44, gift 112 with "+3".</summary>

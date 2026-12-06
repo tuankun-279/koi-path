@@ -33,6 +33,11 @@ namespace KoiPath.UI
         public TMP_Text HintCount;
         public CanvasGroup HintDim;
 
+        [Header("Intro (M3): top items drop in, the tool bar rises")]
+        public CanvasGroup[] DropIn = new CanvasGroup[0];
+        public CanvasGroup ToolBar;
+        public RectTransform LevelChip;
+
         [Header("Board overlay: 900 x 1200 board px, origin top-left")]
         public RectTransform Overlay;
         public HudPop ComboTemplate;
@@ -62,6 +67,9 @@ namespace KoiPath.UI
 
         bool _ready;
         float _now;
+        float _introAt = -10, _levelPopAt = -10;
+        Vector2[] _dropBase;
+        Vector2 _toolBase;
 
         /// <summary>Hook up buttons and pools. Called by <see cref="PlayController.Boot"/>; safe to call again.</summary>
         public void Init()
@@ -77,6 +85,9 @@ namespace KoiPath.UI
             FloatTemplate.gameObject.SetActive(false);
             _combos.Add(ComboTemplate);
             _floats.Add(FloatTemplate);
+            _dropBase = new Vector2[DropIn.Length];
+            for (int i = 0; i < DropIn.Length; i++) _dropBase[i] = ((RectTransform)DropIn[i].transform).anchoredPosition;
+            if (ToolBar != null) _toolBase = ((RectTransform)ToolBar.transform).anchoredPosition;
             if (Board != null) Board.SwimDone += OnSwimDone;
             HideOverlay();
         }
@@ -119,9 +130,50 @@ namespace KoiPath.UI
         // ---------- per frame ----------
 
         /// <summary>One frame, after the board (called by <see cref="PlayController.Step"/>).</summary>
+        /// <summary>Hold the HUD intro until <paramref name="at"/> and pop the level chip then (next-level current).</summary>
+        public void DelayIntro(float at)
+        {
+            if (_introAt > 0) _introAt = at;
+            _levelPopAt = at;
+        }
+
+        void TickIntro(float now)
+        {
+            if (_dropBase == null) return;
+            // mockup boardIntro: chips drop 50 px and fade in, 420 ms from 80 ms + 50 ms each; tools rise 80 px, 460 ms from 200 ms
+            float t = now - _introAt;
+            for (int i = 0; i < DropIn.Length; i++)
+            {
+                float e = _introAt < 0 ? 1 : Motion.EaseOut(Mathf.Clamp01((t - 0.08f - i * 0.05f) / 0.42f));
+                DropIn[i].alpha = e;
+                ((RectTransform)DropIn[i].transform).anchoredPosition = _dropBase[i] + new Vector2(0, 50f * (1 - e));
+            }
+            if (ToolBar != null)
+            {
+                float e = _introAt < 0 ? 1 : Motion.EaseOut(Mathf.Clamp01((t - 0.2f) / 0.46f));
+                ToolBar.alpha = e;
+                ((RectTransform)ToolBar.transform).anchoredPosition = _toolBase - new Vector2(0, 80f * (1 - e));
+            }
+            if (_introAt > 0 && t > 0.7f) _introAt = -10;
+            if (LevelChip != null)
+            {
+                // lvlChip pop after the current: scale 1 -> 1.18 -> 1, 420 ms ease-pop
+                float k = (now - _levelPopAt) / 0.42f;
+                float s = k > 0 && k < 1 ? 1 + 0.18f * Mathf.Sin(Mathf.PI * Motion.EaseOut(k)) : 1;
+                LevelChip.localScale = new Vector3(s, s, 1);
+            }
+        }
+
+        /// <summary>Clear sweep: the life pearls swell one after another (90 ms apart).</summary>
+        public void PulsePearls(float now)
+        {
+            for (int i = 0; i < Pearls.Length; i++) Pearls[i].Pulse(now, i * 0.09f);
+        }
+
         public void Tick(float now)
         {
             _now = now;
+            TickIntro(now);
             var flow = Game != null ? Game.Flow : null;
             var s = flow?.Session;
             if (s == null) return;
@@ -191,6 +243,8 @@ namespace KoiPath.UI
             switch (e.Kind)
             {
                 case GameEventKind.LevelStarted:
+                    _introAt = Game.Flow.Save.Motion == 0 ? -10 : now;
+                    _levelPopAt = -10;
                     HideOverlay();
                     _comboOf.Clear();
                     _tutorialDimmed = false;

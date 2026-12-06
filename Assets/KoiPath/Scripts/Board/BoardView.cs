@@ -31,6 +31,10 @@ namespace KoiPath.UI
         public FxLayer Fx;
         public Image Vignette;
 
+        [Header("Clear sweep (M4)")]
+        public Image Sweep;
+        public Image ClearGlow;
+
         [Header("Prefabs")]
         public KoiPiece LeaderPrefab;
         public KoiPiece FryPrefab;
@@ -71,6 +75,16 @@ namespace KoiPath.UI
         float _now;
         double _nowD;
 
+        // M3 board intro: start time (seconds) or a negative value when no intro is running
+        double _introAt = -10;
+        bool _introOn;
+        bool[] _rippled = new bool[0];
+        float _canalA = 1, _lineA = 1;
+        float _sweepAt = -10;
+
+        /// <summary>The player turned motion off in Settings (mockup prefers-reduced-motion).</summary>
+        bool Reduced => _flow != null && _flow.Save.Motion == 0;
+
         public PlaySession Session => _s;
 
         void OnEnable() => Themes.Changed += ApplyTheme;
@@ -110,6 +124,8 @@ namespace KoiPath.UI
                 var t = _tablePool.Count > 0 ? _tablePool.Pop() : Instantiate(TurntablePrefab, Tables);
                 t.gameObject.SetActive(true);
                 t.Setup(kv, s.MirrorKind(kv), CellPos(kv));
+                t.transform.localScale = Vector3.one;
+                t.transform.localEulerAngles = Vector3.zero;
                 _tables[kv] = t;
                 _shownKind[kv] = s.MirrorKind(kv);
             }
@@ -126,6 +142,7 @@ namespace KoiPath.UI
                     p.transform.SetAsLastSibling();
                     p.Setup(GroupColour(g), Random.Range(0f, 1.2f));
                     p.SetNudge(Vector2.zero);
+                    p.SetPop(1);
                     sc.Pieces.Add(p);
                 }
                 _schools.Add(sc);
@@ -133,6 +150,16 @@ namespace KoiPath.UI
             }
             RefreshLines();
             ApplyTheme();
+            _introAt = Reduced ? -10 : now;
+            _rippled = new bool[s.GroupCount];
+            _introOn = _introAt > 0;
+            if (_introOn) TickIntro();
+        }
+
+        /// <summary>Hold the board intro until <paramref name="at"/> (the next-level current covers the board until then).</summary>
+        public void DelayIntro(double at)
+        {
+            if (_introAt > 0) _introAt = at;
         }
 
         IEnumerable<int> Turntables()
@@ -156,6 +183,9 @@ namespace KoiPath.UI
             Fx.Clear();
             _active = -1;
             _shakeStart = -10;
+            _introOn = false;
+            _canalA = _lineA = 1;
+            CanalWall.color = CanalBody.color = Color.white;
             foreach (var q in new[] { Tiles, TileLines, CanalWall, CanalBody, Chevrons, LineGlow, LineDots }) { q.Clear(); q.Rebuild(); }
         }
 
@@ -431,11 +461,107 @@ namespace KoiPath.UI
                 foreach (var p in sc.Pieces) p.Tick(_now);
             }
             foreach (var t in _tables.Values) t.Tick(_now);
+            if (_introOn) TickIntro();
             TickCanals();
             DrawLines();
             TickCaustics();
             TickShake();
+            TickSweep();
             Fx.Tick(_now);
+        }
+
+        // ---------- M3 board intro ----------
+
+        void TickIntro()
+        {
+            // mockup boardIntro: tiles 320 ms, 22 ms per diagonal step; turntables spin in 520 ms from 260 ms + 90 ms each;
+            // canal fades in 400 ms from 200 ms; schools pop in 420 ms from 380 ms + 85 ms each (55 ms per fish) with a
+            // ripple at the head; swim lines fade in 400 ms from 900 ms
+            float t = (float)(_nowD - _introAt);
+            bool done = t >= 1.5f;
+            var size = new Vector2(Cell - 14, Cell - 14);
+            Tiles.Clear();
+            TileLines.Clear();
+            for (int c = 0; c < Board.N; c++)
+            {
+                float k = done ? 1 : Mathf.Clamp01((t - (Board.X(c) + Board.Y(c)) * 0.022f) / 0.32f);
+                float e = k <= 0 ? 0 : Motion.EaseOut(k);
+                var col = new Color(1, 1, 1, Mathf.Clamp01(e));
+                Tiles.Add(CellPos(c), size * Mathf.Lerp(0.6f, 1f, e), 0, col);
+                TileLines.Add(CellPos(c), size * Mathf.Lerp(0.6f, 1f, e), 0, col);
+            }
+            Tiles.Rebuild();
+            TileLines.Rebuild();
+
+            int i = 0;
+            foreach (var tv in _tables.Values)
+            {
+                float k = done ? 1 : Mathf.Clamp01((t - 0.26f - i * 0.09f) / 0.52f);
+                float e = k <= 0 ? 0 : Motion.EasePop(k);
+                tv.transform.localScale = new Vector3(e, e, 1);
+                tv.transform.localEulerAngles = new Vector3(0, 0, 180f * (1 - e));
+                i++;
+            }
+
+            _canalA = done ? 1 : Mathf.Clamp01((t - 0.2f) / 0.4f);
+            var cc = new Color(1, 1, 1, _canalA);
+            CanalWall.color = cc;
+            CanalBody.color = cc;
+            _lineA = done ? 1 : Mathf.Clamp01((t - 0.9f) / 0.4f);
+
+            for (int g = 0; g < _schools.Count; g++)
+            {
+                float d = 0.38f + g * 0.085f;
+                var sc = _schools[g];
+                for (int p = 0; p < sc.Pieces.Count; p++)
+                {
+                    float k = done ? 1 : Mathf.Clamp01((t - d - p * 0.055f) / 0.42f);
+                    sc.Pieces[p].SetPop(k <= 0 ? 0 : Motion.EasePop(k));
+                }
+                if (!_rippled[g] && t >= d && !done)
+                {
+                    _rippled[g] = true;
+                    Fx.TapRipple(CellPos(_s.Level.Fams[g].Cells[0]));
+                }
+            }
+            if (done) _introOn = false;
+        }
+
+        // ---------- M4 clear sweep ----------
+
+        /// <summary>The last school left: a light band sweeps the board, the inside glows and bubbles rise (mockup clearThenResult).</summary>
+        public void ClearSweep(double now)
+        {
+            SetNow(now);
+            _sweepAt = _now;
+            for (int i = 0; i < 10; i++)
+                Fx.BubbleAt(new Vector2(Random.Range(80f, Board.Cols * Cell - 80f), -Random.Range(200f, Board.Rows * Cell - 80f)), i * 0.045f);
+        }
+
+        void TickSweep()
+        {
+            if (Sweep == null) return;
+            float k = (_now - _sweepAt) / 0.62f;
+            bool on = k >= 0 && k < 1;
+            Sweep.gameObject.SetActive(on);
+            if (on)
+            {
+                // .sweep: 380 x 1600 at (-500, -200), rotated 20 deg, moves 1500 px right, cubic-bezier(.4, 0, .2, 1)
+                float e = Motion.Bezier(0.4f, 0f, 0.2f, 1f, k);
+                Sweep.rectTransform.anchoredPosition = new Vector2(-500 + 190 + 1500 * e, -(-200 + 800));
+                var c = Role(UiRole.GlassHi);
+                c.a = 0.8f;
+                Sweep.color = c;
+            }
+            float g = (_now - _sweepAt) / 0.7f;
+            bool glow = g >= 0 && g < 1;
+            ClearGlow.gameObject.SetActive(glow);
+            if (glow)
+            {
+                var c = Role(UiRole.GlassHi);
+                c.a = g < 0.4f ? 0.9f * g / 0.4f : 0.9f * (1 - (g - 0.4f) / 0.6f);
+                ClearGlow.color = c;
+            }
         }
 
         void TickSwim(int g, School sc, double now)
@@ -518,7 +644,7 @@ namespace KoiPath.UI
             Chevrons.Clear();
             float ph = (_now / 1.4f) % 1f;
             float a = Mathf.Sin(ph * Mathf.PI);
-            var c = new Color(1, 1, 1, a);
+            var c = new Color(1, 1, 1, a * _canalA);
             foreach (var (pos, ang) in _chevrons)
             {
                 var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
@@ -533,7 +659,13 @@ namespace KoiPath.UI
                     float k = 0.5f - 0.5f * Mathf.Cos(_now * Mathf.PI * 2f / 1.4f);
                     img.rectTransform.anchoredPosition = pos + dir * (12f * k);
                     var col = img.color;
-                    col.a = Mathf.Lerp(0.85f, 1f, k);
+                    col.a = Mathf.Lerp(0.85f, 1f, k) * _canalA;
+                    img.color = col;
+                }
+                else
+                {
+                    var col = img.color;
+                    col.a = _canalA;
                     img.color = col;
                 }
             }
@@ -551,8 +683,8 @@ namespace KoiPath.UI
                 bool on = g == _active, hint = _s.HintGroup == g;
                 var col = GroupColour(g);
                 float dot = hint ? 15f : on ? 14f : 9f;
-                col.a = on || hint ? 1f : 0.42f;
-                float glowA = hint ? Mathf.Lerp(0.3f, 0.12f, 0.5f - 0.5f * Mathf.Cos(_now * Mathf.PI * 2f / 1.6f)) : on ? 0.2f : 0f;
+                col.a = (on || hint ? 1f : 0.42f) * _lineA;
+                float glowA = _lineA * (hint ? Mathf.Lerp(0.3f, 0.12f, 0.5f - 0.5f * Mathf.Cos(_now * Mathf.PI * 2f / 1.6f)) : on ? 0.2f : 0f);
                 Vector2 prev = Px(sc.Line[0], sc.Line[1]);
                 float walked = 0;
                 for (int i = 2; i + 1 < sc.Line.Count; i += 2)

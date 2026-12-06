@@ -45,6 +45,11 @@ namespace KoiPath.UI
             SetAlpha(Glow, 0);
         }
 
+        /// <summary>Clear sweep: the pearl swells to 1.3 and back in 360 ms after <paramref name="delay"/> s.</summary>
+        public void Pulse(float now, float delay) => _pulseAt = now + delay;
+
+        float _pulseAt = -10;
+
         public void Drain(float now)
         {
             if (!_full) return;
@@ -56,6 +61,9 @@ namespace KoiPath.UI
         public void Tick(float now)
         {
             float size = ((RectTransform)transform).rect.width;
+            float pk = (now - _pulseAt) / 0.36f;
+            float ps = pk > 0 && pk < 1 ? 1 + 0.3f * Mathf.Sin(Mathf.PI * Motion.EaseOut(pk)) : 1;
+            transform.localScale = new Vector3(ps, ps, 1);
             var th = Themes.Current;
             float glowOp = th != null ? 0.35f + th.GlowOpacity * 0.4f : 0.5f;
             if (_drainAt > 0)

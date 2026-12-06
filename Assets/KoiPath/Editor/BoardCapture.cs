@@ -191,6 +191,40 @@ namespace KoiPath.EditorTools
                 Run(ctrl, ref t, 0.4);
                 Shot(cam, dir, $"settings_{th}");
                 app.Sheet.Close();
+
+                // motion: M1 ripple wipe from the Play button, M3 board intro, M4 clear sweep, M2 koi current
+                Run(ctrl, ref t, 0.3);
+                app.Navigate(() => app.StartMain(12), (RectTransform)app.Home.PlayButton.transform);
+                Run(ctrl, ref t, 0.3);
+                Shot(cam, dir, $"motion_{th}_1_wipe");
+                Run(ctrl, ref t, 0.3);
+                Shot(cam, dir, $"motion_{th}_2_intro");
+                Run(ctrl, ref t, 0.35);
+                Shot(cam, dir, $"motion_{th}_3_intro");
+                Run(ctrl, ref t, 1.5);
+                s = flow.Session;
+                for (int k = 0; k < 40 && !s.Done; k++)
+                {
+                    int g = s.SolveFirstMove();
+                    if (g < 0) break;
+                    flow.TapGroup(g, t);
+                    Run(ctrl, ref t, 0.5);
+                }
+                for (int k = 0; k < 600 && !ctrl.Board.Sweep.gameObject.activeSelf; k++) Run(ctrl, ref t, 1.0 / 60);
+                Run(ctrl, ref t, 0.22);
+                Shot(cam, dir, $"motion_{th}_4_sweep");
+                for (int k = 0; k < 600 && !ctrl.Result.IsOpen; k++) Run(ctrl, ref t, 1.0 / 60);
+                Run(ctrl, ref t, 0.1);
+                Shot(cam, dir, $"motion_{th}_5_result");
+                Run(ctrl, ref t, 2.0);
+                app.NextLevel(13);
+                Run(ctrl, ref t, 0.6);
+                Shot(cam, dir, $"motion_{th}_6_current");
+                Run(ctrl, ref t, 0.6);
+                Shot(cam, dir, $"motion_{th}_7_banner");
+                Run(ctrl, ref t, 1.2);
+                Shot(cam, dir, $"motion_{th}_8_intro");
+                Run(ctrl, ref t, 2.0);
             }
             Debug.Log("[KoiPath] Board captures written to " + dir);
         }

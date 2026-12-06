@@ -56,6 +56,16 @@ namespace KoiPath.UI
             Rot.localEulerAngles = new Vector3(0, 0, -angle);
         }
 
+        Vector3 _baseScale;
+        bool _hasBase;
+
+        /// <summary>Pop-in scale of the board intro (1 = the prefab's own scale).</summary>
+        public void SetPop(float s)
+        {
+            if (!_hasBase) { _baseScale = Rect.localScale; _hasBase = true; }
+            Rect.localScale = _baseScale * s;
+        }
+
         /// <summary>Extra offset for the blocked nudge (board px, y up).</summary>
         public void SetNudge(Vector2 offset) => _nudge = offset;
 

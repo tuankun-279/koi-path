@@ -1,6 +1,8 @@
 using System;
+using KoiPath.Core;
 using KoiPath.Game;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace KoiPath.UI
 {
@@ -14,6 +16,7 @@ namespace KoiPath.UI
         public GameObject PlayScreen;
         public HomeView Home;
         public ModalView Sheet;
+        public ScreenWipe Wipe;
 
         [Header("Sheet icons")]
         public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon;
@@ -21,8 +24,12 @@ namespace KoiPath.UI
         bool _wired;
         Action _afterSettings;
         float _now;
+        WinResult _win;
+        float _winAt;
+        float _holdIntroUntil = -10;
 
-        static double Clock => Time.unscaledTimeAsDouble;
+        // the clock of the last frame step (tools drive the game with their own clock)
+        double Clock => _now > 0 ? _now : Time.unscaledTimeAsDouble;
 
         GameFlow Flow => Game.Flow;
 
@@ -39,13 +46,17 @@ namespace KoiPath.UI
             if (_wired) return;
             _wired = true;
             Home.Init();
-            Home.PlayRequested += () => StartMain(Flow.NextLevel);
+            Home.PlayRequested += () => Navigate(() => StartMain(Flow.NextLevel), (RectTransform)Home.PlayButton.transform);
             Home.DailyRequested += OpenDaily;
             Home.SettingsRequested += () => OpenSettings(null);
-            Game.Modals.HomeRequested += ShowHome;
+            Game.Modals.HomeRequested += () => Navigate(ShowHome);
             Game.Modals.SettingsRequested += () => OpenSettings(null);
             Game.Result.HomeRequested += ShowHome;
             Game.Result.StreakRequested += () => { ShowHome(); OpenDaily(); };
+            Game.Result.Navigate = a => Navigate(a);
+            Game.Result.NextLevel = NextLevel;
+            Game.Result.WinIntercept = OnWin;
+            Game.Event += OnEvent;
             Game.Stepped += Tick;
         }
 
@@ -54,6 +65,68 @@ namespace KoiPath.UI
             _now = now;
             Home.Tick(now);
             Sheet.Tick(now);
+            if (_win != null && now >= _winAt)
+            {
+                // M4 then M1: the result opens from the board centre
+                var win = _win;
+                _win = null;
+                Wipe.Ripple(Wipe.PointOf((RectTransform)Game.Board.transform), () => Game.Result.Show(win, _now),
+                    () => (RectTransform)Game.Result.transform, now);
+            }
+            if (Wipe != null) Wipe.Tick(now);
+        }
+
+        // ---------- transitions ----------
+
+        /// <summary>The player turned motion off in Settings: screens switch at once.</summary>
+        bool Animate => Wipe != null && Flow.Save.Motion != 0;
+
+        /// <summary>M1: run <paramref name="switchTo"/> under the ripple wipe opened from <paramref name="from"/> (the pressed button).</summary>
+        public void Navigate(Action switchTo, RectTransform from = null)
+        {
+            if (!Animate) { switchTo(); return; }
+            if (Wipe.Busy) return;
+            if (from == null && EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
+                from = EventSystem.current.currentSelectedGameObject.transform as RectTransform;
+            Wipe.Ripple(Wipe.PointOf(from), switchTo, CurrentScreen, _now);
+        }
+
+        RectTransform CurrentScreen()
+        {
+            if (Home.gameObject.activeSelf) return (RectTransform)Home.transform;
+            if (Game.Result.gameObject.activeSelf) return (RectTransform)Game.Result.transform;
+            return (RectTransform)PlayScreen.transform;
+        }
+
+        /// <summary>M2: the next main level arrives on the koi current; the board intro waits for the tide to drain.</summary>
+        public void NextLevel(int n)
+        {
+            if (!Animate) { Flow.StartMain(n, Clock); return; }
+            if (Wipe.Busy) return;
+            Wipe.Current(n, Levels.ChapterOf(n) + 1, () =>
+            {
+                _holdIntroUntil = _now + 1.0f;
+                Game.Result.gameObject.SetActive(false);
+                Flow.StartMain(n, Clock);
+            }, null, _now);
+        }
+
+        void OnWin(WinResult r, float now)
+        {
+            if (!Animate) { Game.Result.Show(r, now); return; }
+            // M4: light sweep, pearls pulse, bubbles; the result opens 560 ms later
+            Game.Board.ClearSweep(now);
+            if (Game.Hud != null) Game.Hud.PulsePearls(now);
+            _win = r;
+            _winAt = now + 0.56f;
+        }
+
+        void OnEvent(GameEvent e)
+        {
+            if (e.Kind != GameEventKind.LevelStarted || _holdIntroUntil < _now) return;
+            Game.Board.DelayIntro(_holdIntroUntil);
+            if (Game.Hud != null) Game.Hud.DelayIntro(_holdIntroUntil);
+            _holdIntroUntil = -10;
         }
 
         public void ShowHome()
@@ -91,7 +164,8 @@ namespace KoiPath.UI
                 DailyIcon, UiRole.Accent, _now);
             Sheet.Week.gameObject.SetActive(true);
             Sheet.Week.Fill(s, DateTime.Now);
-            Sheet.Primary.Set(Loc.T(done ? GameText.ReplayToday : GameText.PlayToday), PlayIcon, StartDaily);
+            Sheet.Primary.Set(Loc.T(done ? GameText.ReplayToday : GameText.PlayToday), PlayIcon,
+                () => Navigate(StartDaily, (RectTransform)Sheet.Primary.transform));
             Sheet.Link.Set(Loc.T(GameText.Close), null, Sheet.Close);
             Sheet.Done();
         }

@@ -65,17 +65,26 @@ namespace KoiPath.EditorTools
                 hud.Pearls[i] = Pearl(Box(Node("Pearl" + (i + 1), lives), pad + i * (pearl + gap), (108 - pearl) / 2, pearl, pearl));
 
             // tools (.tools): lilac circles 150 at top 1640, centres 240 / 540 / 840; labels 36 px muted at top 1802
-            hud.Undo = Tool(root, "Undo", "Icons/ic_undo", 240, GameText.Undo);
-            hud.Hint = Tool(root, "Hint", "Icons/ic_hint", 540, GameText.Hint);
-            hud.Restart = Tool(root, "Restart", "Icons/ic_restart", 840, GameText.Restart);
+            var tools = Stretch(Node("Tools", root));
+            hud.ToolBar = tools.gameObject.AddComponent<CanvasGroup>();
+            hud.Undo = Tool(tools, "Undo", "Icons/ic_undo", 240, GameText.Undo);
+            hud.Hint = Tool(tools, "Hint", "Icons/ic_hint", 540, GameText.Hint);
+            hud.Restart = Tool(tools, "Restart", "Icons/ic_restart", 840, GameText.Restart);
             hud.HintDim = hud.Hint.gameObject.AddComponent<CanvasGroup>();
             // .cnt: 56 px at right -6 top -6, primary, 4 px rim, 38 px
             var cnt = Box(Node("Count", (RectTransform)hud.Hint.transform), 150 - 56 + 6, -6, 56, 56);
             PrimarySurface(cnt, 28, 4);
             hud.HintCount = Text(Stretch(Node("Text", cnt)), "3", Fonts.Display, 38, UiRole.OnPrimary, TextAlignmentOptions.Center);
 
+            hud.LevelChip = lvl;
+            hud.DropIn = new[]
+            {
+                lvl.gameObject.AddComponent<CanvasGroup>(), hud.Pause.gameObject.AddComponent<CanvasGroup>(),
+                grp.gameObject.AddComponent<CanvasGroup>(), lives.gameObject.AddComponent<CanvasGroup>(),
+            };
+
             Overlay(hud, board);
-            Result(root);
+            Result(root, view);
             Modal(root, hud);
             return hud;
         }
@@ -182,10 +191,11 @@ namespace KoiPath.EditorTools
         /// at 760; .sub 46 px at 906; #rate pearls 150 px, 50 apart at 990; #reward 130,1190 820 x 210 radius 70;
         /// .res-next 100,1456 880 x 176 (68 px); .res-row 100 / 555, 1680, 425 x 140.
         /// </summary>
-        static void Result(RectTransform root)
+        static void Result(RectTransform root, BoardView board)
         {
             var r = Stretch(Node("Result", root));
             var view = r.gameObject.AddComponent<ResultView>();
+            r.gameObject.AddComponent<CanvasGroup>();
             var bg = Img(Stretch(Node("Background", r)), null);
             Gradient(bg, UiRole.BackgroundTop, UiRole.BackgroundBottom);
             bg.raycastTarget = true;
@@ -211,7 +221,25 @@ namespace KoiPath.EditorTools
             view.Glow = Role(Img(At(Node("Glow", inside), Vector2.zero, new Vector2(420, 420)), "Board/glow"), UiRole.Spot);
             view.BurstImage = Img(At(Node("Burst", inside), Vector2.zero, new Vector2(760, 760)), "Fx/burst");
             view.Burst = view.BurstImage.rectTransform;
+            // mockup resSw: three schools orbiting the lotus, scale 1.3 in a 900 x 580 tank
+            var fish = Layer(Node("Koi", inside));
+            var sw = inside.gameObject.AddComponent<TankSwimmers>();
+            sw.LeaderPrefab = board.LeaderPrefab;
+            sw.FryPrefab = board.FryPrefab;
+            sw.Host = fish;
+            sw.Scale = 1.3f;
+            sw.Size = new Vector2(900, 580);
+            sw.Schools = new[]
+            {
+                new TankSwimmers.School { Group = 2, Fry = 3, Orbit = true, Rx = 250, Ry = 150, Dir = 0.55f, Px = 0, Lag = 0.7f },
+                new TankSwimmers.School { Group = 3, Fry = 2, Orbit = true, Rx = 320, Ry = 190, Dir = -0.42f, Px = 2.2f, Lag = 0.67f },
+                new TankSwimmers.School { Group = 4, Fry = 1, Orbit = true, Rx = 370, Ry = 225, Dir = 0.34f, Px = 4.1f, Lag = 0.7f },
+            };
+            view.Swimmers = sw;
             view.Lotus = Img(At(Node("Lotus", inside), Vector2.zero, new Vector2(190, 190)), "Common/lotus").rectTransform;
+            view.Bubbles = HomeBuilder.Bubbles(inside, 7, 580);
+            view.Rays = rays;
+            view.Caustics = caus;
             Role(Pill(Stretch(Node("Line", tank)), "Common/ui_frame_line", 130), UiRole.TankLine).pixelsPerUnitMultiplier = 84f / 130f;
 
             view.Title = Text(Box(Node("Title", r), 0, 760, 1080, 146), "Great!", Fonts.Display, 132, UiRole.Text, TextAlignmentOptions.Center);

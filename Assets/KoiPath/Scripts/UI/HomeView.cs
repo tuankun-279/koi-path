@@ -24,6 +24,7 @@ namespace KoiPath.UI
         public Image[] ChapterNodes;
         public RectTransform Gift;
         public TankSwimmers Tank;
+        public TankBubbles Bubbles;
         public Image[] Rays;          // tank light shafts; alpha from the theme (ray-op), the second layer weaker
         public RawImage Caustics;     // drifting caustics; alpha from the theme (caustic-op)
         public RectTransform Sheet;
@@ -106,6 +107,7 @@ namespace KoiPath.UI
         {
             if (!gameObject.activeSelf) return;
             if (Tank != null) Tank.Tick(now);
+            if (Bubbles != null) Bubbles.Tick(now);
             if (Caustics != null)
             {
                 var r = Caustics.uvRect;

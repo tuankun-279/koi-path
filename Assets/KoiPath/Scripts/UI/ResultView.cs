@@ -22,6 +22,10 @@ namespace KoiPath.UI
         public Image BurstImage;
         public RectTransform Lotus;
         public Image Glow;
+        public TankSwimmers Swimmers;
+        public TankBubbles Bubbles;
+        public Image Rays;
+        public RawImage Caustics;
 
         [Header("Texts")]
         public TMP_Text Title, Sub, Extras;
@@ -43,6 +47,15 @@ namespace KoiPath.UI
         /// <summary>Daily win: the player wants to see the streak.</summary>
         public event Action StreakRequested;
 
+        /// <summary>Set by the app flow: plays the clear sweep and the ripple wipe, then calls <see cref="Show"/>.</summary>
+        public Action<WinResult, float> WinIntercept;
+
+        /// <summary>Set by the app flow: wraps a screen change in the ripple wipe (the action runs once covered).</summary>
+        public Action<Action> Navigate;
+
+        /// <summary>Set by the app flow: the next main level through the koi current.</summary>
+        public Action<int> NextLevel;
+
         float _shownAt = -10;
         int _countFrom, _countTo;
         bool _counted;
@@ -56,7 +69,11 @@ namespace KoiPath.UI
         public void Handle(GameEvent e, float now)
         {
             if (e.Kind == GameEventKind.LevelStarted) gameObject.SetActive(false);
-            else if (e.Kind == GameEventKind.Won && e.Win != null) Show(e.Win, now);
+            else if (e.Kind == GameEventKind.Won && e.Win != null)
+            {
+                if (WinIntercept != null) WinIntercept(e.Win, now);
+                else Show(e.Win, now);
+            }
         }
 
         public void Show(WinResult r, float now)
@@ -64,6 +81,11 @@ namespace KoiPath.UI
             var flow = Game.Flow;
             var th = Themes.Current;
             _accent = "#" + ColorUtility.ToHtmlStringRGB(th != null ? th.Get(UiRole.Accent) : Color.white);
+            if (th != null)
+            {
+                Rays.color = new Color(1, 1, 1, th.RayOpacity);
+                Caustics.color = new Color(1, 1, 1, th.CausticOpacity);
+            }
             bool daily = r.Mode == KoiPath.Game.PlayMode.Daily;
             Title.text = Loc.T(daily ? GameText.DailyDone : GameText.Great);
             Sub.text = daily ? Loc.F(GameText.DailyStreakLong, r.DailyStreak) : Loc.F(GameText.LevelDone, r.N);
@@ -105,19 +127,23 @@ namespace KoiPath.UI
 
             if (daily)
             {
-                Next.Set(Loc.T(GameText.SeeStreak), null, () =>
+                Next.Set(Loc.T(GameText.SeeStreak), null, () => Go(() =>
                 {
                     gameObject.SetActive(false);
                     if (StreakRequested != null) StreakRequested();
-                    else GoHome();
-                });
-                Replay.Set(Loc.T(GameText.Restart), ReplayIcon, () => flow.StartDaily(Clock));
+                    else Home0();
+                }));
+                Replay.Set(Loc.T(GameText.Restart), ReplayIcon, () => Go(() => flow.StartDaily(Clock)));
             }
             else
             {
                 int n = r.N;
-                Next.Set(Loc.T(GameText.Next), NextIcon, () => flow.StartMain(n + 1, Clock));
-                Replay.Set(Loc.T(GameText.Restart), ReplayIcon, () => flow.StartMain(n, Clock));
+                Next.Set(Loc.T(GameText.Next), NextIcon, () =>
+                {
+                    if (NextLevel != null) NextLevel(n + 1);
+                    else flow.StartMain(n + 1, Clock);
+                });
+                Replay.Set(Loc.T(GameText.Restart), ReplayIcon, () => Go(() => flow.StartMain(n, Clock)));
             }
             Home.Set(Loc.T(GameText.Home), HomeIcon, GoHome);
             if (Next.Icon != null) Next.Icon.transform.SetAsLastSibling();   // mockup: label, then the arrow
@@ -142,7 +168,15 @@ namespace KoiPath.UI
             RewardPlus.text = plus;
         }
 
-        void GoHome()
+        void Go(Action a)
+        {
+            if (Navigate != null) Navigate(a);
+            else a();
+        }
+
+        void GoHome() => Go(Home0);
+
+        void Home0()
         {
             gameObject.SetActive(false);
             if (HomeRequested != null) HomeRequested();
@@ -171,6 +205,14 @@ namespace KoiPath.UI
             float gs = Mathf.Lerp(0.9f, 1.08f, 0.5f + 0.5f * Mathf.Sin(now * Mathf.PI / 3f));
             Glow.rectTransform.localScale = new Vector3(gs, gs, 1);
             foreach (var p in Rate) p.Tick(now);
+            if (Swimmers != null) Swimmers.Tick(now);
+            if (Bubbles != null) Bubbles.Tick(now);
+            if (Caustics != null)
+            {
+                var r = Caustics.uvRect;
+                r.x = now * 0.012f;
+                Caustics.uvRect = r;
+            }
             // the lotus count ticks up at 0.9 s
             if (!_counted && t >= 0.9f)
             {

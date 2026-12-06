@@ -45,7 +45,8 @@ namespace KoiPath.EditorTools
             var play = Save(PlayScreen(leader, fry, table, exit, ring), UiPrefabs + "/PlayScreen.prefab");
             var home = Save(HomeBuilder.BuildHome(leader, fry), UiPrefabs + "/HomeScreen.prefab");
             var sheet = Save(HomeBuilder.BuildAppSheet(), UiPrefabs + "/AppSheet.prefab");
-            BuildScene(play, home, sheet);
+            var wipe = Save(HomeBuilder.BuildWipe(leader, fry), UiPrefabs + "/Wipe.prefab");
+            BuildScene(play, home, sheet, wipe);
             AssetDatabase.SaveAssets();
             Debug.Log("[KoiPath] Board prefabs and Main scene built.");
         }
@@ -253,6 +254,7 @@ namespace KoiPath.EditorTools
         static GameObject PlayScreen(KoiPiece leader, KoiPiece fry, TurntableView table, Image exit, Image ring)
         {
             var root = Stretch(Node("PlayScreen", null));
+            root.gameObject.AddComponent<CanvasGroup>();
             var bg = Img(Stretch(Node("Background", root)), "Common/ui_board", null, true);
             bg.sprite = null;
             Gradient(bg, UiRole.BackgroundTop, UiRole.BackgroundBottom);
@@ -309,6 +311,15 @@ namespace KoiPath.EditorTools
 
             Role(Img(Stretch(Node("InnerShade", shake)), "Board/board_inner", null, true), UiRole.BoardInner);
             view.Vignette = Img(Stretch(Node("Vignette", shake)), "Board/vignette", new Color(1, 1, 1, 0), true);
+            view.ClearGlow = Img(Stretch(Node("ClearGlow", shake)), "Board/vignette", new Color(1, 1, 1, 0), true);
+            view.ClearGlow.gameObject.SetActive(false);
+            var sweep = Node("Sweep", shake);
+            sweep.anchorMin = sweep.anchorMax = new Vector2(0, 1);
+            sweep.pivot = new Vector2(0.5f, 0.5f);
+            sweep.sizeDelta = new Vector2(380, 1600);
+            sweep.localEulerAngles = new Vector3(0, 0, -20);
+            view.Sweep = Img(sweep, "Fx/band", new Color(1, 1, 1, 0));
+            view.Sweep.gameObject.SetActive(false);
 
             view.LeaderPrefab = leader;
             view.FryPrefab = fry;
@@ -321,7 +332,7 @@ namespace KoiPath.EditorTools
 
         // ---------- scene ----------
 
-        static void BuildScene(GameObject playPrefab, GameObject homePrefab, GameObject sheetPrefab)
+        static void BuildScene(GameObject playPrefab, GameObject homePrefab, GameObject sheetPrefab, GameObject wipePrefab)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var camGo = new GameObject("Main Camera");
@@ -361,12 +372,14 @@ namespace KoiPath.EditorTools
 
             var homeGo = (GameObject)PrefabUtility.InstantiatePrefab(homePrefab, canvasGo.transform);
             var sheetGo = (GameObject)PrefabUtility.InstantiatePrefab(sheetPrefab, canvasGo.transform);
+            var wipeGo = (GameObject)PrefabUtility.InstantiatePrefab(wipePrefab, canvasGo.transform);
             var app = ctrlGo.AddComponent<AppFlow>();
             app.Game = ctrl;
             app.PlayScreen = play;
             app.Home = homeGo.GetComponent<HomeView>();
             app.Home.Game = ctrl;
             app.Sheet = sheetGo.GetComponentInChildren<ModalView>(true);
+            app.Wipe = wipeGo.GetComponent<ScreenWipe>();
             app.DailyIcon = ArtPaths.Sprite("Icons/ic_daily");
             app.SettingsIcon = ArtPaths.Sprite("Icons/ic_settings");
             app.ResetIcon = ArtPaths.Sprite("Icons/ic_restart");
