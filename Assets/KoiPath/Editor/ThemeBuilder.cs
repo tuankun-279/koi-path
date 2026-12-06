@@ -36,7 +36,7 @@ namespace KoiPath.EditorTools
             { "canal-a", UiRole.CanalTop }, { "canal-b", UiRole.CanalBottom }, { "canal-wall", UiRole.CanalWall }, { "stripe", UiRole.Stripe },
             { "shadow", UiRole.Shadow }, { "scrim", UiRole.Overlay }, { "spot", UiRole.Spot },
             { "badge-bg", UiRole.BadgeBack }, { "badge-text", UiRole.BadgeText }, { "fish-shadow", UiRole.FishShadow },
-            { "ripple", UiRole.Ripple }, { "ripple-edge", UiRole.RippleEdge },
+            { "ripple", UiRole.Ripple }, { "ripple-edge", UiRole.RippleEdge }, { "tube", UiRole.Tube },
         };
 
         [MenuItem("Tools/KoiPath/Art/Build Themes")]

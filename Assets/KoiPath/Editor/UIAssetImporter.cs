@@ -16,7 +16,18 @@ namespace KoiPath.EditorTools
     {
         const string Marker = "KoiPath-art";
         /// <summary>UI/Common shapes that stretch with 9-slice borders. Add the names your art uses.</summary>
-        public static readonly string[] NineSlice = { "ui_button", "ui_card", "ui_pill", "ui_square", "ui_bar", "ui_frame" };
+        public static readonly string[] NineSlice = { "ui_button", "ui_card", "ui_square", "ui_bar" };
+
+        /// <summary>
+        /// 9-slice shapes with a known border in px (Tools/Art/rasterize-svg.js draws them at scale 1): the radius plus the
+        /// soft edge. Shapes whose edge is a shadow cannot be measured by <see cref="Border"/>.
+        /// </summary>
+        public static readonly System.Collections.Generic.Dictionary<string, float> FixedBorder =
+            new System.Collections.Generic.Dictionary<string, float>
+            {
+                { "ui_frame", 90 }, { "ui_frame_line", 90 }, { "ui_board", 50 }, { "ui_board_rim", 60 }, { "ui_board_rim_in", 58 },
+                { "ui_pill", 69 }, { "ui_pill_line", 69 }, { "board_inner", 140 }, { "vignette", 190 },
+            };
 
         void OnPreprocessTexture()
         {
@@ -26,7 +37,8 @@ namespace KoiPath.EditorTools
             if (ti.userData != null && ti.userData.Contains(Marker)) return;
 
             ti.alphaIsTransparency = true;
-            ti.wrapMode = TextureWrapMode.Clamp;
+            // the caustics scroll across the board as a repeating texture
+            ti.wrapMode = Path.GetFileNameWithoutExtension(path) == "caustics" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.sRGBTexture = true;
             string name = Path.GetFileNameWithoutExtension(path);
             ti.textureType = TextureImporterType.Sprite;
@@ -35,9 +47,10 @@ namespace KoiPath.EditorTools
             ti.maxTextureSize = path.Contains("/Backgrounds/") ? 2048 : name == "app_icon" || path.Contains("/Brand/") ? 1024 : 512;
             // sprites are packed into the UI atlas, which is compressed once; the full-screen backgrounds are not
             ti.textureCompression = path.Contains("/Backgrounds/") ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
-            if (System.Array.IndexOf(NineSlice, name) >= 0)
+            bool isFixed = FixedBorder.TryGetValue(name, out float fixedBorder);
+            if (isFixed || System.Array.IndexOf(NineSlice, name) >= 0)
             {
-                float b = Border(path);
+                float b = isFixed ? fixedBorder : Border(path);
                 if (b <= 0f) return;   // leave it unmarked so the next import tries again
                 ti.spriteBorder = new Vector4(b, b, b, b);
                 var settings = new TextureImporterSettings();

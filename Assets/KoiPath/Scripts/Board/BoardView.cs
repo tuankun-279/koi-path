@@ -1,0 +1,607 @@
+using System.Collections.Generic;
+using KoiPath.Core;
+using KoiPath.Game;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace KoiPath.UI
+{
+    /// <summary>
+    /// Draws one board of a <see cref="PlaySession"/> in the Glass Koi look and turns taps into <see cref="GameFlow"/>
+    /// calls. Built from the prefab made by Tools/KoiPath/Build Board Prefabs; at run time it only places, tints and
+    /// animates pooled pieces (no layout is built in code). Board px: 100 per cell, origin top-left, y down, as in the
+    /// mockup; the content is scaled to fit the 900 x 1200 board.
+    /// No GameObject per cell: tiles, canals, swim lines and chevrons are single <see cref="QuadBatch"/> meshes; only
+    /// the koi, turntables and canal ends are objects.
+    /// </summary>
+    public sealed class BoardView : MonoBehaviour, IPointerDownHandler, IPointerMoveHandler, IPointerExitHandler
+    {
+        public const float Cell = 100f;
+        /// <summary>The mockup draws the swim line in front of a pressed school for 1 s.</summary>
+        public const float PressPreview = 1f;
+
+        [Header("Layers")]
+        public RectTransform Content;
+        public RectTransform Shake;
+        public RawImage Caustics1, Caustics2;
+        public QuadBatch Tiles, TileLines, CanalWall, CanalBody, Chevrons, LineGlow, LineDots;
+        public RectTransform Marks, Tables, Pieces;
+        public FxLayer Fx;
+        public Image Vignette;
+
+        [Header("Prefabs")]
+        public KoiPiece LeaderPrefab;
+        public KoiPiece FryPrefab;
+        public TurntableView TurntablePrefab;
+        public Image ExitPrefab, RingPrefab;
+
+        GameFlow _flow;
+        PlaySession _s;
+
+        sealed class School
+        {
+            public readonly List<KoiPiece> Pieces = new List<KoiPiece>();
+            public readonly List<double> Line = new List<double>();
+            public readonly List<int> LineTables = new List<int>();
+            public SwimPath Swim;
+            public double SwimStart;
+            public bool[] Turned;
+            public bool Exited;
+            public double LastBubble;
+            public Vector2 ExitAt;
+            public float NudgeStart = -10;
+            public Vector2 NudgeDir;
+        }
+
+        readonly List<School> _schools = new List<School>();
+        readonly Dictionary<int, TurntableView> _tables = new Dictionary<int, TurntableView>();
+        readonly Dictionary<int, int> _shownKind = new Dictionary<int, int>();
+        readonly Stack<KoiPiece> _leaderPool = new Stack<KoiPiece>(), _fryPool = new Stack<KoiPiece>();
+        readonly Stack<TurntableView> _tablePool = new Stack<TurntableView>();
+        readonly Stack<Image> _exitPool = new Stack<Image>(), _ringPool = new Stack<Image>();
+        readonly List<(Image img, Vector2 pos, Vector2 dir, bool exit)> _canalEnds = new List<(Image, Vector2, Vector2, bool)>();
+        readonly List<(Vector2 pos, float angle)> _chevrons = new List<(Vector2, float)>();
+        readonly List<int> _tmpTables = new List<int>();
+
+        int _active = -1;
+        float _activeUntil;
+        float _shakeStart = -10;
+        float _now;
+        double _nowD;
+
+        public PlaySession Session => _s;
+
+        void OnEnable() => Themes.Changed += ApplyTheme;
+        void OnDisable() => Themes.Changed -= ApplyTheme;
+
+        public void Bind(GameFlow flow) => _flow = flow;
+
+        // ---------- geometry ----------
+
+        /// <summary>Centre of a cell in content px (y up).</summary>
+        public static Vector2 CellPos(int cell) => new Vector2((Board.X(cell) + 0.5f) * Cell, -(Board.Y(cell) + 0.5f) * Cell);
+
+        static Vector2 Px(double x, double y) => new Vector2((float)x, -(float)y);
+
+        static readonly Vector2[] DirVec = { Vector2.up, Vector2.right, Vector2.down, Vector2.left };
+        static readonly float[] DirAngle = { 90, 0, -90, 180 };
+
+        Color Role(UiRole r) => Themes.Current != null ? Themes.Current.Get(r) : Color.white;
+
+        Color GroupColour(int g) => Themes.Current != null ? Themes.Current.Group(_s.Colours[g]) : Color.white;
+
+        // ---------- build ----------
+
+        /// <summary>Show the session's board from scratch (level start, retry).</summary>
+        public void Build(PlaySession s, double now)
+        {
+            _s = s;
+            SetNow(now);
+            Clear();
+            if (s == null) return;
+            BuildTiles();
+            foreach (var kv in Turntables())
+            {
+                var t = _tablePool.Count > 0 ? _tablePool.Pop() : Instantiate(TurntablePrefab, Tables);
+                t.gameObject.SetActive(true);
+                t.Setup(kv, s.MirrorKind(kv), CellPos(kv));
+                _tables[kv] = t;
+                _shownKind[kv] = s.MirrorKind(kv);
+            }
+            for (int g = 0; g < s.GroupCount; g++)
+            {
+                var sc = new School();
+                var fam = s.Level.Fams[g];
+                for (int i = 0; i < fam.Cells.Length; i++)
+                {
+                    bool leader = i == 0;
+                    var pool = leader ? _leaderPool : _fryPool;
+                    var p = pool.Count > 0 ? pool.Pop() : Instantiate(leader ? LeaderPrefab : FryPrefab, Pieces);
+                    p.gameObject.SetActive(true);
+                    p.transform.SetAsLastSibling();
+                    p.Setup(GroupColour(g), Random.Range(0f, 1.2f));
+                    p.SetNudge(Vector2.zero);
+                    sc.Pieces.Add(p);
+                }
+                _schools.Add(sc);
+                Rest(g);
+            }
+            RefreshLines();
+            ApplyTheme();
+        }
+
+        IEnumerable<int> Turntables()
+        {
+            for (int c = 0; c < Board.N; c++) if (_s.Level.Mk[c] >= 0) yield return c;
+        }
+
+        void Clear()
+        {
+            foreach (var sc in _schools)
+                foreach (var p in sc.Pieces)
+                {
+                    p.gameObject.SetActive(false);
+                    (p.Leader ? _leaderPool : _fryPool).Push(p);
+                }
+            _schools.Clear();
+            foreach (var t in _tables.Values) { t.gameObject.SetActive(false); _tablePool.Push(t); }
+            _tables.Clear();
+            _shownKind.Clear();
+            ClearCanals();
+            Fx.Clear();
+            _active = -1;
+            _shakeStart = -10;
+            foreach (var q in new[] { Tiles, TileLines, CanalWall, CanalBody, Chevrons, LineGlow, LineDots }) { q.Clear(); q.Rebuild(); }
+        }
+
+        void BuildTiles()
+        {
+            // .tiles i: 86 px tiles (7 px margin), faint grid; no coloured lane under the fish (owner rule)
+            var size = new Vector2(Cell - 14, Cell - 14);
+            for (int c = 0; c < Board.N; c++)
+            {
+                Tiles.Add(CellPos(c), size, 0, Color.white);
+                TileLines.Add(CellPos(c), size, 0, Color.white);
+            }
+            Tiles.Rebuild();
+            TileLines.Rebuild();
+        }
+
+        void BuildCanals()
+        {
+            var w = _s.Level.Water;
+            const float half = 34f, wall = 3f;
+            Color top = Role(UiRole.CanalTop), bot = Role(UiRole.CanalBottom), wallC = Role(UiRole.CanalWall);
+            for (int c = 0; c < Board.N; c++)
+            {
+                int d = w[c];
+                if (d < 0) continue;
+                int x = Board.X(c), y = Board.Y(c);
+                Vector2 p = CellPos(c), dir = DirVec[d];
+                bool next = Board.Inside(x + Board.DX[d], y + Board.DY[d]) && w[Board.Cell(x + Board.DX[d], y + Board.DY[d])] >= 0;
+                bool prev = false;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = x - Board.DX[k], ny = y - Board.DY[k];
+                    if (Board.Inside(nx, ny) && w[Board.Cell(nx, ny)] == k) prev = true;
+                }
+                Piece(p, p + (next ? dir * Cell : dir * 12f));
+                if (!prev) Piece(p, p - dir * 12f);
+                _chevrons.Add((p, DirAngle[d]));
+                if (!prev) AddEnd(RingPrefab, p - dir * 40f, dir, false);
+                if (!next)
+                {
+                    AddEnd(RingPrefab, p + dir * 40f, dir, false);
+                    // the exit arrow sits on the cell the current leaves into (g5-canal-exit)
+                    AddEnd(ExitPrefab, p + dir * Cell, dir, true);
+                }
+
+                void Piece(Vector2 a, Vector2 b)
+                {
+                    CanalWall.Bar(a, b, (half + wall) * 2, wallC);
+                    CanalWall.Add(b, Vector2.one * (half + wall) * 2, 0, wallC);
+                    CanalWall.Add(a, Vector2.one * (half + wall) * 2, 0, wallC);
+                    var dd = b - a;
+                    float ang = Mathf.Atan2(dd.y, dd.x) * Mathf.Rad2Deg;
+                    // gradient across the channel: canal-a on the upper or left wall
+                    bool flip = Mathf.Abs(ang) > 91f || (ang < -1f && ang > -179f);
+                    CanalBody.Add((a + b) * 0.5f, new Vector2(dd.magnitude, half * 2), ang, flip ? bot : top, flip ? top : bot, true);
+                    CanalBody.Add(a, Vector2.one * half * 2, 0, top, bot);
+                    CanalBody.Add(b, Vector2.one * half * 2, 0, top, bot);
+                }
+            }
+            CanalWall.Rebuild();
+            CanalBody.Rebuild();
+        }
+
+        void ClearCanals()
+        {
+            CanalWall.Clear();
+            CanalBody.Clear();
+            _chevrons.Clear();
+            foreach (var (img, _, _, exit) in _canalEnds)
+            {
+                img.gameObject.SetActive(false);
+                (exit ? _exitPool : _ringPool).Push(img);
+            }
+            _canalEnds.Clear();
+        }
+
+        void AddEnd(Image prefab, Vector2 pos, Vector2 dir, bool exit)
+        {
+            var pool = exit ? _exitPool : _ringPool;
+            var img = pool.Count > 0 ? pool.Pop() : Instantiate(prefab, Marks);
+            img.rectTransform.anchoredPosition = pos;
+            img.rectTransform.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            img.gameObject.SetActive(true);
+            _canalEnds.Add((img, pos, dir, exit));
+        }
+
+        void Rest(int g)
+        {
+            var fam = _s.Level.Fams[g];
+            var sc = _schools[g];
+            sc.Swim = null;
+            sc.Exited = false;
+            for (int i = 0; i < sc.Pieces.Count; i++)
+            {
+                var p = sc.Pieces[i];
+                p.gameObject.SetActive(true);
+                p.Place(CellPos(fam.Cells[i]), (float)SwimPath.RestAngle(fam, i));
+            }
+        }
+
+        void ApplyTheme()
+        {
+            if (_s == null) return;
+            for (int g = 0; g < _schools.Count; g++)
+                foreach (var p in _schools[g].Pieces) p.Setup(GroupColour(g), Random.Range(0f, 1.2f));
+            var tile = Role(UiRole.TileTop);
+            Tiles.color = tile;
+            TileLines.color = Role(UiRole.TileLine);
+            ClearCanals();
+            BuildCanals();
+            if (Themes.Current != null)
+            {
+                var c = Color.white;
+                c.a = Themes.Current.CausticOpacity;
+                Caustics1.color = c;
+                c.a *= 0.7f;
+                Caustics2.color = c;
+            }
+        }
+
+        // ---------- events from the game ----------
+
+        /// <summary>React to one game event (the controller drains <see cref="GameFlow.TryDequeue"/>).</summary>
+        public void Handle(GameEvent e, double now)
+        {
+            SetNow(now);
+            switch (e.Kind)
+            {
+                case GameEventKind.LevelStarted:
+                    Build(_flow != null ? _flow.Session : _s, now);
+                    break;
+                case GameEventKind.GroupLeaving:
+                    StartSwim(e.Group, e.Trace, now);
+                    break;
+                case GameEventKind.Blocked:
+                    Blocked(e.Group);
+                    break;
+                case GameEventKind.Undone:
+                    for (int g = 0; g < _schools.Count; g++)
+                        if (_s.StateOf(g) == GroupState.Idle) Rest(g);
+                    foreach (var kv in _tables)
+                    {
+                        int k = _s.MirrorKind(kv.Key);
+                        if (_shownKind[kv.Key] != k) { kv.Value.Turn(_now, -1); _shownKind[kv.Key] = k; }
+                    }
+                    RefreshLines();
+                    break;
+            }
+        }
+
+        void StartSwim(int g, TraceResult trace, double now)
+        {
+            var sc = _schools[g];
+            sc.Swim = new SwimPath(_s.Level.Fams[g], trace, _s.Level.Water, _s.Level.Mk);
+            sc.SwimStart = now;
+            sc.Turned = new bool[sc.Swim.Turns.Count];
+            sc.Exited = false;
+            sc.LastBubble = now;
+            if (_active == g) SetActive(-1);
+            RefreshLines();
+        }
+
+        void Blocked(int g)
+        {
+            var sc = _schools[g];
+            var fam = _s.Level.Fams[g];
+            var t = _s.TraceOf(g);
+            int d = fam.Dir;
+            if (t.Cells.Count >= 1)
+            {
+                int to = t.Cells[t.Cells.Count - 1], from = t.Cells.Count >= 2 ? t.Cells[t.Cells.Count - 2] : fam.Cells[0];
+                int dx = Board.X(to) - Board.X(from), dy = Board.Y(to) - Board.Y(from);
+                for (int k = 0; k < 4; k++) if (Board.DX[k] == dx && Board.DY[k] == dy) d = k;
+            }
+            sc.NudgeStart = _now;
+            sc.NudgeDir = DirVec[d];
+            foreach (var p in sc.Pieces) p.Flash(_now);
+            _shakeStart = _now;
+        }
+
+        // ---------- input ----------
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (_s == null || _flow == null) return;
+            if (!ToBoard(e, out var local)) return;
+            double now = _nowD;
+            Fx.TapRipple(local);
+            int cell = CellAt(local);
+            if (cell < 0) return;
+            int g = _s.GroupAt(cell);
+            if (g >= 0) SetActive(g, PressPreview);
+            _flow.TapCell(cell, now);
+        }
+
+        public void OnPointerMove(PointerEventData e)
+        {
+            if (_s == null || IsTouch(e)) return;
+            if (!ToBoard(e, out var local)) return;
+            int cell = CellAt(local);
+            int g = cell >= 0 ? _s.GroupAt(cell) : -1;
+            if (g != _active) SetActive(g);
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            if (!IsTouch(e)) SetActive(-1);
+        }
+
+        static bool IsTouch(PointerEventData e) => e is ExtendedPointerEventData x && x.pointerType == UIPointerType.Touch;
+
+        bool ToBoard(PointerEventData e, out Vector2 local) =>
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(Content, e.position, e.pressEventCamera ?? e.enterEventCamera, out local);
+
+        static int CellAt(Vector2 local)
+        {
+            int x = Mathf.FloorToInt(local.x / Cell), y = Mathf.FloorToInt(-local.y / Cell);
+            return Board.Inside(x, y) ? Board.Cell(x, y) : -1;
+        }
+
+        /// <summary>
+        /// Highlight a school's swim line and show the ghost on the turntables on its path, for
+        /// <paramref name="seconds"/> (0 = until changed: mouse hover).
+        /// </summary>
+        public void SetActive(int g, float seconds = 0)
+        {
+            _active = g;
+            _activeUntil = seconds > 0 ? _now + seconds : float.MaxValue;
+            _tmpTables.Clear();
+            if (g >= 0 && g < _schools.Count && _s.StateOf(g) == GroupState.Idle) _tmpTables.AddRange(_schools[g].LineTables);
+            foreach (var kv in _tables) kv.Value.SetPreview(_tmpTables.Contains(kv.Key), _now);
+        }
+
+        void RefreshLines()
+        {
+            for (int g = 0; g < _schools.Count; g++)
+            {
+                var sc = _schools[g];
+                if (_s.StateOf(g) == GroupState.Idle) SwimLine.Build(_s.Level.Fams[g], _s.Level.Water, CurrentMk(), Cell, sc.Line, sc.LineTables);
+                else { sc.Line.Clear(); sc.LineTables.Clear(); }
+            }
+        }
+
+        int[] _mk;
+
+        int[] CurrentMk()
+        {
+            if (_mk == null) _mk = new int[Board.N];
+            for (int c = 0; c < Board.N; c++) _mk[c] = _s.MirrorKind(c);
+            return _mk;
+        }
+
+        // ---------- per frame ----------
+
+        void SetNow(double now)
+        {
+            _nowD = now;
+            _now = (float)now;
+        }
+
+        /// <summary>Advance every animation to <paramref name="now"/> (unscaled seconds) and report finished swims.</summary>
+        public void Tick(double now)
+        {
+            SetNow(now);
+            if (_s == null) return;
+            if (_active >= 0 && _now > _activeUntil) SetActive(-1);
+
+            for (int g = 0; g < _schools.Count; g++)
+            {
+                var sc = _schools[g];
+                if (sc.Swim != null) TickSwim(g, sc, now);
+                else if (sc.NudgeStart > 0) TickNudge(g, sc);
+                foreach (var p in sc.Pieces) p.Tick(_now);
+            }
+            foreach (var t in _tables.Values) t.Tick(_now);
+            TickCanals();
+            DrawLines();
+            TickCaustics();
+            TickShake();
+            Fx.Tick(_now);
+        }
+
+        void TickSwim(int g, School sc, double now)
+        {
+            double t = now - sc.SwimStart;
+            double u = sc.Swim.Progress(t);
+            var fam = _s.Level.Fams[g];
+            for (int i = 0; i < sc.Pieces.Count; i++)
+            {
+                sc.Swim.Piece(i, u, out double x, out double y, out double a);
+                var pos = Px(x * Cell, y * Cell);
+                sc.Pieces[i].Place(pos, (float)a);
+                if (i != 0) continue;
+                bool inside = x > 0 && y > 0 && x < Board.Cols && y < Board.Rows;
+                if (inside && now - sc.LastBubble > 0.07)
+                {
+                    sc.LastBubble = now;
+                    float r = (float)a * Mathf.Deg2Rad;
+                    // mockup fxBubble(x - sin(a) * -40, y + cos(a) * 40), y down
+                    Fx.BubbleAt(pos + new Vector2(Mathf.Sin(r) * 40f, -Mathf.Cos(r) * 40f));
+                }
+                if (!inside && !sc.Exited)
+                {
+                    sc.Exited = true;
+                    sc.ExitAt = pos;
+                    Fx.Splash(new Vector2(Mathf.Clamp(pos.x, 26, Board.Cols * Cell - 26), Mathf.Clamp(pos.y, -(Board.Rows * Cell - 26), -26)));
+                }
+            }
+            for (int k = 0; k < sc.Swim.Turns.Count; k++)
+            {
+                if (sc.Turned[k] || u < sc.Swim.Turns[k].at - 0.4) continue;
+                sc.Turned[k] = true;
+                int cell = sc.Swim.Turns[k].cell;
+                if (_tables.TryGetValue(cell, out var tv))
+                {
+                    tv.Turn(_now, +1);
+                    _shownKind[cell] ^= 1;
+                }
+                Fx.SwirlAt(CellPos(cell));
+            }
+            if (sc.Swim.Finished(t))
+            {
+                sc.Swim = null;
+                foreach (var p in sc.Pieces) p.gameObject.SetActive(false);
+                _flow?.SwimFinished(g, now);
+            }
+        }
+
+        void TickNudge(int g, School sc)
+        {
+            // mockup @keyframes nudge (0.72 s): forward 20 px, back, then a 9 px sideways shake
+            float k = (_now - sc.NudgeStart) / 0.72f;
+            Vector2 off = Vector2.zero;
+            if (k >= 1) sc.NudgeStart = -10;
+            else
+            {
+                Vector2 f = sc.NudgeDir * 20f, side = new Vector2(Mathf.Abs(sc.NudgeDir.y), Mathf.Abs(sc.NudgeDir.x)) * 9f;
+                off = Keys(k, new[] { 0f, 0.2f, 0.38f, 0.52f, 0.66f, 0.82f, 1f },
+                    new[] { Vector2.zero, f, Vector2.zero, side, -side, side * 0.4f, Vector2.zero });
+            }
+            var fam = _s.Level.Fams[g];
+            for (int i = 0; i < sc.Pieces.Count; i++)
+            {
+                sc.Pieces[i].SetNudge(off);
+                sc.Pieces[i].Place(CellPos(fam.Cells[i]), (float)SwimPath.RestAngle(fam, i));
+            }
+        }
+
+        static Vector2 Keys(float k, float[] at, Vector2[] v)
+        {
+            for (int i = 1; i < at.Length; i++)
+                if (k <= at[i]) return Vector2.Lerp(v[i - 1], v[i], Motion.CssEaseOut((k - at[i - 1]) / (at[i] - at[i - 1])));
+            return v[v.Length - 1];
+        }
+
+        void TickCanals()
+        {
+            // chevrons drift with the current (.cc: 1.4 s), fading at the ends of each cycle
+            Chevrons.Clear();
+            float ph = (_now / 1.4f) % 1f;
+            float a = Mathf.Sin(ph * Mathf.PI);
+            var c = new Color(1, 1, 1, a);
+            foreach (var (pos, ang) in _chevrons)
+            {
+                var dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
+                Chevrons.Add(pos + dir * (ph * 80f - 40f), new Vector2(100f, 54f), ang, c);
+            }
+            Chevrons.Rebuild();
+            foreach (var (img, pos, dir, exit) in _canalEnds)
+            {
+                if (exit)
+                {
+                    // .cexit: 12 px push along the flow and opacity 0.85 -> 1, 1.4 s sine
+                    float k = 0.5f - 0.5f * Mathf.Cos(_now * Mathf.PI * 2f / 1.4f);
+                    img.rectTransform.anchoredPosition = pos + dir * (12f * k);
+                    var col = img.color;
+                    col.a = Mathf.Lerp(0.85f, 1f, k);
+                    img.color = col;
+                }
+            }
+        }
+
+        void DrawLines()
+        {
+            LineGlow.Clear();
+            LineDots.Clear();
+            float flow = (_now / 1.5f) * 24.1f % 24f;
+            for (int g = 0; g < _schools.Count; g++)
+            {
+                var sc = _schools[g];
+                if (sc.Line.Count < 4) continue;
+                bool on = g == _active, hint = _s.HintGroup == g;
+                var col = GroupColour(g);
+                float dot = hint ? 15f : on ? 14f : 9f;
+                col.a = on || hint ? 1f : 0.42f;
+                float glowA = hint ? Mathf.Lerp(0.3f, 0.12f, 0.5f - 0.5f * Mathf.Cos(_now * Mathf.PI * 2f / 1.6f)) : on ? 0.2f : 0f;
+                Vector2 prev = Px(sc.Line[0], sc.Line[1]);
+                float walked = 0;
+                for (int i = 2; i + 1 < sc.Line.Count; i += 2)
+                {
+                    var p = Px(sc.Line[i], sc.Line[i + 1]);
+                    float len = Vector2.Distance(prev, p);
+                    if (glowA > 0)
+                    {
+                        var gc = GroupColour(g);
+                        gc.a = glowA;
+                        LineGlow.Bar(prev, p, 36f, gc);
+                        LineGlow.Add(p, Vector2.one * 36f, 0, gc);
+                        if (i == 2) LineGlow.Add(prev, Vector2.one * 36f, 0, gc);
+                    }
+                    // dots every 24 px, moving forward along the line (stroke-dasharray .1 24, lflow 1.5 s)
+                    float first = Mathf.Repeat(flow - walked, 24f);
+                    for (float s = first; s <= len; s += 24f)
+                        LineDots.Add(Vector2.Lerp(prev, p, len > 0 ? s / len : 0), Vector2.one * dot, 0, col);
+                    walked += len;
+                    prev = p;
+                }
+            }
+            LineGlow.Rebuild();
+            LineDots.Rebuild();
+        }
+
+        void TickCaustics()
+        {
+            // .caus: 560 px tiles drifting to (560, 280) over 26 s; .caus.two: 760 px to (-760, 380) over 38 s
+            var size = ((RectTransform)Caustics1.transform).rect.size;
+            float t1 = (_now / 26f) % 1f, t2 = (_now / 38f) % 1f;
+            Caustics1.uvRect = new Rect(-t1, t1 * 0.5f, size.x / 560f, size.y / 560f);
+            Caustics2.uvRect = new Rect(t2, t2 * 0.5f, size.x / 760f, size.y / 760f);
+        }
+
+        void TickShake()
+        {
+            // #board.shake 0.5 s; .redv 0.6 s, opacity 0 -> 0.45 at 25 % -> 0
+            float k = _now - _shakeStart;
+            float x = 0;
+            if (k < 0.5f)
+            {
+                float[] at = { 0, 0.2f, 0.4f, 0.6f, 0.8f, 1f };
+                float[] v = { 0, -9, 8, -5, 3, 0 };
+                float q = k / 0.5f;
+                for (int i = 1; i < at.Length; i++)
+                    if (q <= at[i]) { x = Mathf.Lerp(v[i - 1], v[i], Motion.CssEaseOut((q - at[i - 1]) / (at[i] - at[i - 1]))); break; }
+            }
+            Shake.anchoredPosition = new Vector2(x, 0);
+            var c = Role(UiRole.Negative);
+            float r = k / 0.6f;
+            c.a = r >= 1 || r < 0 ? 0 : r < 0.25f ? 0.45f * r / 0.25f : 0.45f * (1 - (r - 0.25f) / 0.75f);
+            Vignette.color = c;
+        }
+    }
+}

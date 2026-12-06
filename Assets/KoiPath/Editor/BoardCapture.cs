@@ -1,0 +1,130 @@
+using System;
+using System.IO;
+using KoiPath.Core;
+using KoiPath.Game;
+using KoiPath.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace KoiPath.EditorTools
+{
+    /// <summary>
+    /// Screenshots of the Main scene at 1080 x 1920 with a scripted clock, without play mode: idle board, a pressed
+    /// school (swim line + turntable ghost), a school swimming out, a blocked tap; light and dark.
+    /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.Batch -captureOut &lt;dir&gt; [-captureLevel n]</c>.
+    /// </summary>
+    public static class BoardCapture
+    {
+        [MenuItem("Tools/KoiPath/Screens/Capture Board")]
+        public static void Menu() => Capture(Path.GetFullPath("Captures"), 12);
+
+        public static void Batch()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            int level = int.TryParse(Arg("-captureLevel"), out int n) ? n : 12;
+            try { Capture(dir, level); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, name);
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
+        }
+
+        public static void Capture(string dir, int level)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            foreach (var dark in new[] { false, true })
+            {
+                string th = dark ? "dark" : "light";
+                Themes.Set(dark ? ctrl.Dark : ctrl.Light);
+                ctrl.Boot(new SaveData { Lvl = level });
+                var flow = ctrl.Flow;
+                double t = 0;
+                flow.StartMain(level, t);
+                Run(ctrl, ref t, 2.0);
+                Shot(cam, dir, $"board_{th}_idle");
+
+                var s = flow.Session;
+                int clear = -1, blocked = -1, previewed = -1;
+                for (int g = 0; g < s.GroupCount; g++)
+                {
+                    var tr = s.TraceOf(g);
+                    if (tr.Clear && clear < 0) clear = g;
+                    if (!tr.Clear && blocked < 0) blocked = g;
+                }
+                // a school whose line crosses a turntable, to show the ghost
+                var pts = new System.Collections.Generic.List<double>();
+                var tables = new System.Collections.Generic.List<int>();
+                for (int g = 0; g < s.GroupCount && previewed < 0; g++)
+                {
+                    SwimLine.Build(s.Level.Fams[g], s.Level.Water, s.Level.Mk, 100, pts, tables);
+                    if (tables.Count > 0) previewed = g;
+                }
+                if (previewed >= 0)
+                {
+                    ctrl.Board.SetActive(previewed, 5f);
+                    Run(ctrl, ref t, 0.7);
+                    Shot(cam, dir, $"board_{th}_press");
+                    ctrl.Board.SetActive(-1);
+                }
+                if (blocked >= 0)
+                {
+                    flow.TapGroup(blocked, t);
+                    Run(ctrl, ref t, 0.12);
+                    Shot(cam, dir, $"board_{th}_blocked");
+                    Run(ctrl, ref t, 1.2);
+                }
+                if (clear >= 0)
+                {
+                    flow.TapGroup(clear, t);
+                    Run(ctrl, ref t, 0.32);
+                    Shot(cam, dir, $"board_{th}_swim");
+                    Run(ctrl, ref t, 2.0);
+                    Shot(cam, dir, $"board_{th}_after");
+                }
+            }
+            Debug.Log("[KoiPath] Board captures written to " + dir);
+        }
+
+        /// <summary>Advance the game by <paramref name="seconds"/> in 60 fps steps.</summary>
+        static void Run(PlayController ctrl, ref double t, double seconds)
+        {
+            double end = t + seconds;
+            while (t < end)
+            {
+                t = Math.Min(end, t + 1.0 / 60);
+                ctrl.Step(t);
+            }
+        }
+
+        static void Shot(Camera cam, string dir, string name)
+        {
+            // ThemeRole recolours in OnEnable, which edit mode does not call for these objects
+            foreach (var r in UnityEngine.Object.FindObjectsByType<ThemeRole>(FindObjectsInactive.Include, FindObjectsSortMode.None)) r.Apply();
+            foreach (var g in UnityEngine.Object.FindObjectsByType<Graphic>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) g.SetVerticesDirty();
+            var rt = new RenderTexture(1080, 1920, 24, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt;
+            Canvas.ForceUpdateCanvases();
+            cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(1080, 1920, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 1080, 1920), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            cam.targetTexture = null;
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            rt.Release();
+            UnityEngine.Object.DestroyImmediate(rt);
+        }
+    }
+}

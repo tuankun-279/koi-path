@@ -33,7 +33,7 @@ namespace KoiPath.Game
         GlassTop, GlassBottom, GlassLine, GlassHi,
         CanalTop, CanalBottom, CanalWall, Stripe,
         Shadow, Spot, BadgeBack, BadgeText, FishShadow,
-        Ripple, RippleEdge, AccentSoft, BackgroundTop, BackgroundBottom
+        Ripple, RippleEdge, AccentSoft, BackgroundTop, BackgroundBottom, Tube
     }
 
     [Serializable]

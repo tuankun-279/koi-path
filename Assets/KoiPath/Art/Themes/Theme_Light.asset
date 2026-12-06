@@ -130,6 +130,8 @@ MonoBehaviour:
     Color: {r: 1, g: 1, b: 1, a: 0.95}
   - Role: 58
     Color: {r: 0.15686275, g: 0.50980395, b: 0.5882353, a: 0.5}
+  - Role: 62
+    Color: {r: 1, g: 1, b: 1, a: 0.7}
   - Role: 8
     Color: {r: 1, g: 1, b: 1, a: 1}
   - Role: 10

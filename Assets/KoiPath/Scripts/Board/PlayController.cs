@@ -1,0 +1,74 @@
+using System;
+using KoiPath.Core;
+using KoiPath.Game;
+using UnityEngine;
+
+namespace KoiPath.UI
+{
+    /// <summary>
+    /// Runs the game: loads the save, owns the <see cref="GameFlow"/>, advances its timers with unscaled time every
+    /// frame and hands its events to the board (and later the HUD and sheets). Timers stop while the app is in the
+    /// background because unscaled time does not advance then on mobile.
+    /// </summary>
+    public sealed class PlayController : MonoBehaviour
+    {
+        public BoardView Board;
+        public GameTheme Light, Dark;
+        [Tooltip("Start the next main level as soon as the scene opens (until the home screen exists).")]
+        public bool AutoStart = true;
+
+        /// <summary>Every event after the board has seen it (HUD, sheets, sounds).</summary>
+        public event Action<GameEvent> Event;
+
+        public GameFlow Flow { get; private set; }
+
+        SaveStore _store;
+
+        void Awake()
+        {
+            if (Themes.Current == null) Themes.Set(SystemTheme.IsDark() ? Dark : Light);
+        }
+
+        void Start()
+        {
+            if (Flow == null) Boot(null);
+            if (AutoStart) Flow.StartMain(Flow.NextLevel, Now);
+        }
+
+        static double Now => Time.unscaledTimeAsDouble;
+
+        /// <summary>Create the flow. <paramref name="save"/> null = load from disk (tools pass their own).</summary>
+        public void Boot(SaveData save)
+        {
+            if (save == null)
+            {
+                _store = new SaveStore(Application.persistentDataPath);
+                save = _store.Load(out _);
+            }
+            var store = _store;
+            Flow = new GameFlow(save, RulesPolicy.Reference(), () => DateTime.Now, s => store?.Save(s));
+            Board.Bind(Flow);
+        }
+
+        void Update() => Step(Now);
+
+        /// <summary>One frame: timers, events, animations. Tools call it with their own clock.</summary>
+        public void Step(double now)
+        {
+            if (Flow == null) return;
+            Flow.Update(now);
+            Drain(now);
+            Board.Tick(now);
+            Drain(now);
+        }
+
+        void Drain(double now)
+        {
+            while (Flow.TryDequeue(out var e))
+            {
+                Board.Handle(e, now);
+                Event?.Invoke(e);
+            }
+        }
+    }
+}

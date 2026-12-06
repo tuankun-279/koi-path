@@ -5,7 +5,9 @@
         "KoiPath.Core",
         "KoiPath",
         "UnityEngine.UI",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "KoiPath.Game",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

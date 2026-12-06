@@ -70,3 +70,6 @@ Tools/CloudCode/*/obj/
 /.utmp/
 !/Tools/CloudCode/GameRanks/*.csproj
 !/Tools/CloudCode/GameRanks/*.sln
+
+# board captures (Tools/KoiPath/Screens/Capture Board)
+/Captures/
