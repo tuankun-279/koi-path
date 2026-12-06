@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Locked koi kit</title>
+<style>
+/* Locked koi sprite kit (from round-02 / D Lantern Koi). The SVG files beside this page are LOCKED: use them byte for
+   byte, never redraw. A direction may change the glow, colours (--group-N), badge and cue style, not the fish art.
+   Leader = body + tail (white base tinted with the group colour) + detail overlays. Fry = fry + fry-detail.
+   Sprites point UP; rotate the .koi/.fry wrapper for right/down/left. Cell size here 100 px. */
+:root{--group-1:#ffb03b;--group-2:#ff6f91;--group-3:#44e0a8;--group-4:#5cc6ff;--group-5:#b48cff;--group-6:#f4f0ff;--group-7:#ff5a4e;--bg:#0b1030}
+body{margin:0;background:var(--bg);color:#fff;font:16px system-ui;padding:24px}
+.row{display:flex;gap:40px;flex-wrap:wrap;margin:30px 0}
+.cell{position:relative;width:140px;height:160px}
+.koi,.fry{position:absolute;left:70px;top:80px;width:0;height:0}
+.k-sw{position:absolute;left:0;top:0;translate:0 -26px;animation:wob 1.2s ease-in-out infinite alternate}
+.k-tail{position:absolute;left:-36px;top:58px;width:72px;height:66px;transform-origin:50% 4px;animation:tail 1.2s ease-in-out infinite alternate}
+.k-body{position:absolute;left:-42px;top:-52px;width:84px;height:119px}
+.k-tail img,.k-body img,.f-body img{position:absolute;inset:0;width:100%;height:100%}
+.f-body{position:absolute;left:-26px;top:-28px;width:52px;height:78px;animation:wob 1.2s ease-in-out infinite alternate;transform-origin:50% 40%}
+@keyframes tail{from{transform:rotate(-11deg)}to{transform:rotate(11deg)}}
+@keyframes wob{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs id="filters"></defs></svg>
+<p>Locked koi kit: leader koi and fry in 7 group colours and 4 directions.</p>
+<div id="out"></div>
+<script>
+{
+const TINTS=[1,2,3,4,5,6,7].map(n=>'group-'+n);
+document.getElementById('filters').innerHTML=TINTS.map(v=>`<filter id="t-${v}" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood style="flood-color:var(--${v})"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>`).join('');
+const tint=v=>`filter:url(#t-${v})`, A=n=>`d2-${n}.svg`;
+const koi=n=>`<div class="k-sw"><div class="k-tail"><img src="${A('koi-tail')}" style="${tint('group-'+n)}" alt=""><img src="${A('koi-tail-detail')}" alt=""></div><div class="k-body"><img src="${A('koi-body')}" style="${tint('group-'+n)}" alt=""><img src="${A('koi-body-detail')}" alt=""></div></div>`;
+const fry=n=>`<div class="f-body"><img src="${A('fry')}" style="${tint('group-'+n)}" alt=""><img src="${A('fry-detail')}" alt=""></div>`;
+const rot={up:0,right:90,down:180,left:270};
+document.getElementById('out').innerHTML=Object.entries(rot).map(([d,r])=>`<div class="row">${[1,2,3,4,5,6,7].map(n=>`<div class="cell"><div class="koi" style="transform:rotate(${r}deg)">${koi(n)}</div></div>`).join('')}<div class="cell"><div class="fry" style="transform:rotate(${r}deg)">${fry(3)}</div></div></div>`).join('');
+}
+</script></body></html>

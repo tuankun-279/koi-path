@@ -1,0 +1,102 @@
+# Parity checklist: HTML5 -> Unity (Koi Path Puzzle)
+
+Sources: **R** = `html5/index.html` (rules), **M** = `ui/glass-koi/glass-koi-mockup.html` (look and feel), **P** = `ui/ui-parity.md`.
+A row is done only when its Proof column names a passing test or a screenshot pair. Unity owners use namespace `KoiPath.*`.
+
+## 1. Core rules (pure C#, `KoiPath.Core`)
+
+| id | item | where in R | Unity owner | proof |
+|---|---|---|---|---|
+| C1 | Board 8 cols x 11 rows, cell index `y*8+x`, dirs 0 up,1 right,2 down,3 left (`DX=[0,1,0,-1]`, `DY=[-1,0,1,0]`) | `GEN` top | `Core.Board` | |
+| C2 | PRNG xorshift32 (`s^=s<<13; s^=s>>>17; s^=s<<5`), value `(s>>>0)%1000003/1000003`, seed `(seed>>>0)||1` | `GEN.rng` | `Core.XorShiftRng` | `Golden/rng.json` |
+| C3 | Mirror reflect: kind 0 `d^1`, kind 1 `3-d` | `GEN.reflect` | `Core.Rules` | `solve.json` traces |
+| C4 | Trace from the leader: step; off board = clear; canal cell sets dir (never blocks); mirror reflects; any idle group cell (incl. own body) blocks; >N*4 steps = loop | `GEN.trace` | `Core.Rules.Trace` | `solve.json` traces |
+| C5 | After a group leaves: every mirror on its path flips kind once (`Set` of cells, so a mirror crossed twice flips once) | `GEN.flipsOf`, `apply` | `Core.Rules.Apply` | `solve.json` after |
+| C6 | DFS solver, key `alive.join('')+mk.join('')`, budget 20000 in make, 40000 for hints; order records `{i, water, mir}` | `GEN.solve` | `Core.Solver` | `solve.json` |
+| C7 | stuckRate: 48 random runs with `rng(seed+t)` | `GEN.stuckRate` | `Core.Generator` | `solve.json` stuckRate |
+| C8 | build(): canals (len 3-5, bend 60% when d>=3), mirrors, groups spread by 3-row bands, best exit dir prefers mirrors x2 + canal +1 + R()*0.5 | `GEN.build` | `Core.Generator` | `build.json` |
+| C9 | recipe(d, kind) incl. tutorials t1..t3 | `GEN.recipe` | `Core.Recipe` | `recipe.json` |
+| C10 | make(seed,d,kind): up to 400 tries, `rng(seed*1009+t*7919+17)`, bandsOk (main only), solvable, no loop, minW/minM, stuck rate in [lo,hi] else best error | `GEN.make` | `Core.Generator` | `levels.json` |
+| C11 | Level seed `n*131+7`; daily seed `yyyymmdd` (local date) at d=5 | `getLevel`, `dailyLevel` | `Core.Levels` | `levels.json` |
+| C12 | Chapter = 20 levels; RHYTHM `[0,1,1,2,-1,1,2,2,3,-1,1,2,3,3,-2,2,3,3,4,3]`; levels 1-3 tutorials; tag rest (<0) / hard (idx 19 or off>=4) | `levelMeta` | `Core.Levels` | `adaptive.json` meta_cases |
+| C13 | Difficulty `d = clamp(round(r + off*0.7), 0, 10)`; tiers Dễ/Vừa/Khá khó/Khó/Rất khó by `floor(d/2.2)`; skill10 `round(r/9*10)` | `levelD`, `tierOf` | `Core.Adaptive` | `adaptive.json` |
+| C14 | Rating r starts 1.5, clamp [0,9]. Win: +0.35 (no life lost) / +0.15 (1 lost) / 0; lossRow=0; winRow++. Lose (main only): -0.4, and -0.4 more from the 2nd loss in a row; winRow=0 | `win`, `lose` | `Core.Adaptive` | `adaptive.json` sessions |
+| C15 | Level cache: generated level stored in save, keep newest 200; next level pre-generated 300 ms after win | `getLevel`, `win` | `Core.Levels` + `Game.LevelPrefetch` | |
+| C16 | Group colouring: neighbours never same/look-alike colour, greedy by neighbour count, use-count penalty | `colourFamilies` | `Core.GroupColours` | test with koi palette (see X5) |
+
+## 2. Game flow (`KoiPath.Game`, state machine, no visuals)
+
+| id | item | where | proof |
+|---|---|---|---|
+| G1 | 3 lives (pearls) per attempt; blocked tap = -1 life, combo reset, blocked cell flash; 0 lives = lose after 650 ms | R `tap`, M `blocked` | |
+| G2 | Taps allowed while other groups swim; undo / restart / pause wait until all swims end | P rules, M `tapGroup` | |
+| G3 | Combo "Liên hoàn": +1 if this successful tap is < 1.5 s after the previous successful tap (tap to tap), else 1; best combo shown on win | R `tap`, M `tapGroup` | |
+| G4 | Stuck check after each tap: groups left but none can leave -> stuck sheet after 900 ms (Undo -1 life if lives>1, Retry, Hint) | R `stuck` | |
+| G5 | Undo: pops last tap, restores alive + mirror kinds; see X1 for cost | R `undo` | |
+| G6 | Hint: real solver first move, ring on that group; -1 hint (free on level 1 and 3rd retry); "board stuck, undo" toast if unsolvable | R `showHint` | |
+| G7 | Hint sources: start 3; win streak 3 and 5 +1; daily first clear +1; chapter end (n%20==0 first time) +3 (CHAPTER_GIFT_HINTS); 3rd retry of a main level = 1 free hint shown | R `win`,`retry`, M const | |
+| G8 | No-hints sheet lists the 4 ways to earn hints (+ daily button if open) | R `noHints` | |
+| G9 | Win: stars = lives left; save best; lvl = max(lvl,n+1); rewards list; next-tier text; rest-level text | R `win` | |
+| G10 | Daily: streak, freeze (+1 per 7-day streak, max 2), missed days use freezes, history 30 days | R `checkStreak`, `win` | |
+| G11 | Save: key/version, fields `v,lvl,stars,r,lossRow,winRow,hints,cache,daily{done,streak,freeze,seen,hist,frz},dailyLv,sound,vib,motion,nests,tips,tries` -> `SafeFileStore` DTO v1 | R `fresh` | round-trip test |
+| G12 | Settings: sound, vibration, motion (reduced motion = instant transitions), difficulty meter `tier · skill10/10`, reset progress (confirm) | R `settings` | |
+| G13 | Pause sheet: continue / retry / settings / home | R `pause` | |
+| G14 | Haptics: blocked 40 ms, lose 60-60-60, vib toggle-on 30 ms | R `buzz` | |
+
+## 3. Screens (UI prefabs, Glass Koi look). Screenshot pairs at 1080x1920 and 720x1600.
+
+| id | screen | layout from | content from | proof |
+|---|---|---|---|---|
+| S1 | Home: logo, chips (stars, golden lotus, streak), tank with koi, chapter strip (48/44 px, gift box +3 hints), Play button, bottom sheet (daily, collection, settings...) | M `#home` | R `drawHome` | |
+| S2 | Play: level chip (level + chapter), pause, groups-left chip, pearl lives chip, board in glass rim, tools Undo / Hint (counter) / Restart | M `#play` | R play | |
+| S3 | Result (win): lotus hero, "Tuyệt vời!", pearls kept, reward card (golden lotus, hint rewards), Next / Replay / Home | M `#result` | R `win` | |
+| S4 | Out of lives popup | M modal 'lives' | R `lose` (see X2) | |
+| S5 | Stuck sheet, no-hints sheet, pause sheet, settings, reset confirm | M modal style | R | |
+| S6 | Daily screen: streak number, 7-day strip (done / today / freeze), play button | M style (no locked layout) | R `drawDaily` | |
+| S7 | Level transition = M2 koi current with banner "Màn N / Chương" (+ tag: tutorial / rest / tier) | P M2 | R `goLevel` texts | |
+| S8 | First-time tips: tile tip 1.5 s, canal tip 5.2 s, 3.2 s each; tap tile/canal shows it again; tutorial texts t1..t4 rewritten for koi (X6) | M `tipAt` | R `TIPS` | |
+
+## 4. Board visuals and motion
+
+| id | item | from | proof |
+|---|---|---|---|
+| V1 | Koi leader + fry chain per group, tinted by group colour, small same-colour nose tip shows direction, NO numbers/badges | M, L1-L7 | |
+| V2 | Faint grid, no coloured lane or glow under fish | M | |
+| V3 | Swim: speed from M `swimOut` (T0 = cost/17 + 0.12 s, ease `p^1.35`), canal cells cost 0.42 (visual only), bubbles every 70 ms, splash at exit | M | |
+| V4 | Turntable (g5-turntable + g5-turn-arrows + g4-blade), flips 90° when the school passes it (520 ms pop); hold on a group = ghost of next blade + ↻ on tiles on its path | M, P | |
+| V5 | Canal "Dòng chảy": glass canal, chevrons, pulsing exit arrow g5-canal-exit (1.4 s sine); swim line follows the flow | M, P | |
+| V6 | Motion M1-M6 with durations/easings from `ui/ui-parity.md` (M5 combo pop: 1.1 s, rises 150 px; trigger is the 1.5 s rule, not "5 s") | P | |
+| V7 | Hint ring on the hinted group | M `showHint` | |
+| V8 | Dark/light tokens -> ThemeRole | `ui-tokens.css` | |
+
+## 5. Services
+
+| id | item | proof |
+|---|---|---|
+| A1 | Firebase (google-services.json placed by owner), Analytics events (names to be defined, R has none) | |
+| A2 | UMP consent before ads | |
+| A3 | Interstitial `level_clear_interstitial` only after the first clear of a main level; never after daily, out-of-lives retry, replay, tutorials, or during transition/chapter card | |
+| A4 | Remote Config defaults = the 6 ad keys in remote-config-v1.json (ads off) | |
+
+## 6. JS -> C# traps found in R
+
+- `dirs.sort(() => R() - .5)` in `build()`: a random comparator. Output and the number of `R()` calls depend on V8's TimSort path for arrays < 64 (CountAndMakeRun, which reverses a strictly descending first run, then BinaryInsertionSort). Port that path exactly for this call; `sort3.json` pins it (output + number of `R()` calls) and `build.json` catches drift.
+- `Math.round(r + off*0.7)` hits .5 often (r starts 1.5): use `JsMath.Round`, never `Math.Round`.
+- `[...new Set(cells)]` keeps first-seen order; `seen` key is string concat of alive flags + mirror kinds (kinds can be -1, so "-1" appears in the key).
+- `Int8Array`/`Int16Array` wrap: values stay small, use `sbyte`/`short` or `int` consistently.
+- Doubles everywhere in rating and stuck rate (`r` sums of 0.35, 0.15, 0.4): use `double`.
+- `colourFamilies` sorts with `Array.sort` (stable): use `StableSort`.
+- Daily/day keys use local time (`new Date()`), freeze math uses noon-anchored day numbers.
+
+## 7. Conflicts between R and M (default chosen; owner can change)
+
+| id | R (rules build) | M (Glass Koi) | default for Unity |
+|---|---|---|---|
+| X1 | Undo costs 1 life, needs lives > 1 | Undo free | **R** (rules come from R) — ask owner |
+| X2 | Out of lives: free retry (same board), lose lowers difficulty | Popup "wait for lives or watch an ad", Ad / Friends buttons | **R** behaviour in M's popup look; no rewarded ad, no lives timer (build 1 is interstitial only) — ask owner |
+| X3 | Map screen + "Bản đồ" buttons | no map | **No map** (owner: no level-select). Map buttons become Home |
+| X4 | Board 8x11 | mock level 9x12, frame 900x1200 | **8x11** rules; cell size fits the frame (scale 100 px cells into the rim) |
+| X5 | 8-colour duck palette + look-alike pairs + shape symbols | 7 `--group-*` colours, no symbols | **M colours**, R algorithm; look-alike pairs to define for the 7 koi colours; no symbols (no badges rule) |
+| X6 | Duck texts (vịt, bụi cỏ, kênh nước, tổ sen, quác) | Koi texts (cá, ô xoay, dòng chảy) | **Koi texts**: every duck string rewritten with M wording |
+| X7 | STEP 0.3 s per cell | ~17 cells/s curve | **M** speed (owner OK'd faster swim) |
+| X8 | Win reward art: lotus + stars | Golden lotus "Sen vàng", pearls are lives only | **M** |
