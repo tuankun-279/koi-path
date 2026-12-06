@@ -1,6 +1,7 @@
 using KoiPath.Game;
 using KoiPath.UI;
 using TMPro;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using static KoiPath.EditorTools.BoardPrefabBuilder;
@@ -74,6 +75,8 @@ namespace KoiPath.EditorTools
             hud.HintCount = Text(Stretch(Node("Text", cnt)), "3", Fonts.Display, 38, UiRole.OnPrimary, TextAlignmentOptions.Center);
 
             Overlay(hud, board);
+            Result(root);
+            Modal(root, hud);
             return hud;
         }
 
@@ -172,6 +175,189 @@ namespace KoiPath.EditorTools
             hud.Toast.blocksRaycasts = false;
         }
 
+        // ---------- result ----------
+
+        /// <summary>
+        /// Mockup #result: #resTank 90,150 900 x 580 radius 130 (rays, caustics, burst 760, glow 420, lotus 190); h2 132 px
+        /// at 760; .sub 46 px at 906; #rate pearls 150 px, 50 apart at 990; #reward 130,1190 820 x 210 radius 70;
+        /// .res-next 100,1456 880 x 176 (68 px); .res-row 100 / 555, 1680, 425 x 140.
+        /// </summary>
+        static void Result(RectTransform root)
+        {
+            var r = Stretch(Node("Result", root));
+            var view = r.gameObject.AddComponent<ResultView>();
+            var bg = Img(Stretch(Node("Background", r)), null);
+            Gradient(bg, UiRole.BackgroundTop, UiRole.BackgroundBottom);
+            bg.raycastTarget = true;
+            Role(Img(Box(Node("Spot", r), -200, -120, 1480, 1100), "Board/glow"), UiRole.Spot);
+
+            var tank = Box(Node("Tank", r), 90, 150, 900, 580);
+            Shadow(tank, 130, 22, 40);
+            var water = Pill(Stretch(Node("Water", tank)), "Common/ui_frame", 130);
+            water.pixelsPerUnitMultiplier = 84f / 130f;
+            Gradient(water, UiRole.WaterTop, UiRole.WaterBottom);
+            var mask = water.gameObject.AddComponent<Mask>();
+            mask.showMaskGraphic = true;
+            var inside = water.rectTransform;
+            var rays = Img(Box(Node("Rays", inside), 0, -40, 900, 600), "Backgrounds/light_rays");
+            rays.color = new Color(1, 1, 1, 0.55f);
+            var caus = Stretch(Node("Caustics", inside)).gameObject.AddComponent<RawImage>();
+            caus.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPaths.UI + "/Backgrounds/caustics.png");
+            caus.uvRect = new Rect(0, 0, 900f / 512f, 580f / 512f);
+            caus.color = new Color(1, 1, 1, 0.5f);
+            caus.raycastTarget = false;
+            Deco(inside, "Pebbles", "Backgrounds/pebbles_b", -30, 580 - 120, 320, false);
+            Deco(inside, "Moss", "Backgrounds/moss", 900 - 20 - 260, 580 - 110, 260, false);
+            view.Glow = Role(Img(At(Node("Glow", inside), Vector2.zero, new Vector2(420, 420)), "Board/glow"), UiRole.Spot);
+            view.BurstImage = Img(At(Node("Burst", inside), Vector2.zero, new Vector2(760, 760)), "Fx/burst");
+            view.Burst = view.BurstImage.rectTransform;
+            view.Lotus = Img(At(Node("Lotus", inside), Vector2.zero, new Vector2(190, 190)), "Common/lotus").rectTransform;
+            Role(Pill(Stretch(Node("Line", tank)), "Common/ui_frame_line", 130), UiRole.TankLine).pixelsPerUnitMultiplier = 84f / 130f;
+
+            view.Title = Text(Box(Node("Title", r), 0, 760, 1080, 146), "Great!", Fonts.Display, 132, UiRole.Text, TextAlignmentOptions.Center);
+            view.Sub = Text(Box(Node("Sub", r), 0, 906, 1080, 60), "Level 12 complete", Fonts.Body, 46, UiRole.TextMuted, TextAlignmentOptions.Center);
+            view.Rate = new PearlView[3];
+            for (int i = 0; i < 3; i++)
+                view.Rate[i] = Pearl(Box(Node("Pearl" + (i + 1), r), (1080 - 550) / 2 + i * 200, 990, 150, 150));
+            view.Extras = Text(Box(Node("Extras", r), 40, 1144, 1000, 44), "Combo x2", Fonts.Body, 32, UiRole.Accent, TextAlignmentOptions.Center);
+            view.Extras.overflowMode = TextOverflowModes.Ellipsis;
+
+            var card = Box(Node("Reward", r), 130, 1190, 820, 210);
+            Glass(card, 70);
+            view.Reward = card.gameObject;
+            view.RewardIcon = Img(Box(Node("Icon", card), 44, 30, 150, 150), "Common/lotus");
+            view.RewardIcon.preserveAspect = true;
+            view.RewardTitle = Text(Box(Node("Title", card), 224, 46, 440, 56), "New golden lotus", Fonts.Display, 42, UiRole.Text, TextAlignmentOptions.Left);
+            view.RewardLine = Text(Box(Node("Line", card), 224, 104, 440, 56), "Golden lotus 17 → 18", Fonts.Body, 40, UiRole.TextMuted, TextAlignmentOptions.Left);
+            view.RewardPlus = Text(Box(Node("Plus", card), 820 - 44 - 140, 50, 140, 110), "+1", Fonts.Display, 80, UiRole.Accent, TextAlignmentOptions.Right);
+            view.LotusSprite = ArtPaths.Sprite("Common/lotus");
+            view.HintsSprite = ArtPaths.Sprite("Common/gift_hints");
+
+            view.Next = SheetButton(r, "Next", 880, 176, 68, true, "Icons/ic_next");
+            Box((RectTransform)view.Next.transform, 100, 1456, 880, 176);
+            view.Replay = SheetButton(r, "Replay", 425, 140, 46, false, "Icons/ic_restart");
+            Box((RectTransform)view.Replay.transform, 100, 1680, 425, 140);
+            view.Home = SheetButton(r, "Home", 425, 140, 46, false, "Icons/ic_home");
+            Box((RectTransform)view.Home.transform, 555, 1680, 425, 140);
+            view.NextIcon = ArtPaths.Sprite("Icons/ic_next");
+            view.ReplayIcon = ArtPaths.Sprite("Icons/ic_restart");
+            view.HomeIcon = ArtPaths.Sprite("Icons/ic_home");
+            r.gameObject.SetActive(false);
+        }
+
+        // ---------- sheets ----------
+
+        /// <summary>
+        /// Mockup #modal: scrim + #mcard 880 wide, radius 90, glass over the background gradient; .ico 200 px circle,
+        /// h3 84 px, p 44 px muted; .primary 740 x 160 (58 px), .lilac 740 x 140 or two 350 x 140 (42 px), .link 46 px.
+        /// Stacked with a layout group so a sheet can leave slots out; centred near the mockup's card centre (y 975).
+        /// </summary>
+        static void Modal(RectTransform root, PlayHud hud)
+        {
+            var m = Stretch(Node("Sheet", root));
+            var view = m.gameObject.AddComponent<ModalView>();
+            view.Group = m.gameObject.AddComponent<CanvasGroup>();
+            var scrim = Role(Img(Stretch(Node("Scrim", m)), null), UiRole.Overlay);
+            scrim.raycastTarget = true;
+            view.Scrim = scrim.gameObject.AddComponent<CanvasGroup>();
+
+            var card = Node("Card", m);
+            card.anchorMin = card.anchorMax = new Vector2(0.5f, 1);
+            card.pivot = new Vector2(0.5f, 0.5f);
+            card.anchoredPosition = new Vector2(0, -975);
+            card.sizeDelta = new Vector2(880, 800);
+            view.Card = card;
+            Shadow(card, 84, 22, 40);
+            var bg = Img(Stretch(Node("Back", card)), "Common/ui_frame", null, true);
+            Gradient(bg, UiRole.BackgroundTop, UiRole.BackgroundBottom);
+            bg.raycastTarget = true;
+            Ignore(bg.rectTransform);
+            var glass = Img(Stretch(Node("Glass", card)), "Common/ui_frame", null, true);
+            Gradient(glass, UiRole.GlassTop, UiRole.GlassBottom);
+            Ignore(glass.rectTransform);
+            Ignore(Role(Img(Stretch(Node("Line", card)), "Common/ui_frame_line", null, true), UiRole.GlassLine).rectTransform);
+            var v = card.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(70, 70, 50, 60);
+            v.spacing = 30;
+            v.childAlignment = TextAnchor.UpperCenter;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = v.childForceExpandHeight = false;
+            Fit(card, false, true);
+
+            var iconWrap = Node("IconWrap", card);
+            Prefer(iconWrap, 740, 200);
+            Role(Img(At(Node("Disc", iconWrap), Vector2.zero, new Vector2(200, 200)), "Common/circle"), UiRole.Surface);
+            Role(Pill(At(Node("Ring", iconWrap), Vector2.zero, new Vector2(200, 200)), "Common/ui_pill_line", 100), UiRole.GlassLine);
+            view.Icon = Img(At(Node("Icon", iconWrap), Vector2.zero, new Vector2(110, 110)), "Icons/ic_pause");
+            view.Icon.preserveAspect = true;
+
+            view.Title = Text(Node("Title", card), "Paused", Fonts.Display, 84, UiRole.Text, TextAlignmentOptions.Center, true);
+            view.Title.lineSpacing = -20;
+            view.Body = Text(Node("Text", card), GameText.PausedText, Fonts.Body, 44, UiRole.TextMuted, TextAlignmentOptions.Center, true);
+            view.Note = Text(Node("Note", card), "Level 12 · 5 schools left", Fonts.Body, 40, UiRole.Accent, TextAlignmentOptions.Center, true);
+
+            view.Primary = SheetButton(card, "Primary", 740, 160, 58, true, "Icons/ic_play");
+            var row = Node("Row", card);
+            Prefer(row, 740, 140);
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 40;
+            h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            view.Left = SheetButton(row, "Left", 350, 140, 42, false, "Icons/ic_restart");
+            view.Right = SheetButton(row, "Right", 350, 140, 42, false, "Icons/ic_home");
+            view.Wide = SheetButton(card, "Wide", 740, 140, 46, false, "Icons/ic_daily");
+
+            var link = Node("Link", card);
+            Prefer(link, 740, 100);
+            var hit = Img(Stretch(Node("Hit", link)), null, new Color(1, 1, 1, 0));
+            hit.raycastTarget = true;
+            var lb = link.gameObject.AddComponent<ModalButton>();
+            lb.Button = Press(link, hit);
+            lb.Label = Text(Stretch(Node("Label", link)), "Settings", Fonts.Display, 46, UiRole.TextMuted, TextAlignmentOptions.Center);
+            view.Link = lb;
+
+            m.gameObject.SetActive(false);
+
+            var modals = root.gameObject.AddComponent<PlayModals>();
+            modals.View = view;
+            modals.Pause = ArtPaths.Sprite("Icons/ic_pause");
+            modals.Pearl = ArtPaths.Sprite("Common/life_pearl");
+            modals.Stuck = ArtPaths.Sprite("Board/turn_glyph");
+            modals.Hint = ArtPaths.Sprite("Icons/ic_hint");
+            modals.Play = ArtPaths.Sprite("Icons/ic_play");
+            modals.Restart = ArtPaths.Sprite("Icons/ic_restart");
+            modals.Home = ArtPaths.Sprite("Icons/ic_home");
+            modals.Undo = ArtPaths.Sprite("Icons/ic_undo");
+            modals.Daily = ArtPaths.Sprite("Icons/ic_daily");
+            modals.Settings = ArtPaths.Sprite("Icons/ic_settings");
+        }
+
+        static ModalButton SheetButton(RectTransform parent, string name, float w, float h, float size, bool primary, string icon)
+        {
+            var rt = Node(name, parent);
+            rt.sizeDelta = new Vector2(w, h);
+            Prefer(rt, w, h);
+            var hit = primary ? PrimarySurface(rt, h / 2, 8, 22, 34) : LilacSurface(rt, h / 2);
+            hit.raycastTarget = true;
+            var b = rt.gameObject.AddComponent<ModalButton>();
+            b.Button = Press(rt, hit);
+            var content = Node("Content", rt);
+            content.anchorMin = content.anchorMax = new Vector2(0.5f, 0.5f);
+            var hl = content.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = primary ? 20 : 16;
+            hl.childAlignment = TextAnchor.MiddleCenter;
+            hl.childControlWidth = hl.childControlHeight = true;
+            hl.childForceExpandWidth = hl.childForceExpandHeight = false;
+            Fit(content, true, true);
+            float isz = primary ? 80 : 56;
+            b.Icon = Role(Img(Node("Icon", content), icon), primary ? UiRole.OnPrimary : UiRole.OnLilac);
+            b.Icon.preserveAspect = true;
+            Prefer(b.Icon.rectTransform, isz, isz);
+            b.Label = Text(Node("Label", content), name, Fonts.Display, size, primary ? UiRole.OnPrimary : UiRole.OnLilac, TextAlignmentOptions.Center);
+            return b;
+        }
+
         // ---------- pieces ----------
 
         /// <summary>Mockup play decor: .spot light and the pebbles and moss beside the tools.</summary>
@@ -233,13 +419,27 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>.primary surface: btn-rim border, primary-hi to primary gradient.</summary>
-        static void PrimarySurface(RectTransform rt, float radius, float rim)
+        static Image PrimarySurface(RectTransform rt, float radius, float rim, float drop = 6, float blur = 14)
         {
-            Shadow(rt, radius, 6, 14);
-            Ignore(Role(Pill(Stretch(Node("Rim", rt)), "Common/ui_pill", radius), UiRole.ButtonRim).rectTransform);
+            Shadow(rt, radius, drop, blur);
+            var r = Role(Pill(Stretch(Node("Rim", rt)), "Common/ui_pill", radius), UiRole.ButtonRim);
+            Ignore(r.rectTransform);
             var face = Pill(Stretch(Node("Face", rt), rim), "Common/ui_pill", radius - rim);
             Gradient(face, UiRole.PrimaryHi, UiRole.Primary);
             Ignore(face.rectTransform);
+            return r;
+        }
+
+        /// <summary>.lilac pill: 6 px lilac-line border, lilac gradient, top highlight, drop shadow.</summary>
+        static Image LilacSurface(RectTransform rt, float radius)
+        {
+            Shadow(rt, radius, 14, 24);
+            var r = Role(Pill(Stretch(Node("Ring", rt)), "Common/ui_pill", radius), UiRole.LilacLine);
+            Ignore(r.rectTransform);
+            var face = Pill(Stretch(Node("Face", rt), 6), "Common/ui_pill", radius - 6);
+            Gradient(face, UiRole.LilacTop, UiRole.LilacBottom);
+            Ignore(face.rectTransform);
+            return r;
         }
 
         /// <summary>.glass: glass-a to glass-b gradient, 2 px glass-line, 3 px top highlight, soft drop shadow.</summary>

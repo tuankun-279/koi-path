@@ -351,6 +351,10 @@ namespace KoiPath.EditorTools
             ctrl.Dark = AssetDatabase.LoadAssetAtPath<GameTheme>(ArtPaths.Themes + "/Theme_Dark.asset");
             ctrl.Hud = play.GetComponentInChildren<PlayHud>(true);
             ctrl.Hud.Game = ctrl;
+            ctrl.Modals = play.GetComponentInChildren<PlayModals>(true);
+            ctrl.Modals.Game = ctrl;
+            ctrl.Result = play.GetComponentInChildren<ResultView>(true);
+            ctrl.Result.Game = ctrl;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);

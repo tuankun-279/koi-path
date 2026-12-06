@@ -16,7 +16,7 @@ namespace KoiPath.UI
         static readonly Vector2[] SparkTo = { new Vector2(-0.5f, 0.4f), new Vector2(0.5f, 0.35f), new Vector2(0, 0.6f) };
 
         bool _full = true;
-        float _drainAt = -10, _phase;
+        float _drainAt = -10, _fillAt = -10, _phase;
 
         public bool Full => _full;
 
@@ -26,12 +26,23 @@ namespace KoiPath.UI
         {
             _full = full;
             _drainAt = -10;
+            _fillAt = -10;
             Pearl.gameObject.SetActive(full);
             Glow.gameObject.SetActive(full);
             Pearl.rectTransform.localScale = Vector3.one;
             Pearl.rectTransform.anchoredPosition = Vector2.zero;
             SetAlpha(Pearl, 1);
             foreach (var s in Sparks) s.gameObject.SetActive(false);
+        }
+
+        /// <summary>Result rating: the pearl pops in after <paramref name="delay"/> s (mockup pfill 0.7 s ease-pop, glow fade 0.6 s).</summary>
+        public void Fill(float now, float delay)
+        {
+            Set(true);
+            _fillAt = now + delay;
+            Pearl.rectTransform.localScale = Vector3.zero;
+            SetAlpha(Pearl, 0);
+            SetAlpha(Glow, 0);
         }
 
         public void Drain(float now)
@@ -72,6 +83,21 @@ namespace KoiPath.UI
                 return;
             }
             if (!_full) return;
+            if (_fillAt > 0)
+            {
+                float k = (now - _fillAt) / 0.7f;
+                if (k < 1)
+                {
+                    float e = k <= 0 ? 0 : Motion.EasePop(k);
+                    Pearl.rectTransform.localScale = new Vector3(e, e, 1);
+                    SetAlpha(Pearl, Mathf.Clamp01(k));
+                    SetAlpha(Glow, glowOp * Mathf.Clamp01((now - _fillAt) / 0.6f));
+                    return;
+                }
+                _fillAt = -10;
+                Pearl.rectTransform.localScale = Vector3.one;
+                SetAlpha(Pearl, 1);
+            }
             // mockup @keyframes pglow 2.8 s: at 50 % the glow dims to (.15 + op * .25) and shrinks to .92
             float p = Mathf.Repeat(now + _phase, 2.8f) / 2.8f;
             float w = Motion.EaseSine(p < 0.5f ? p * 2 : 2 - p * 2);

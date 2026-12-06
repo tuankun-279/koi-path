@@ -14,6 +14,8 @@ namespace KoiPath.UI
     {
         public BoardView Board;
         public PlayHud Hud;
+        public PlayModals Modals;
+        public ResultView Result;
         public GameTheme Light, Dark;
         [Tooltip("Start the next main level as soon as the scene opens (until the home screen exists).")]
         public bool AutoStart = true;
@@ -63,6 +65,8 @@ namespace KoiPath.UI
             Board.Tick(now);
             Drain(now);
             if (Hud != null) Hud.Tick((float)now);
+            if (Modals != null) Modals.Tick((float)now);
+            if (Result != null) Result.Tick((float)now);
         }
 
         void Drain(double now)
@@ -71,6 +75,8 @@ namespace KoiPath.UI
             {
                 Board.Handle(e, now);
                 if (Hud != null) Hud.Handle(e, (float)now);
+                if (Modals != null) Modals.Handle(e, (float)now);
+                if (Result != null) Result.Handle(e, (float)now);
                 Event?.Invoke(e);
             }
         }

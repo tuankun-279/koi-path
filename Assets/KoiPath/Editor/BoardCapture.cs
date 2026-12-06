@@ -119,6 +119,50 @@ namespace KoiPath.EditorTools
                     Run(ctrl, ref t, 0.35);
                     Shot(cam, dir, $"board_{th}_undo");
                 }
+
+                // sheets: pause, out of hints, out of pearls
+                Run(ctrl, ref t, 2.5);
+                flow.RequestPause(t);
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"sheet_{th}_pause");
+                ctrl.Modals.View.Primary.Press();
+                flow.Save.Hints = 0;
+                flow.RequestHint(t);
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"sheet_{th}_nohints");
+                ctrl.Modals.View.Primary.Press();
+                for (int k = 0; k < 6 && !s.Done; k++)
+                {
+                    int b = -1;
+                    for (int g = 0; g < s.GroupCount && b < 0; g++)
+                        if (s.StateOf(g) == GroupState.Idle && !s.TraceOf(g).Clear) b = g;
+                    if (b < 0) break;
+                    flow.TapGroup(b, t);
+                    Run(ctrl, ref t, 0.8);
+                }
+                Run(ctrl, ref t, 0.6);
+                Shot(cam, dir, $"sheet_{th}_lost");
+                ctrl.Modals.View.Close();
+
+                // result: a fresh save, solve the level with the solver after one blocked tap (2 pearls kept)
+                ctrl.Boot(new SaveData { Lvl = level });
+                flow = ctrl.Flow;
+                flow.StartMain(level, t);
+                s = flow.Session;
+                Run(ctrl, ref t, 0.5);
+                for (int g = 0; g < s.GroupCount; g++)
+                    if (!s.TraceOf(g).Clear) { flow.TapGroup(g, t); break; }
+                Run(ctrl, ref t, 1.0);
+                for (int k = 0; k < 40 && !s.Done; k++)
+                {
+                    int g = s.SolveFirstMove();
+                    if (g < 0) break;
+                    flow.TapGroup(g, t);
+                    Run(ctrl, ref t, 0.5);
+                }
+                for (int k = 0; k < 600 && !ctrl.Result.IsOpen; k++) Run(ctrl, ref t, 1.0 / 60);
+                Run(ctrl, ref t, 2.0);
+                Shot(cam, dir, $"result_{th}");
             }
             Debug.Log("[KoiPath] Board captures written to " + dir);
         }
