@@ -39,6 +39,15 @@ namespace KoiPath.EditorTools
             { "ripple", UiRole.Ripple }, { "ripple-edge", UiRole.RippleEdge }, { "tube", UiRole.Tube },
         };
 
+        /// <summary>
+        /// Owner changes to locked token values, applied on top of the frozen reference file (which stays untouched).
+        /// </summary>
+        public static readonly Dictionary<string, string> OwnerOverrides = new Dictionary<string, string>
+        {
+            // 2026-12-06 owner: tone down the light caustics on the pond floor; the locked value was .5
+            { "caustic-op", "0.3" },
+        };
+
         [MenuItem("Tools/KoiPath/Art/Build Themes")]
         public static void BuildMenu()
         {
@@ -50,6 +59,7 @@ namespace KoiPath.EditorTools
         {
             string css = File.ReadAllText(TokensPath);
             var light = Parse(Block(css, ":root"));
+            foreach (var kv in OwnerOverrides) light[kv.Key] = kv.Value;
             Directory.CreateDirectory(ArtPaths.Themes);
             return Write("Theme_Light", light, false);
         }

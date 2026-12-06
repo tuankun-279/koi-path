@@ -136,7 +136,7 @@ MonoBehaviour:
     Color: {r: 1, g: 1, b: 1, a: 1}
   - Role: 10
     Color: {r: 0.27450982, g: 0.54901963, b: 0.60784316, a: 0.38}
-  CausticOpacity: 0.5
+  CausticOpacity: 0.3
   PebbleOpacity: 1
   RayOpacity: 0.55
   BurstOpacity: 0.75
