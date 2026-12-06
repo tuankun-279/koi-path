@@ -8,6 +8,7 @@ namespace KoiPath.EditorTools
     /// <code>
     /// Art/UI/Common       9-slice and plain UI shapes (button, card, circle, pill, square, bar)
     /// Art/UI/Icons        white icons, tinted by the theme
+    /// Art/UI/Board        board pieces: koi, fry, turntable, canal (koi and fry bodies are white, tinted per school)
     /// Art/UI/Brand        logo, app icon
     /// Art/UI/Fx           effect sprites
     /// Art/UI/Backgrounds  full-screen backgrounds (not packed into the atlas)
@@ -20,11 +21,13 @@ namespace KoiPath.EditorTools
         public const string Root = "Assets/KoiPath/Art";
         public const string UI = Root + "/UI";
         public const string Icons = UI + "/Icons";
+        public const string Board = UI + "/Board";
+        public const string Themes = Root + "/Themes";
         public const string Fonts = Root + "/Fonts";
         public const string Atlases = Root + "/Atlases";
 
         /// <summary>UI subfolders that are packed into the UI atlas.</summary>
-        public static readonly string[] AtlasFolders = { "Common", "Icons", "Brand", "Fx" };
+        public static readonly string[] AtlasFolders = { "Common", "Icons", "Board", "Brand", "Fx" };
 
         /// <summary>A UI sprite by name ("ui_card", "logo_mark") searched in the UI subfolders, or by "Folder/name".</summary>
         public static Sprite Sprite(string name)

@@ -16,6 +16,17 @@ namespace KoiPath.Game
         [Header("UI")]
         public List<RoleColor> Ui = new List<RoleColor>();
 
+        [Header("Glass Koi opacities (ui-tokens.css)")]
+        [Range(0f, 1f)] public float CausticOpacity = 0.5f;
+        [Range(0f, 1f)] public float PebbleOpacity = 1f;
+        [Range(0f, 1f)] public float RayOpacity = 0.55f;
+        [Range(0f, 1f)] public float BurstOpacity = 0.75f;
+        [Tooltip("School glow under the koi: 0 in light mode, 1 in dark mode.")]
+        [Range(0f, 1f)] public float GlowOpacity;
+
+        /// <summary>School colour by group index (0..6).</summary>
+        public Color Group(int g) => Get(UiRole.Group1 + (g % 7));
+
         [Header("World")]
         public Color CameraBackground = Color.black;
         [Tooltip("Full-screen picture behind the game. Empty = plain Background colour.")]
