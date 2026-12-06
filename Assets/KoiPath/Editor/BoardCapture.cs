@@ -54,7 +54,6 @@ namespace KoiPath.EditorTools
                 ctrl.Boot(new SaveData { Lvl = level });
                 app.PlayScreen.SetActive(true);
                 app.Home.gameObject.SetActive(false);
-                foreach (var lg in UnityEngine.Object.FindObjectsByType<LogoText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lg.Apply();
                 var flow = ctrl.Flow;
                 double t = 0;
                 flow.StartMain(level, t);

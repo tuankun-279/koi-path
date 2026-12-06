@@ -30,9 +30,11 @@ namespace KoiPath.EditorTools
             home.Stars = Chip(root, "StarsChip", "Icons/ic_star", 300, true, "42");
             home.Lotus = Chip(root, "LotusChip", "Icons/ic_lotus", 50, true, "17");
 
-            // logo: top 226, 150 px Baloo with the second word in the accent colour; tagline 44 px muted
-            var logo = Text(Box(Node("Logo", root), 0, 226, 1080, 170), "Koi Path", Fonts.Display, 150, UiRole.Text, TextAlignmentOptions.Center);
-            logo.gameObject.AddComponent<LogoText>();
+            // logo: image only, no text (owner 2026-12-06 "logo thiết kế chỉ hình không chữ"; locked as design/ui L7,
+            // "chốt logo này"). 220 px square centred above the tagline; full colour, so no theme role.
+            var logo = Img(Box(Node("Logo", root), 430, 172, 220, 220), "Brand/logo_mark");
+            logo.preserveAspect = true;
+            logo.raycastTarget = false;
             var tag = Text(Box(Node("Tagline", root), 0, 396, 1080, 60), GameText.Tagline, Fonts.Body, 44, UiRole.TextMuted, TextAlignmentOptions.Center);
             tag.gameObject.AddComponent<LocText>();
 
