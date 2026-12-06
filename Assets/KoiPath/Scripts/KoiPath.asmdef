@@ -31,6 +31,11 @@
             "define": "ST_CRASHLYTICS"
         },
         {
+            "name": "com.google.firebase.remote-config",
+            "expression": "",
+            "define": "ST_REMOTECONFIG"
+        },
+        {
             "name": "com.google.play.review",
             "expression": "",
             "define": "ST_REVIEW"

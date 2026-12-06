@@ -16,7 +16,8 @@ namespace KoiPath.UI
         public PlayHud Hud;
         public PlayModals Modals;
         public ResultView Result;
-        public GameTheme Light, Dark;
+        [Tooltip("The only theme: the owner dropped dark mode (2026-12-06).")]
+        public GameTheme Light;
         [Tooltip("Start the next main level as soon as the scene opens (until the home screen exists).")]
         public bool AutoStart = true;
 
@@ -32,7 +33,7 @@ namespace KoiPath.UI
 
         void Awake()
         {
-            if (Themes.Current == null) Themes.Set(SystemTheme.IsDark() ? Dark : Light);
+            if (Themes.Current == null) Themes.Set(Light);
         }
 
         void Start()

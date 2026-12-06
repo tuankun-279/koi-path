@@ -2,13 +2,12 @@ using System;
 using System.Collections.Generic;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
-using GoogleMobileAds.Ump.Api;
 using UnityEngine;
 
 namespace KoiPath.Game
 {
     /// <summary>
-    /// AdMob rewarded ads in front of a reward, with Google's consent form (UMP) first. Placements are named in
+    /// AdMob rewarded ads in front of a reward, after Google's consent form (<see cref="AdConsent"/>). Placements are named in
     /// <see cref="AdsConfig.Placements"/> (for example "hint"); <see cref="Show"/> takes the name.
     /// One ad per placement is kept loaded so a tap shows it at once. When no ad can be shown (offline, nothing to
     /// fill, consent not given, the SDK failed, ads switched off by <see cref="AdsGate"/>) the player gets the reward
@@ -27,20 +26,9 @@ namespace KoiPath.Game
         static readonly Dictionary<string, float> RetryAt = new Dictionary<string, float>();
         static readonly Dictionary<string, int> Failures = new Dictionary<string, int>();
         static AdsConfig _config;
-        static bool _initStarted, _sdkStarted, _sdkReady, _consentChecked;
+        static bool _initStarted, _sdkReady;
 
-        /// <summary>The player's region needs a way to change the consent choice later (Settings shows the button).</summary>
-        public static bool PrivacyOptionsRequired
-        {
-            get
-            {
-                if (!_consentChecked) return false;
-                try { return ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required; }
-                catch (Exception) { return false; }
-            }
-        }
-
-        /// <summary>Ask for consent if needed, then start the SDK and load one ad per placement. Safe to call again.</summary>
+        /// <summary>Start the consent step if needed (<see cref="AdConsent"/>), then load one ad per placement. Safe to call again.</summary>
         public static void Init()
         {
             if (_initStarted) return;
@@ -48,70 +36,16 @@ namespace KoiPath.Game
             _config = AdsConfig.Load();
             Placements.Clear();
             Placements.AddRange(_config.Names);
-            try
-            {
-                // runs the queued callbacks below in Update; MobileAds.Initialize would create it too, but the consent
-                // callbacks come before that
-                MobileAdsEventExecutor.Initialize();
-                // a returning player who already answered can get ads while the consent info refreshes
-                if (ConsentInformation.CanRequestAds()) StartSdk();
-                var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = false };
-                ConsentInformation.Update(request, updateError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
-                {
-                    if (updateError != null)
-                    {
-                        Debug.LogWarning("[Ads] consent update failed: " + updateError.Message);
-                        _consentChecked = true;
-                        StartSdk();
-                        return;
-                    }
-                    ConsentForm.LoadAndShowConsentFormIfRequired(formError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
-                    {
-                        if (formError != null) Debug.LogWarning("[Ads] consent form failed: " + formError.Message);
-                        _consentChecked = true;
-                        StartSdk();
-                    }));
-                }));
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[Ads] init failed, rewards stay free: " + e.Message);
-            }
+            AdConsent.SdkStarted += OnSdk;
+            AdConsent.Init();
+            if (AdConsent.SdkReady) OnSdk();
         }
 
-        /// <summary>Settings > Privacy options: the form where the player changes the consent choice.</summary>
-        public static void ShowPrivacyOptions(Action done = null)
+        static void OnSdk()
         {
-            try
-            {
-                ConsentForm.ShowPrivacyOptionsForm(error => MobileAdsEventExecutor.ExecuteInUpdate(() =>
-                {
-                    if (error != null) Debug.LogWarning("[Ads] privacy options failed: " + error.Message);
-                    StartSdk();
-                    done?.Invoke();
-                }));
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[Ads] privacy options failed: " + e.Message);
-                done?.Invoke();
-            }
-        }
-
-        static void StartSdk()
-        {
-            if (_sdkStarted) return;
-            bool canRequest;
-            try { canRequest = ConsentInformation.CanRequestAds(); }
-            catch (Exception) { canRequest = false; }
-            if (!canRequest) return;
-            _sdkStarted = true;
-            MobileAds.Initialize(status => MobileAdsEventExecutor.ExecuteInUpdate(() =>
-            {
-                if (status == null) { Debug.LogWarning("[Ads] SDK failed to start"); _sdkStarted = false; return; }
-                _sdkReady = true;
-                foreach (var p in Placements) Load(p);
-            }));
+            if (_sdkReady) return;
+            _sdkReady = true;
+            foreach (var p in Placements) Load(p);
         }
 
         /// <summary>Retries failed loads with a growing wait (5 s, 10 s ... up to 2 min). Call every frame.</summary>

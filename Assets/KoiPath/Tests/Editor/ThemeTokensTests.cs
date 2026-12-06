@@ -10,21 +10,16 @@ namespace KoiPath.Tests
         [Test]
         public void Themes_AreBuiltFromTheLockedTokens()
         {
-            var (light, dark) = ThemeBuilder.Build();
+            var light = ThemeBuilder.Build();
             Assert.That(light.Dark, Is.False);
-            Assert.That(dark.Dark, Is.True);
             Assert.That(ColorUtility.ToHtmlStringRGB(light.Group(0)), Is.EqualTo("F2A01F"));
             Assert.That(ColorUtility.ToHtmlStringRGB(light.Group(6)), Is.EqualTo("EF5338"));
-            Assert.That(ColorUtility.ToHtmlStringRGB(dark.Group(5)), Is.EqualTo("E9EEF7"));
-            Assert.That(ColorUtility.ToHtmlStringRGB(dark.Get(UiRole.Primary)), Is.EqualTo("FFB07A"));
             Assert.That(light.Get(UiRole.Overlay).a, Is.EqualTo(0.5f).Within(1e-4));
-            Assert.That(dark.GlowOpacity, Is.EqualTo(1f));
             Assert.That(light.GlowOpacity, Is.EqualTo(0f));
-            // Every role the tokens map to is in both themes.
+            // Every role the tokens map to is in the theme.
             foreach (var role in ThemeBuilder.RoleOf.Values)
             {
                 Assert.That(light.Ui.Exists(r => r.Role == role), role.ToString());
-                Assert.That(dark.Ui.Exists(r => r.Role == role), role.ToString());
             }
         }
 

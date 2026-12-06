@@ -9,7 +9,7 @@ using UnityEngine;
 namespace KoiPath.EditorTools
 {
     /// <summary>
-    /// Builds Art/Themes/Theme_Light.asset and Theme_Dark.asset from the locked Glass Koi tokens
+    /// Builds Art/Themes/Theme_Light.asset from the locked Glass Koi tokens (light only: the owner dropped the dark theme)
     /// (Reference/ui/glass-koi/ui-tokens.css), so the colours live in one place. Rerun after a token change.
     /// </summary>
     public static class ThemeBuilder
@@ -46,15 +46,12 @@ namespace KoiPath.EditorTools
             Debug.Log("[KoiPath] Themes built from " + TokensPath);
         }
 
-        public static (GameTheme light, GameTheme dark) Build()
+        public static GameTheme Build()
         {
             string css = File.ReadAllText(TokensPath);
             var light = Parse(Block(css, ":root"));
-            var dark = Parse(Block(css, "[data-theme=\"dark\"]"));
-            // The dark block only lists what changes; fill the rest from light.
-            foreach (var kv in light) if (!dark.ContainsKey(kv.Key)) dark[kv.Key] = kv.Value;
             Directory.CreateDirectory(ArtPaths.Themes);
-            return (Write("Theme_Light", light, false), Write("Theme_Dark", dark, true));
+            return Write("Theme_Light", light, false);
         }
 
         static string Block(string css, string selectorStart)

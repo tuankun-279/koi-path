@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+#if ST_REMOTECONFIG && !UNITY_EDITOR
+using Firebase;
+using Firebase.Extensions;
+using Firebase.RemoteConfig;
+#endif
+
+namespace KoiPath.Game
+{
+    /// <summary>
+    /// Firebase Remote Config: the six interstitial keys (published as version 1). The defaults below match the
+    /// published values, so ads stay off with no network, no Firebase config, in the editor and before the fetch.
+    /// Built only with the Remote Config package (define ST_REMOTECONFIG from the asmdef version define).
+    /// </summary>
+    public static class RemoteRules
+    {
+        /// <summary>The current ad rules (defaults until a fetch has been activated).</summary>
+        public static readonly AdRules Ads = new AdRules();
+
+        /// <summary>After fetched values were applied.</summary>
+        public static event Action Changed;
+
+        static bool _started;
+
+        public static Dictionary<string, object> Defaults()
+        {
+            var d = new AdRules();
+            return new Dictionary<string, object>
+            {
+                { AdRules.KeyEnabled, d.Enabled },
+                { AdRules.KeyFirstLevel, d.FirstLevel },
+                { AdRules.KeyEveryMin, d.EveryMin },
+                { AdRules.KeyEveryMax, d.EveryMax },
+                { AdRules.KeyMinGap, d.MinGapSec },
+                { AdRules.KeyMaxPerSession, d.MaxPerSession },
+            };
+        }
+
+        public static void Init()
+        {
+            if (_started) return;
+            _started = true;
+#if ST_REMOTECONFIG && !UNITY_EDITOR
+            try
+            {
+                FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(dep =>
+                {
+                    if (dep.IsFaulted || dep.Result != DependencyStatus.Available) { Debug.LogWarning("[RemoteConfig] off: " + (dep.IsFaulted ? dep.Exception?.Message : dep.Result.ToString())); return; }
+                    var rc = FirebaseRemoteConfig.DefaultInstance;
+                    rc.SetDefaultsAsync(Defaults()).ContinueWithOnMainThread(_ =>
+                        rc.FetchAndActivateAsync().ContinueWithOnMainThread(fetch =>
+                        {
+                            if (fetch.IsFaulted) Debug.LogWarning("[RemoteConfig] fetch failed: " + fetch.Exception?.Message);
+                            Apply(rc);
+                        }));
+                });
+            }
+            catch (Exception e) { Debug.LogWarning("[RemoteConfig] off: " + e.Message); }
+#endif
+        }
+
+#if ST_REMOTECONFIG && !UNITY_EDITOR
+        static void Apply(FirebaseRemoteConfig rc)
+        {
+            try
+            {
+                Ads.Enabled = rc.GetValue(AdRules.KeyEnabled).BooleanValue;
+                Ads.FirstLevel = (int)rc.GetValue(AdRules.KeyFirstLevel).LongValue;
+                Ads.EveryMin = (int)rc.GetValue(AdRules.KeyEveryMin).LongValue;
+                Ads.EveryMax = (int)rc.GetValue(AdRules.KeyEveryMax).LongValue;
+                Ads.MinGapSec = rc.GetValue(AdRules.KeyMinGap).DoubleValue;
+                Ads.MaxPerSession = (int)rc.GetValue(AdRules.KeyMaxPerSession).LongValue;
+                Changed?.Invoke();
+            }
+            catch (Exception e) { Debug.LogWarning("[RemoteConfig] bad values: " + e.Message); }
+        }
+#endif
+    }
+}

@@ -31,12 +31,19 @@ namespace KoiPath.Game
         // Google's public test units (https://developers.google.com/admob/unity/test-ads)
         public const string TestRewardedAndroid = "ca-app-pub-3940256099942544/5224354917";
         public const string TestRewardedIos = "ca-app-pub-3940256099942544/1712485313";
+        public const string TestInterstitialAndroid = "ca-app-pub-3940256099942544/1033173712";
+        public const string TestInterstitialIos = "ca-app-pub-3940256099942544/4411468910";
+        public const string InterstitialPlaceholder = "<ADMOB_INTERSTITIAL_UNIT_ID>";
 
         [Tooltip("Show Google's test ads. Turn off only after the real ad unit IDs below are filled in.")]
         public bool UseTestAds = true;
 
+        [Tooltip("The level_clear_interstitial ad unit (Android). Filled locally by Tools/KoiPath/Services/Apply Local Ad IDs.")]
+        public string InterstitialAndroid = InterstitialPlaceholder;
+        public string InterstitialIos = InterstitialPlaceholder;
+
         [Tooltip("One entry per place in the game that offers a rewarded ad.")]
-        public List<AdPlacementUnit> Placements = new List<AdPlacementUnit> { new AdPlacementUnit() };
+        public List<AdPlacementUnit> Placements = new List<AdPlacementUnit>();
 
         /// <summary>The names of every configured placement.</summary>
         public IEnumerable<string> Names
@@ -56,7 +63,18 @@ namespace KoiPath.Game
             string real = unit != null ? unit.Android : "";
             string test = TestRewardedAndroid;
 #endif
-            return UseTestAds || IsPlaceholder(real) ? test : real;
+            return UseTestAds || Debug.isDebugBuild || IsPlaceholder(real) ? test : real;
+        }
+
+        /// <summary>The level-clear interstitial unit (Google's test unit in development builds or when no real id is set).</summary>
+        public string InterstitialUnit()
+        {
+#if UNITY_IOS
+            string real = InterstitialIos, test = TestInterstitialIos;
+#else
+            string real = InterstitialAndroid, test = TestInterstitialAndroid;
+#endif
+            return UseTestAds || Debug.isDebugBuild || IsPlaceholder(real) ? test : real;
         }
 
         static bool IsPlaceholder(string id) => string.IsNullOrWhiteSpace(id) || id.TrimStart().StartsWith("<", StringComparison.Ordinal);

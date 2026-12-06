@@ -47,10 +47,10 @@ namespace KoiPath.EditorTools
             Loc.Set("vi");
             foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
             var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
-            foreach (var dark in new[] { false, true })
+            foreach (var dark in new[] { false })
             {
                 string th = dark ? "dark" : "light";
-                Themes.Set(dark ? ctrl.Dark : ctrl.Light);
+                Themes.Set(ctrl.Light);
                 ctrl.Boot(new SaveData { Lvl = level });
                 app.PlayScreen.SetActive(true);
                 app.Home.gameObject.SetActive(false);

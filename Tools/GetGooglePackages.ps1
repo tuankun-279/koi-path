@@ -5,7 +5,7 @@ $ProgressPreference = 'SilentlyContinue'
 $version = '14.1.0'
 $dir = Join-Path $PSScriptRoot '..\GooglePackages'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
-foreach ($name in 'com.google.firebase.app', 'com.google.firebase.analytics') {
+foreach ($name in 'com.google.firebase.app', 'com.google.firebase.analytics', 'com.google.firebase.crashlytics', 'com.google.firebase.remote-config') {
     $file = Join-Path $dir "$name-$version.tgz"
     if (Test-Path $file) { Write-Host "have $name $version"; continue }
     Write-Host "downloading $name $version"

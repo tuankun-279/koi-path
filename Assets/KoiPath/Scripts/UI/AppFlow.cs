@@ -27,6 +27,8 @@ namespace KoiPath.UI
         WinResult _win;
         float _winAt;
         float _holdIntroUntil = -10;
+        AdPacing _ads;
+        bool _adDue;
 
         // the clock of the last frame step (tools drive the game with their own clock)
         double Clock => _now > 0 ? _now : Time.unscaledTimeAsDouble;
@@ -53,8 +55,10 @@ namespace KoiPath.UI
             Game.Modals.SettingsRequested += () => OpenSettings(null);
             Game.Result.HomeRequested += ShowHome;
             Game.Result.StreakRequested += () => { ShowHome(); OpenDaily(); };
-            Game.Result.Navigate = a => Navigate(a);
-            Game.Result.NextLevel = NextLevel;
+            // the level-clear interstitial shows when the player leaves the result screen, if the pacing says so
+            _ads = new AdPacing(Time.realtimeSinceStartupAsDouble, UnityEngine.Random.Range);
+            Game.Result.Navigate = a => AfterAd(() => Navigate(a));
+            Game.Result.NextLevel = n => AfterAd(() => NextLevel(n));
             Game.Result.WinIntercept = OnWin;
             Game.Event += OnEvent;
             Game.Stepped += Tick;
@@ -113,12 +117,21 @@ namespace KoiPath.UI
 
         void OnWin(WinResult r, float now)
         {
+            _ads.Rules = RemoteRules.Ads;
+            _adDue = _ads.OnWin(r, Time.realtimeSinceStartupAsDouble);
             if (!Animate) { Game.Result.Show(r, now); return; }
             // M4: light sweep, pearls pulse, bubbles; the result opens 560 ms later
             Game.Board.ClearSweep(now);
             if (Game.Hud != null) Game.Hud.PulsePearls(now);
             _win = r;
             _winAt = now + 0.56f;
+        }
+
+        void AfterAd(Action then)
+        {
+            if (!_adDue) { then(); return; }
+            _adDue = false;
+            if (InterstitialAds.TryShow(then)) _ads.AdShown(Time.realtimeSinceStartupAsDouble);
         }
 
         void OnEvent(GameEvent e)

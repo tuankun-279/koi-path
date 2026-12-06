@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Koi Path: Analytics and Crashlytics collect nothing until the player has answered the consent form (UMP).
+     The game turns collection on from code after that (AppServices), in release builds only. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.koipath.privacy">
+    <application>
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
+    </application>
+</manifest>

@@ -31,6 +31,8 @@ namespace KoiPath.Game
                     if (task.IsFaulted || task.Result != DependencyStatus.Available) { Debug.LogWarning("[Crashlytics] off: " + (task.IsFaulted ? task.Exception?.Message : task.Result.ToString())); return; }
                     try
                     {
+                        // the manifest keeps collection off until the consent step is over (see AppServices)
+                        Crashlytics.IsCrashlyticsCollectionEnabled = true;
                         Crashlytics.ReportUncaughtExceptionsAsFatal = true;
                         _ready = true;
                     }

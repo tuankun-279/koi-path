@@ -361,7 +361,6 @@ namespace KoiPath.EditorTools
             var ctrl = ctrlGo.AddComponent<PlayController>();
             ctrl.Board = play.GetComponentInChildren<BoardView>(true);
             ctrl.Light = AssetDatabase.LoadAssetAtPath<GameTheme>(ArtPaths.Themes + "/Theme_Light.asset");
-            ctrl.Dark = AssetDatabase.LoadAssetAtPath<GameTheme>(ArtPaths.Themes + "/Theme_Dark.asset");
             ctrl.Hud = play.GetComponentInChildren<PlayHud>(true);
             ctrl.Hud.Game = ctrl;
             ctrl.Modals = play.GetComponentInChildren<PlayModals>(true);
@@ -373,6 +372,7 @@ namespace KoiPath.EditorTools
             var homeGo = (GameObject)PrefabUtility.InstantiatePrefab(homePrefab, canvasGo.transform);
             var sheetGo = (GameObject)PrefabUtility.InstantiatePrefab(sheetPrefab, canvasGo.transform);
             var wipeGo = (GameObject)PrefabUtility.InstantiatePrefab(wipePrefab, canvasGo.transform);
+            ctrlGo.AddComponent<AppServices>();
             var app = ctrlGo.AddComponent<AppFlow>();
             app.Game = ctrl;
             app.PlayScreen = play;
