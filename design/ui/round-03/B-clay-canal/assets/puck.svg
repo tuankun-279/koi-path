@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" width="120" height="120">
+  <!-- Round clay turntable puck that sits under a channel corner. -->
+  <defs>
+    <radialGradient id="pk" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#fff6ea"/><stop offset=".6" stop-color="#ffd9b8"/><stop offset="1" stop-color="#f2a477"/>
+    </radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <ellipse cx="4" cy="14" rx="50" ry="46" fill="#0d7186" opacity=".22" filter="url(#sh)"/>
+  <circle r="50" cy="8" fill="#e98a55"/>
+  <circle r="50" fill="url(#pk)"/>
+  <!-- rotating groove: two curved arrow ridges show the 90-degree turn -->
+  <g fill="none" stroke="#e8861a" stroke-width="6" stroke-linecap="round" opacity=".85">
+    <path d="M-40 -8 A41 41 0 0 1 -8 -40"/>
+    <path d="M40 8 A41 41 0 0 1 8 40"/>
+  </g>
+  <g fill="#e8861a" opacity=".85">
+    <path d="M-15 -47 L-2 -40 L-14 -32 Z"/>
+    <path d="M15 47 L2 40 L14 32 Z"/>
+  </g>
+  <ellipse cx="-22" cy="-26" rx="12" ry="6" fill="#fff" opacity=".8" transform="rotate(-40 -22 -26)"/>
+</svg>

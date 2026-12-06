@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - E Route Plan</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  .logo { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+  .plate { filter: drop-shadow(0 6px 10px rgba(13, 113, 134, .22)); }
+
+  /* Fish: wrapper sits on the cell centre and is rotated to its segment heading (sprites point up). */
+  .fish { position: absolute; width: 0; height: 0; }
+  .hop { position: absolute; left: 0; top: 0; animation: hop 1.2s infinite; }
+  .scl { position: absolute; left: 0; top: 0; transform: scale(.8);
+         filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 3px 3px rgba(22, 38, 46, .28)); }
+  .scl img { position: absolute; display: block; }
+  .tint { filter: url(#t); }
+  .lead { position: absolute; left: 0; top: 0; transform: translate(0, -26px); }
+  .lead .body { position: absolute; left: -42px; top: -52px; width: 84px; height: 119px; }
+  .lead .body img { left: 0; top: 0; width: 84px; height: 119px; }
+  .lead .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px;
+                transform-origin: 50% 4px; animation: swing .6s steps(3, end) infinite alternate; }
+  .lead .tail img { left: 0; top: 0; width: 72px; height: 66px; }
+  .lead .body { z-index: 2; }
+  .fry img { left: -26px; top: -28px; width: 52px; height: 78px; }
+  .cue { position: absolute; left: 280px; top: 46px; width: 40px; height: 28px; animation: cue 1.2s infinite; }
+
+  /* Mechanical motion: each fish makes a snappy 0.2 s step forward, school ripples leader to tail. */
+  @keyframes hop {
+    0%     { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
+    16.7%  { transform: translateY(-7px); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+    33.3%  { transform: translateY(0); }
+    100%   { transform: translateY(0); }
+  }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+  @keyframes cue {
+    0%, 100% { transform: translateY(0); opacity: 1; }
+    16.7%    { transform: translateY(-5px); opacity: .7; }
+    33.3%    { transform: translateY(0); opacity: 1; }
+  }
+  .d1 .hop { animation-delay: .2s; }
+  .d2 .hop { animation-delay: .4s; }
+  .d3 .hop { animation-delay: .6s; }
+  .d4 .hop { animation-delay: .8s; }
+
+  body.still .hop, body.still .cue { animation: none; }
+  body.still .lead .tail { animation: none; transform: rotate(-7deg); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#8a66ee"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+
+<div class="logo">
+  <img class="layer plate" src="assets/plate.svg" alt="">
+  <img class="layer" id="route" src="assets/route.svg" alt="">
+  <img class="layer" src="assets/gate.svg" alt="">
+
+  <!-- fry 4: on the lower step, facing right -->
+  <div class="fish d4" style="left:180px;top:390px;transform:rotate(90deg)"><div class="hop"><div class="scl fry">
+    <img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt="">
+  </div></div></div>
+  <!-- fry 3: on the middle rise, facing up -->
+  <div class="fish d3" style="left:220px;top:342px;transform:rotate(0deg)"><div class="hop"><div class="scl fry">
+    <img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt="">
+  </div></div></div>
+  <!-- fry 2: on the upper step, facing right; fry 1: on the final run, facing up -->
+  <div class="fish d2" style="left:262px;top:300px;transform:rotate(90deg)"><div class="hop"><div class="scl fry">
+    <img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt="">
+  </div></div></div>
+  <div class="fish d1" style="left:300px;top:254px"><div class="hop"><div class="scl fry">
+    <img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt="">
+  </div></div></div>
+  <!-- leader: leaping through the gate -->
+  <div class="fish" style="left:300px;top:150px"><div class="hop"><div class="scl"><div class="lead">
+    <div class="tail"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+    <div class="body"><img class="tint" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+  </div></div></div></div>
+  <img class="cue" src="assets/cue.svg" alt="">
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') {
+    document.body.classList.add('still');
+    document.getElementById('route').src = 'assets/route-still.svg';
+  }
+</script>
+</body>
+</html>

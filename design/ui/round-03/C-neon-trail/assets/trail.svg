@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <!-- Neon light trail: right-angle stair path (right, up, right, up) with rounded corners,
+       arrowheads at each turn. Draws on in 1.6 s (linear), then pulses 0.8 s, loops (2.4 s).
+       Load as trail.svg#still to freeze on the fully drawn, pulse-peak frame. -->
+  <defs>
+    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="bloomS" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <path id="p" pathLength="100" d="M124 488 H192 Q204 488 204 476 V404 Q204 392 216 392 H288 Q300 392 300 380 V158"/>
+    <path id="chev" d="M-9 4 L0 -6 L9 4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <style>
+    .draw { stroke-dasharray: 100 100; stroke-dashoffset: 100; animation: draw 2.4s linear infinite; }
+    .halo { animation: draw 2.4s linear infinite, pulse 2.4s linear infinite; }
+    .arrow { opacity: 0; animation: show 2.4s linear infinite; }
+    .a1 { animation-name: show1; } .a2 { animation-name: show2; } .a3 { animation-name: show3; }
+    .all { animation: fade 2.4s linear infinite; }
+    @keyframes draw { 0% { stroke-dashoffset: 100; } 66.667% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; } }
+    @keyframes pulse { 0%, 66.667% { opacity: .55; } 80% { opacity: 1; } 100% { opacity: .55; } }
+    @keyframes fade { 0%, 90% { opacity: 1; } 100% { opacity: .2; } }
+    @keyframes show1 { 0%, 10.2% { opacity: 0; } 11%, 100% { opacity: 1; } }
+    @keyframes show2 { 0%, 22.7% { opacity: 0; } 23.5%, 100% { opacity: 1; } }
+    @keyframes show3 { 0%, 35.3% { opacity: 0; } 36.1%, 100% { opacity: 1; } }
+    @keyframes start { 0% { opacity: 1; } 100% { opacity: 1; } }
+    #still:target .draw, #still:target .halo, #still:target .arrow, #still:target .all { animation: none; }
+    #still:target .draw, #still:target .halo { stroke-dashoffset: 0; }
+    #still:target .halo { opacity: 1; }
+    #still:target .arrow { opacity: 1; }
+  </style>
+  <g id="still">
+    <g class="all">
+      <!-- wide bloom -->
+      <use href="#p" class="draw halo" fill="none" stroke="#2fbf8c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" filter="url(#bloom)"/>
+      <!-- tight glow -->
+      <use href="#p" class="draw" fill="none" stroke="#3fe0a6" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" filter="url(#bloomS)" opacity=".9"/>
+      <!-- neon tube -->
+      <use href="#p" class="draw" fill="none" stroke="#2fbf8c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- hot core -->
+      <use href="#p" class="draw" fill="none" stroke="#d9fff0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- start node -->
+      <circle cx="124" cy="488" r="13" fill="#2fbf8c" opacity=".45" filter="url(#bloomS)"/>
+      <circle cx="124" cy="488" r="7.5" fill="#d9fff0" stroke="#2fbf8c" stroke-width="3"/>
+      <!-- arrowheads at each right-angle turn, pointing along the new direction -->
+      <g stroke-width="4.5">
+        <g class="arrow a1" transform="translate(221 488)"><use href="#chev" stroke="#2fbf8c" stroke-width="10" filter="url(#bloomS)"/><use href="#chev" stroke="#eafff6"/></g>
+        <g class="arrow a2" transform="translate(204 375) rotate(90)"><use href="#chev" stroke="#2fbf8c" stroke-width="10" filter="url(#bloomS)"/><use href="#chev" stroke="#eafff6"/></g>
+        <g class="arrow a3" transform="translate(317 392)"><use href="#chev" stroke="#2fbf8c" stroke-width="10" filter="url(#bloomS)"/><use href="#chev" stroke="#eafff6"/></g>
+      </g>
+    </g>
+  </g>
+</svg>

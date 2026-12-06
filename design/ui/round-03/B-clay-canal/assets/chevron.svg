@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" width="60" height="40">
+  <!-- Direction cue: a puffy clay chevron pointing where the leader's nose points (up). -->
+  <path d="M10 30 L30 12 L50 30" fill="none" stroke="#0d7186" stroke-opacity=".35" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 3)"/>
+  <path d="M10 30 L30 12 L50 30" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 30 L30 12 L50 30" fill="none" stroke="#2aa9c2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

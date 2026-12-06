@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<filter id="wc" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="15" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+<feMorphology in="d" operator="erode" radius="1.4" result="er"/>
+<feComposite in="d" in2="er" operator="out" result="edge"/>
+<feGaussianBlur in="edge" stdDeviation="0.8" result="eb"/>
+<feColorMatrix in="eb" type="matrix" values="0.75 0 0 0 0  0 0.75 0 0 0  0 0 0.75 0 0  0 0 0 0.9 0" result="ed"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="21" result="g"/>
+<feColorMatrix in="g" type="luminanceToAlpha" result="gl"/>
+<feComposite in="gl" in2="d" operator="in" result="gi"/>
+<feColorMatrix in="gi" type="matrix" values="0 0 0 0 0  0 0 0 0 0.1  0 0 0 0 0.1  0 0 0 0.16 0" result="gr"/>
+<feMerge><feMergeNode in="d"/><feMergeNode in="gr"/><feMergeNode in="ed"/></feMerge></filter>
+</defs>
+<g fill="none" stroke="#ffffff" stroke-linecap="round"><ellipse cx="300" cy="268" rx="56" ry="13" stroke-width="3.5" stroke-opacity=".95"/><ellipse cx="300" cy="269" rx="56" ry="13" stroke="#4fb3c6" stroke-width="1.5" stroke-opacity=".6"/><ellipse cx="300" cy="270" rx="78" ry="19" stroke-width="2.5" stroke-opacity=".45"/></g><g filter="url(#wc)"><path d="M254 268 C248 240 264 222 276 212 C270 234 270 252 282 268Z" fill="#e9fbfd" stroke="#6cc0cf" stroke-width="1.5"/><path d="M346 268 C352 240 336 222 324 212 C330 234 330 252 318 268Z" fill="#e9fbfd" stroke="#6cc0cf" stroke-width="1.5"/><path d="M254 268 C248 240 264 222 276 212" stroke="#7cc7d4" stroke-width="2" fill="none"/><path d="M346 268 C352 240 336 222 324 212" stroke="#7cc7d4" stroke-width="2" fill="none"/></g><g fill="#ffffff" stroke="#7cc7d4" stroke-width="1.5"><path d="M236 232 q-5 8 0 11 q5 -3 0 -11Z"/><path d="M366 226 q-5 8 0 11 q5 -3 0 -11Z"/><path d="M260 192 q-4 7 0 9 q4 -2 0 -9Z"/><path d="M342 196 q-4 7 0 9 q4 -2 0 -9Z"/><circle cx="226" cy="254" r="3"/><circle cx="380" cy="250" r="3.4"/></g>
+</svg>

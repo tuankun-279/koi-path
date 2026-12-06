@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - D Lily Path</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  #stage { position: relative; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* Fish: wrapper sits on the path point, rotated to face its own segment.
+     Sprites point UP; local "forward" is -Y. */
+  .f { position: absolute; width: 0; height: 0;
+       filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 4px 3px rgba(13,113,134,.35)); }
+  .drift { position: absolute; left: 0; top: 0;
+           animation: drift 3s cubic-bezier(.37,0,.63,1) infinite; }
+  .leader { position: absolute; left: 0; top: 0; transform: translate(0,-26px); }
+  .leader .b { position: absolute; left: -42px; top: -52px; width: 84px; height: 119px; }
+  .leader .t { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px;
+               transform-origin: 50% 4px; transform: rotate(8deg);
+               animation: tail 3s cubic-bezier(.37,0,.63,1) infinite; }
+  .t img, .b img, .fry img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .fry { position: absolute; left: -26px; top: -28px; width: 52px; height: 78px; }
+  .tint { filter: url(#t); }
+  .cue { position: absolute; left: -25px; top: -112px; width: 50px; height: 32px;
+         animation: cue 3s cubic-bezier(.37,0,.63,1) infinite; }
+
+  #lotus { transform-origin: 452px 250px; animation: sway 3s cubic-bezier(.37,0,.63,1) infinite; }
+  #splash { transform-origin: 300px 268px; animation: splash 3s cubic-bezier(.37,0,.63,1) infinite; }
+
+  @keyframes drift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  @keyframes tail  { 0%,100% { transform: rotate(9deg); } 25% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } 75% { transform: rotate(-9deg); } }
+  @keyframes cue   { 0%,100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-6px); opacity: .7; } }
+  @keyframes sway  { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  @keyframes splash{ 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: .85; } }
+
+  /* ?still=1 freezes the key frame (the base pose above) */
+  body.still *, body.still .drift, body.still .t { animation: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#3b9fe6"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+
+<div id="stage">
+  <img class="layer" src="assets/pond.svg" alt="">
+  <img class="layer" src="assets/pads.svg" alt="">
+  <img class="layer" id="splash" src="assets/splash.svg" alt="">
+  <img class="layer" src="assets/gate.svg" alt="">
+  <img class="layer" id="lotus" src="assets/lotus.svg" alt="">
+
+  <!-- the school (group-4 blue), tail-end fry first so the leader is on top.
+       Path: right-to-left along the bottom row, up, right, up through the gate. -->
+  <div class="f" style="left:188px; top:425px; transform: rotate(0deg) scale(.95)">
+    <div class="drift" style="animation-delay:-.9s">
+      <div class="fry"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div>
+    </div>
+  </div>
+  <div class="f" style="left:233px; top:358px; transform: rotate(90deg) scale(.95)">
+    <div class="drift" style="animation-delay:-.6s">
+      <div class="fry"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div>
+    </div>
+  </div>
+  <div class="f" style="left:300px; top:322px; transform: rotate(0deg) scale(.95)">
+    <div class="drift" style="animation-delay:-.3s">
+      <div class="fry"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div>
+    </div>
+  </div>
+  <div class="f" style="left:300px; top:196px; transform: rotate(0deg) scale(.96)">
+    <div class="drift">
+      <div class="leader">
+        <div class="t"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+        <div class="b"><img class="tint" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+        <img class="cue" src="assets/chevron.svg" alt="">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') document.body.classList.add('still');
+</script>
+</body>
+</html>

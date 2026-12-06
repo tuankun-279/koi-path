@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <!-- Dragon Gate (vu mon) as a glowing gold neon outline at the top of the trail.
+       Glow pulses with the trail (2.4 s loop: quiet 1.6 s, pulse 0.8 s). gate.svg#still freezes at the peak. -->
+  <defs>
+    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="bloomS" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <g id="gate" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- top beam with upturned ends -->
+      <path d="M212 50 Q228 62 252 62 H348 Q372 62 388 50"/>
+      <!-- second beam -->
+      <path d="M234 86 H366"/>
+      <!-- centre tablet -->
+      <path d="M292 64 V84 M308 64 V84"/>
+      <!-- pillars -->
+      <path d="M248 64 V176 M352 64 V176"/>
+      <!-- pillar feet -->
+      <path d="M238 178 H258 M342 178 H362"/>
+    </g>
+    <!-- water line / splash under the gate -->
+    <path id="splash" d="M224 192 Q240 184 256 192 M344 192 Q360 184 376 192 M268 200 Q284 193 300 200 Q316 193 332 200" fill="none" stroke-linecap="round"/>
+  </defs>
+  <style>
+    .glow { animation: pulse 2.4s linear infinite; }
+    @keyframes pulse { 0%, 66.667% { opacity: .5; } 80% { opacity: 1; } 100% { opacity: .5; } }
+    #still:target .glow { animation: none; opacity: 1; }
+  </style>
+  <g id="still">
+    <use href="#gate" class="glow" stroke="#ffb020" stroke-width="20" filter="url(#bloom)"/>
+    <use href="#gate" stroke="#ffc23d" stroke-width="10" filter="url(#bloomS)" opacity=".8"/>
+    <use href="#gate" stroke="#ffc23d" stroke-width="7"/>
+    <use href="#gate" stroke="#fff4d6" stroke-width="2.4"/>
+    <use href="#splash" stroke="#7fe3ee" stroke-width="6" filter="url(#bloomS)" opacity=".6"/>
+    <use href="#splash" stroke="#dffbff" stroke-width="2.4" opacity=".85"/>
+  </g>
+</svg>

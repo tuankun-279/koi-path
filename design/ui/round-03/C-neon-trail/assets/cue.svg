@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -16 40 32">
+  <!-- Leader direction cue: small glowing chevron pointing up (rotate with CSS for other directions) -->
+  <defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter></defs>
+  <path d="M-11 6 L0 -6 L11 6" fill="none" stroke="#2fbf8c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" filter="url(#b)"/>
+  <path d="M-11 6 L0 -6 L11 6" fill="none" stroke="#f2fffa" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
