@@ -18,9 +18,15 @@ namespace KoiPath.EditorTools
         // late, so it sees what earlier build steps wrote
         public int callbackOrder => 10000;
 
+        /// <summary>
+        /// Build 1 ships without Play Games (no cross-player feature yet; studio default). The package is removed from
+        /// Packages/manifest.json and its settings are parked in Parked/PlayGames. Set true when it comes back.
+        /// </summary>
+        public const bool UsesPlayGames = false;
+
         public void OnPreprocessBuild(BuildReport report)
         {
-            if (report.summary.platform != BuildTarget.Android) return;
+            if (!UsesPlayGames || report.summary.platform != BuildTarget.Android) return;
             var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(SettingsAsset);
             var id = asset != null ? new SerializedObject(asset).FindProperty("mWebClientId") : null;
             if (id == null || string.IsNullOrEmpty(id.stringValue))

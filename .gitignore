@@ -80,3 +80,6 @@ Tools/CloudCode/*/obj/
 /Assets/KoiPath/Resources/AdsConfig.asset.meta
 /Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset
 /Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset.meta
+
+# Release bundles stay on this PC
+/Builds/
