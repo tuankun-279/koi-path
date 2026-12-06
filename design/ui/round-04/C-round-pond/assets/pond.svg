@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+ <radialGradient id="w" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#e6f8f9"/><stop offset=".45" stop-color="#d9f3f5"/><stop offset="1" stop-color="#a9dde4"/></radialGradient>
+ <linearGradient id="cell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".62"/><stop offset="1" stop-color="#ffffff" stop-opacity=".22"/></linearGradient>
+ <radialGradient id="deep" cx="50%" cy="50%" r="50%"><stop offset=".78" stop-color="#0d7186" stop-opacity="0"/><stop offset="1" stop-color="#0d7186" stop-opacity=".22"/></radialGradient>
+ <clipPath id="c"><circle cx="300" cy="300" r="230"/></clipPath>
+</defs>
+<g clip-path="url(#c)">
+ <rect width="600" height="600" fill="url(#w)"/>
+ <g fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.5"><rect x="7" y="7" width="86" height="86" rx="16"/><rect x="7" y="107" width="86" height="86" rx="16"/><rect x="7" y="207" width="86" height="86" rx="16"/><rect x="7" y="307" width="86" height="86" rx="16"/><rect x="7" y="407" width="86" height="86" rx="16"/><rect x="7" y="507" width="86" height="86" rx="16"/><rect x="107" y="7" width="86" height="86" rx="16"/><rect x="107" y="107" width="86" height="86" rx="16"/><rect x="107" y="207" width="86" height="86" rx="16"/><rect x="107" y="307" width="86" height="86" rx="16"/><rect x="107" y="407" width="86" height="86" rx="16"/><rect x="107" y="507" width="86" height="86" rx="16"/><rect x="207" y="7" width="86" height="86" rx="16"/><rect x="207" y="107" width="86" height="86" rx="16"/><rect x="207" y="207" width="86" height="86" rx="16"/><rect x="207" y="307" width="86" height="86" rx="16"/><rect x="207" y="407" width="86" height="86" rx="16"/><rect x="207" y="507" width="86" height="86" rx="16"/><rect x="307" y="7" width="86" height="86" rx="16"/><rect x="307" y="107" width="86" height="86" rx="16"/><rect x="307" y="207" width="86" height="86" rx="16"/><rect x="307" y="307" width="86" height="86" rx="16"/><rect x="307" y="407" width="86" height="86" rx="16"/><rect x="307" y="507" width="86" height="86" rx="16"/><rect x="407" y="7" width="86" height="86" rx="16"/><rect x="407" y="107" width="86" height="86" rx="16"/><rect x="407" y="207" width="86" height="86" rx="16"/><rect x="407" y="307" width="86" height="86" rx="16"/><rect x="407" y="407" width="86" height="86" rx="16"/><rect x="407" y="507" width="86" height="86" rx="16"/><rect x="507" y="7" width="86" height="86" rx="16"/><rect x="507" y="107" width="86" height="86" rx="16"/><rect x="507" y="207" width="86" height="86" rx="16"/><rect x="507" y="307" width="86" height="86" rx="16"/><rect x="507" y="407" width="86" height="86" rx="16"/><rect x="507" y="507" width="86" height="86" rx="16"/></g>
+ <g fill="#3f93a8" opacity=".35"><circle cx="100" cy="100" r="3.2"/><circle cx="100" cy="200" r="3.2"/><circle cx="100" cy="300" r="3.2"/><circle cx="100" cy="400" r="3.2"/><circle cx="100" cy="500" r="3.2"/><circle cx="200" cy="100" r="3.2"/><circle cx="200" cy="200" r="3.2"/><circle cx="200" cy="300" r="3.2"/><circle cx="200" cy="400" r="3.2"/><circle cx="200" cy="500" r="3.2"/><circle cx="300" cy="100" r="3.2"/><circle cx="300" cy="200" r="3.2"/><circle cx="300" cy="300" r="3.2"/><circle cx="300" cy="400" r="3.2"/><circle cx="300" cy="500" r="3.2"/><circle cx="400" cy="100" r="3.2"/><circle cx="400" cy="200" r="3.2"/><circle cx="400" cy="300" r="3.2"/><circle cx="400" cy="400" r="3.2"/><circle cx="400" cy="500" r="3.2"/><circle cx="500" cy="100" r="3.2"/><circle cx="500" cy="200" r="3.2"/><circle cx="500" cy="300" r="3.2"/><circle cx="500" cy="400" r="3.2"/><circle cx="500" cy="500" r="3.2"/></g>
+ <!-- caustic light lines -->
+ <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="3" opacity=".55">
+  <path d="M60 170 C110 150 150 190 200 168 S290 140 330 160"/>
+  <path d="M250 470 C300 448 345 488 395 462 S470 440 520 456"/>
+  <path d="M420 300 C450 285 480 312 520 296"/>
+  <path d="M90 300 C115 290 135 308 160 298"/>
+ </g>
+ <!-- path lane (staircase), cell centres -->
+ <path d="M40 450 H150 V350 H250 V250 H350 V40" fill="none" stroke="#2aa9c2" stroke-opacity=".42" stroke-width="56" stroke-linejoin="round" stroke-linecap="round"/> 
+ <!-- turntables at the turns -->
+ <g fill="#ffffff" fill-opacity=".55" stroke="#0d7186" stroke-opacity=".45" stroke-width="3">
+  <circle cx="150" cy="450" r="13"/><circle cx="150" cy="350" r="13"/><circle cx="250" cy="350" r="13"/><circle cx="250" cy="250" r="13"/><circle cx="350" cy="250" r="13"/>
+ </g>
+ <circle cx="300" cy="300" r="230" fill="url(#deep)"/>
+</g>
+</svg>

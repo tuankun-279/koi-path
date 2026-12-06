@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 28" width="40" height="28">
+  <!-- direction cue chevron (points up, in front of the leader's nose) -->
+  <path d="M6 22 L20 8 L34 22" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6 22 L20 8 L34 22" fill="none" stroke="#0d7186" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

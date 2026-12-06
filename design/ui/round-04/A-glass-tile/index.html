@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - A Glass Tile</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  #stage { position: relative; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* Caustic shimmer on the water. */
+  .caustic { animation: shimmer 3.2s ease-in-out infinite alternate; }
+  @keyframes shimmer { from { opacity: .35; transform: translate(-4px, 2px); } to { opacity: 1; transform: translate(4px, -2px); } }
+  .exit { animation: ripple 2s infinite; }
+  @keyframes ripple { 0%, 8% { opacity: .2; } 20%, 80% { opacity: 1; } 100% { opacity: .2; } }
+
+  /* One staircase path for the whole school (cell = 105 px, starts at the lower-left cell centre,
+     leaves the tile through the top edge of the top-right column). */
+  .fish {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    offset-path: path('M142.5 507.5 H247.5 V402.5 H352.5 V297.5 H457.5 V-400');
+    offset-rotate: auto 90deg;          /* sprites point up; path angle 0 = right */
+    offset-distance: var(--d);
+    animation: step 2s infinite;
+  }
+  /* Every 2 s the school advances one cell in 0.25 s; the leader slides out past the rim. */
+  @keyframes step {
+    0%    { offset-distance: calc(var(--d) - 105px); opacity: 0; animation-timing-function: linear; }
+    6%    { offset-distance: calc(var(--d) - 105px); opacity: 1; animation-timing-function: cubic-bezier(.22,.8,.3,1); }
+    18.5% { offset-distance: var(--d); opacity: 1; }
+    88%   { offset-distance: var(--d); opacity: 1; }
+    100%  { offset-distance: var(--d); opacity: 0; }
+  }
+  .fish > .s { position: absolute; left: 0; top: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+  .glow { filter: drop-shadow(0 0 1px #9a4d06) drop-shadow(0 0 1px #9a4d06) drop-shadow(0 4px 4px rgba(13,113,134,.38)); }
+  .tint { filter: url(#t); }
+  img { position: absolute; display: block; }
+
+  /* Locked assembly for a 100 px cell (do not change these numbers). */
+  .lead { position: absolute; left: 0; top: 0; transform: translate(0,-26px); }
+  .lead .body { left: -42px; top: -52px; width: 84px; height: 119px; }
+  .lead .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px; transform-origin: 50% 4px; animation: swing .5s ease-in-out infinite alternate; }
+  .lead .tail img { left: 0; top: 0; width: 72px; height: 66px; }
+  .lead .cue { left: -20px; top: -84px; width: 40px; height: 28px; }
+  .fry  { left: -26px; top: -28px; width: 52px; height: 78px; }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+
+  /* Still key frame */
+  body.still .fish, body.still .caustic, body.still .exit { animation: none; }
+  body.still .lead .tail { animation: none; transform: rotate(7deg); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#f2a01f"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+<div id="stage">
+  <img class="layer" src="assets/tile.svg" alt="">
+  <img class="layer caustic" src="assets/caustic.svg" alt="">
+  <img class="layer" src="assets/path.svg" alt="">
+  <img class="layer exit" src="assets/exit.svg" alt="">
+
+  <!-- group-1 school: 4 fry + leader, about one cell apart along the staircase -->
+  <div class="fish" style="--d:262.5px; --k:1.04"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:367.5px; --k:1.04"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:472.5px; --k:1.04"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:577.5px; --k:1.04"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:712.5px; --k:1.0"><div class="s glow">
+    <div class="lead">
+      <div class="tail"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+      <img class="body tint" src="assets/d2-koi-body.svg" alt=""><img class="body" src="assets/d2-koi-body-detail.svg" alt="">
+      <img class="cue" src="assets/cue.svg" alt="">
+    </div></div></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') document.body.classList.add('still');
+</script>
+</body>
+</html>

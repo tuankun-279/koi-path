@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+<!-- staircase route: lower-left cell to the top-right exit -->
+<path d="M142.5 507.5 H247.5 V402.5 H352.5 V297.5 H457.5 V124" fill="none" stroke="#2aa9c2" stroke-opacity=".5" stroke-width="50" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M142.5 507.5 H247.5 V402.5 H352.5 V297.5 H457.5 V124" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 14" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- start mark -->
+<circle cx="142.5" cy="507.5" r="22" fill="#ffffff" stroke="#2aa9c2" stroke-width="6"/>
+<circle cx="142.5" cy="507.5" r="8" fill="#0d7186"/>
+</svg>

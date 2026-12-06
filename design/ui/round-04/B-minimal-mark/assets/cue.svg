@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 28" width="40" height="28">
+  <!-- Bold direction chevron for the leader -->
+  <path d="M7 21 L20 8 L33 21" fill="none" stroke="#0d7186" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

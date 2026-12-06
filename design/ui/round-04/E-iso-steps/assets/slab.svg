@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <!-- Isometric 4x4 slab. Grid space (u,v) in cells maps to screen by matrix(64,38,-64,38,300,150). -->
+  <defs>
+    <filter id="amb" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#e4f8f9"/><stop offset="1" stop-color="#b6e3e9"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5cc0cf"/><stop offset="1" stop-color="#3aa3b6"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2d8ea3"/><stop offset="1" stop-color="#1d7488"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#6fcbdc"/><stop offset="1" stop-color="#43b4cb"/>
+    </linearGradient>
+  </defs>
+
+  <!-- gentle ambient shadow under the slab -->
+  <ellipse cx="300" cy="484" rx="232" ry="44" fill="#0d7186" opacity=".26" filter="url(#amb)"/>
+
+  <!-- side faces (thickness 46 px) -->
+  <path d="M44 302 L300 454 L300 500 L44 348 Z" fill="url(#left)"/>
+  <path d="M300 454 L556 302 L556 348 L300 500 Z" fill="url(#right)"/>
+  <!-- soft rim line along the bottom of the side faces -->
+  <path d="M44 348 L300 500 L556 348" fill="none" stroke="#0d7186" stroke-width="2" stroke-linejoin="round" opacity=".55"/>
+  <!-- light catch on the front vertical edge -->
+  <path d="M300 456 L300 499" stroke="#bfeef3" stroke-width="2" opacity=".7"/>
+
+  <!-- top face -->
+  <path d="M300 150 L556 302 L300 454 L44 302 Z" fill="url(#top)"/>
+
+  <g transform="matrix(64,38,-64,38,300,150)">
+    <!-- cell tiles: frosted squares inset from the grid lines -->
+    <g fill="#f4fdfd" fill-opacity=".72" stroke="#8fd0da" stroke-width=".025">
+      <rect x=".09" y=".09" width=".82" height=".82" rx=".14"/><rect x="1.09" y=".09" width=".82" height=".82" rx=".14"/><rect x="2.09" y=".09" width=".82" height=".82" rx=".14"/><rect x="3.09" y=".09" width=".82" height=".82" rx=".14"/>
+      <rect x=".09" y="1.09" width=".82" height=".82" rx=".14"/><rect x="1.09" y="1.09" width=".82" height=".82" rx=".14"/><rect x="2.09" y="1.09" width=".82" height=".82" rx=".14"/><rect x="3.09" y="1.09" width=".82" height=".82" rx=".14"/>
+      <rect x=".09" y="2.09" width=".82" height=".82" rx=".14"/><rect x="1.09" y="2.09" width=".82" height=".82" rx=".14"/><rect x="2.09" y="2.09" width=".82" height=".82" rx=".14"/><rect x="3.09" y="2.09" width=".82" height=".82" rx=".14"/>
+      <rect x=".09" y="3.09" width=".82" height=".82" rx=".14"/><rect x="1.09" y="3.09" width=".82" height=".82" rx=".14"/><rect x="2.09" y="3.09" width=".82" height=".82" rx=".14"/><rect x="3.09" y="3.09" width=".82" height=".82" rx=".14"/>
+    </g>
+    <!-- grid joints -->
+    <g fill="#7cc4d0">
+      <circle cx="1" cy="1" r=".045"/><circle cx="2" cy="1" r=".045"/><circle cx="3" cy="1" r=".045"/>
+      <circle cx="1" cy="2" r=".045"/><circle cx="2" cy="2" r=".045"/><circle cx="3" cy="2" r=".045"/>
+      <circle cx="1" cy="3" r=".045"/><circle cx="2" cy="3" r=".045"/><circle cx="3" cy="3" r=".045"/>
+    </g>
+
+    <!-- shallow water channel: bank, water, sun line -->
+    <path d="M0.5 3.5 L1.5 3.5 L1.5 1.5 L2.5 1.5 L2.5 0" fill="none" stroke="#3f93a8" stroke-width=".56" stroke-linejoin="round" stroke-linecap="butt"/>
+    <path d="M0.5 3.5 L1.5 3.5 L1.5 1.5 L2.5 1.5 L2.5 0" fill="none" stroke="url(#water)" stroke-width=".46" stroke-linejoin="round" stroke-linecap="butt"/>
+    <path d="M0.6 3.37 L1.37 3.37 L1.37 1.37 L2.37 1.37 L2.37 0.02" fill="none" stroke="#d9f6f9" stroke-width=".06" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
+    <!-- start pad of the channel -->
+    <rect x=".18" y="3.18" width=".64" height=".64" rx=".16" fill="#fff" stroke="#2aa9c2" stroke-width=".09"/>
+    <rect x=".4" y="3.4" width=".2" height=".2" rx=".05" fill="#2aa9c2"/>
+  </g>
+
+  <!-- crisp rim on the top face -->
+  <path d="M300 150 L556 302 L300 454 L44 302 Z" fill="none" stroke="#3f93a8" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M46 303 L300 452 L554 303" fill="none" stroke="#f3fdfd" stroke-width="2" stroke-linejoin="round" opacity=".9"/>
+</svg>

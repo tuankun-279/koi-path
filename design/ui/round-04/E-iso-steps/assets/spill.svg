@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <!-- tiny water spill where the channel meets the far edge (edge point 396,207) -->
+  <g transform="translate(64,38)"><g fill="#7fd3e1" stroke="#2aa9c2" stroke-width="1.6">
+    <path d="M372 196 C366 186 368 176 375 170 C377 181 380 189 381 197 Z"/>
+    <path d="M420 204 C428 196 431 186 428 177 C421 186 417 195 413 203 Z"/>
+    <circle cx="365" cy="168" r="4.2"/>
+    <circle cx="438" cy="171" r="3.6"/>
+    <circle cx="356" cy="184" r="2.6"/>
+    <circle cx="447" cy="190" r="2.6"/>
+  </g>
+  <g fill="#fff" opacity=".85">
+    <circle cx="364" cy="166.6" r="1.4"/><circle cx="437" cy="169.8" r="1.2"/>
+  </g>
+</g>
+</svg>
