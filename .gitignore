@@ -52,3 +52,21 @@ signing.local.json
 *.jks
 *service-account*.json
 play-upload*.json
+
+# From unity-mobile-game-template
+/Assets/Screenshots/
+/Assets/Screenshots.meta
+*.keystore
+*.jks
+*.p12
+GoogleService-Info.plist
+service-account*.json
+*service-account*.json
+play-upload*.json
+.claude/settings.local.json
+Tools/CloudCode/Build/
+Tools/CloudCode/*/bin/
+Tools/CloudCode/*/obj/
+/.utmp/
+!/Tools/CloudCode/GameRanks/*.csproj
+!/Tools/CloudCode/GameRanks/*.sln

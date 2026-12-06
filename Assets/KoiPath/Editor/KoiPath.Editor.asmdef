@@ -1,0 +1,21 @@
+{
+    "name": "KoiPath.Editor",
+    "rootNamespace": "KoiPath.EditorTools",
+    "references": [
+        "KoiPath.Core",
+        "KoiPath",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
