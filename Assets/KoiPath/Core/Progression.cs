@@ -29,7 +29,7 @@ namespace KoiPath.Core
         /// <summary>Hints for winning 3 and 5 main levels in a row.</summary>
         public static readonly int[] WinRowHintAt = { 3, 5 };
         /// <summary>
-        /// Golden lotus ("Sen vàng") for the first clear of a main level. The Glass Koi result card shows "+1"; giving it
+        /// Golden lotus for the first clear of a main level. The Glass Koi result card shows "+1"; giving it
         /// only on a first clear (not on replays) is the port's reading, pending owner review.
         /// </summary>
         public const int LotusPerFirstClear = 1;

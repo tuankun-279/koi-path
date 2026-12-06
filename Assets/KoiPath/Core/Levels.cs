@@ -59,7 +59,7 @@ namespace KoiPath.Core
         public const double WinNoLifeLost = 0.35, WinOneLifeLost = 0.15;
         public const double LossStep = 0.4;
 
-        /// <summary>Localization keys of the five tiers (Vietnamese source: Dễ, Vừa, Khá khó, Khó, Rất khó).</summary>
+        /// <summary>Localization keys of the five tiers.</summary>
         public static readonly string[] TierKeys = { "tier_easy", "tier_medium", "tier_fairly_hard", "tier_hard", "tier_very_hard" };
 
         public static double Clamp(double v, double lo, double hi) => Math.Max(lo, Math.Min(hi, v));

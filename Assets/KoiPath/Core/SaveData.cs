@@ -51,7 +51,7 @@ namespace KoiPath.Core
         /// <summary>Last day (yyyy-mm-dd, local) the daily was cleared, or "".</summary>
         public string Done = "";
         public int Streak;
-        /// <summary>Streak freezes ("khăn giữ chuỗi") in stock, max 2.</summary>
+        /// <summary>Streak freezes in stock, max 2.</summary>
         public int Freeze;
         /// <summary>Last day the streak was checked.</summary>
         public string Seen = "";
@@ -69,7 +69,7 @@ namespace KoiPath.Core
 
     /// <summary>
     /// The save file, version 1. Fields follow the reference <c>fresh()</c> (key <c>lumiDucksGame1</c>);
-    /// <c>Lotus</c> (golden lotus "Sen vàng", the Glass Koi win reward) is new in the Unity port.
+    /// <c>Lotus</c> (golden lotus, the Glass Koi win reward) is new in the Unity port.
     /// </summary>
     public sealed class SaveData
     {

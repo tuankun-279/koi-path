@@ -3,6 +3,7 @@
     "rootNamespace": "KoiPath.Tests",
     "references": [
         "KoiPath.Core",
+        "KoiPath.Game",
         "KoiPath",
         "KoiPath.Editor",
         "UnityEngine.TestRunner",
