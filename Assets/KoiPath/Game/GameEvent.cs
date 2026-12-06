@@ -27,7 +27,8 @@ namespace KoiPath.Game
         NoHints,
         /// <summary>Short message; Text is a localization key, Count an optional number.</summary>
         Toast,
-        /// <summary>First-time tip; Text = "tile" or "canal" (or a tutorial key t1..t4 for the tip panel).</summary>
+        /// <summary>First-time tip; Text = "tile" or "canal" with Cell = the cell to point at (first such cell of the board,
+        /// or the tapped one), or a tutorial key t1..t4 for the tutorial card.</summary>
         Tip,
         /// <summary>Out of lives: the lose popup. GiftHint (3rd try of a main level).</summary>
         Lost,

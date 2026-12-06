@@ -15,7 +15,16 @@ namespace KoiPath.UI
         TMP_Text _text;
         string _source, _shown;
 
-        void Awake()
+        void Awake() => Init();
+
+        /// <summary>Translate now (tools that render without entering play mode call this).</summary>
+        public void Refresh()
+        {
+            if (_text == null) Init();
+            else Apply();
+        }
+
+        void Init()
         {
             _text = GetComponent<TMP_Text>();
             _source = _text.text;

@@ -87,9 +87,9 @@ namespace KoiPath.Game
         void ScheduleFirstTimeTip(LevelData lv, string key, int[] cells, double at, double now)
         {
             if (Save.Tips.ContainsKey(key)) return;
-            bool has = false;
-            foreach (int v in cells) if (v >= 0) { has = true; break; }
-            if (!has) return;
+            int first = -1;
+            for (int i = 0; i < cells.Length; i++) if (cells[i] >= 0) { first = i; break; }
+            if (first < 0) return;
             var s = Session;
             s.After(now, at, () =>
             {
@@ -97,7 +97,7 @@ namespace KoiPath.Game
                 if (Session != s || s.Done || Save.Tips.ContainsKey(key)) return;
                 Save.Tips[key] = 1;
                 Persist();
-                Emit(new GameEvent { Kind = GameEventKind.Tip, Text = key });
+                Emit(new GameEvent { Kind = GameEventKind.Tip, Text = key, Cell = first });
             });
         }
 
@@ -130,8 +130,8 @@ namespace KoiPath.Game
             int g = Session.GroupAt(cell);
             if (g >= 0) { TapGroup(g, now); return; }
             if (Session.Done || Session.ModalOpen) return;
-            if (Session.MirrorKind(cell) >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "tile" });
-            else if (Session.Level.Water[cell] >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "canal" });
+            if (Session.MirrorKind(cell) >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "tile", Cell = cell });
+            else if (Session.Level.Water[cell] >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "canal", Cell = cell });
         }
 
         public void TapGroup(int g, double now)

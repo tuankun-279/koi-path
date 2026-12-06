@@ -78,6 +78,9 @@ namespace KoiPath.UI
 
         public void Bind(GameFlow flow) => _flow = flow;
 
+        /// <summary>A school finished its swim: group and the point where its leader left the board (Content px, y up).</summary>
+        public event System.Action<int, Vector2> SwimDone;
+
         // ---------- geometry ----------
 
         /// <summary>Centre of a cell in content px (y up).</summary>
@@ -477,6 +480,7 @@ namespace KoiPath.UI
             {
                 sc.Swim = null;
                 foreach (var p in sc.Pieces) p.gameObject.SetActive(false);
+                SwimDone?.Invoke(g, sc.ExitAt);
                 _flow?.SwimFinished(g, now);
             }
         }

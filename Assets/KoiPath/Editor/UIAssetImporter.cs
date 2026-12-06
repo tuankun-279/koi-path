@@ -26,7 +26,7 @@ namespace KoiPath.EditorTools
             new System.Collections.Generic.Dictionary<string, float>
             {
                 { "ui_frame", 90 }, { "ui_frame_line", 90 }, { "ui_board", 50 }, { "ui_board_rim", 60 }, { "ui_board_rim_in", 58 },
-                { "ui_pill", 69 }, { "ui_pill_line", 69 }, { "board_inner", 140 }, { "vignette", 190 },
+                { "ui_pill", 69 }, { "ui_pill_line", 69 }, { "board_inner", 140 }, { "vignette", 190 }, { "ui_shadow", 140 },
             };
 
         void OnPreprocessTexture()

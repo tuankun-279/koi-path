@@ -41,6 +41,11 @@ namespace KoiPath.EditorTools
             EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
             var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
             var cam = Camera.main;
+            // Vietnamese, like the mockup; prefab texts translate in Awake, which edit mode does not call
+            Loc.Persist = false;
+            GameText.Register();
+            Loc.Set("vi");
+            foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
             foreach (var dark in new[] { false, true })
             {
                 string th = dark ? "dark" : "light";
@@ -89,6 +94,30 @@ namespace KoiPath.EditorTools
                     Shot(cam, dir, $"board_{th}_swim");
                     Run(ctrl, ref t, 2.0);
                     Shot(cam, dir, $"board_{th}_after");
+                }
+
+                // combo: two schools that can leave, tapped 0.3 s apart; the pop shows where the second one left
+                int first = -1, second = -1;
+                for (int g = 0; g < s.GroupCount && second < 0; g++)
+                {
+                    if (s.StateOf(g) != GroupState.Idle || !s.TraceOf(g).Clear) continue;
+                    if (first < 0) first = g;
+                    else second = g;
+                }
+                if (second >= 0)
+                {
+                    flow.TapGroup(first, t);
+                    Run(ctrl, ref t, 0.3);
+                    if (s.StateOf(second) == GroupState.Idle && s.TraceOf(second).Clear) flow.TapGroup(second, t);
+                    for (int k = 0; k < 400 && s.AnySwimming; k++) Run(ctrl, ref t, 1.0 / 60);
+                    Run(ctrl, ref t, 0.3);
+                    Shot(cam, dir, $"board_{th}_combo");
+                }
+                if (s.HasHistory && !s.Done)
+                {
+                    flow.RequestUndo(t);
+                    Run(ctrl, ref t, 0.35);
+                    Shot(cam, dir, $"board_{th}_undo");
                 }
             }
             Debug.Log("[KoiPath] Board captures written to " + dir);

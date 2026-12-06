@@ -89,6 +89,8 @@ const HTML = [
   ['<div style="box-sizing:border-box;width:176px;height:176px;border-radius:52px;border:8px solid #fff"></div>', 'Common', 'ui_board_rim_in', 1, { w: 176, h: 176 }],
   ['<div style="width:140px;height:140px;border-radius:70px;background:#fff"></div>', 'Common', 'ui_pill', 1, { w: 140, h: 140 }],
   ['<div style="box-sizing:border-box;width:140px;height:140px;border-radius:70px;border:3px solid #fff"></div>', 'Common', 'ui_pill_line', 1, { w: 140, h: 140 }],
+  // Soft drop shadow under glass panels and buttons (box-shadow 0 22px 54px), 9-sliced
+  ['<div style="width:300px;height:300px;padding:70px;box-sizing:border-box"><div style="width:160px;height:160px;border-radius:60px;background:#fff;filter:blur(22px)"></div></div>', 'Common', 'ui_shadow', 1, { w: 300, h: 300 }],
 ];
 for (const j of HTML) JOBS.push(j);
 

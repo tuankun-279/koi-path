@@ -27,6 +27,7 @@ namespace KoiPath.EditorTools
         public static void BuildAll()
         {
             ThemeBuilder.Build();
+            Fonts.Build();
             // the caustics scroll as a repeating texture (older imports were clamped)
             if (AssetImporter.GetAtPath(ArtPaths.UI + "/Backgrounds/caustics.png") is TextureImporter caus && caus.wrapMode != TextureWrapMode.Repeat)
             {
@@ -49,14 +50,14 @@ namespace KoiPath.EditorTools
 
         // ---------- helpers ----------
 
-        static GameObject Save(GameObject go, string path)
+        internal static GameObject Save(GameObject go, string path)
         {
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
         }
 
-        static RectTransform Node(string name, Transform parent)
+        internal static RectTransform Node(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));
             var rt = (RectTransform)go.transform;
@@ -66,7 +67,7 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>A node centred on its parent's anchor point (board pieces), at <paramref name="pos"/> (y up).</summary>
-        static RectTransform At(RectTransform rt, Vector2 pos, Vector2 size, Vector2? pivot = null)
+        internal static RectTransform At(RectTransform rt, Vector2 pos, Vector2 size, Vector2? pivot = null)
         {
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = pivot ?? new Vector2(0.5f, 0.5f);
@@ -76,7 +77,7 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>A board piece: anchored to its layer's top-left corner, so anchoredPosition = (x, -y) in board px.</summary>
-        static RectTransform OnBoard(RectTransform rt, Vector2 size)
+        internal static RectTransform OnBoard(RectTransform rt, Vector2 size)
         {
             At(rt, Vector2.zero, size);
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
@@ -84,7 +85,7 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>Mockup box: left/top/width/height in px from the parent's top-left corner.</summary>
-        static RectTransform Box(RectTransform rt, float left, float top, float w, float h)
+        internal static RectTransform Box(RectTransform rt, float left, float top, float w, float h)
         {
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
             rt.pivot = new Vector2(0, 1);
@@ -93,7 +94,7 @@ namespace KoiPath.EditorTools
             return rt;
         }
 
-        static RectTransform Stretch(RectTransform rt, float inset = 0)
+        internal static RectTransform Stretch(RectTransform rt, float inset = 0)
         {
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
@@ -104,25 +105,28 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>Stretch to the parent with the origin at its top-left corner (board layers: px = (x, -y)).</summary>
-        static RectTransform Layer(RectTransform rt)
+        internal static RectTransform Layer(RectTransform rt)
         {
             Stretch(rt);
             rt.pivot = new Vector2(0, 1);
             return rt;
         }
 
-        static Image Img(RectTransform rt, string sprite, Color? colour = null, bool sliced = false)
+        internal static Image Img(RectTransform rt, string sprite, Color? colour = null, bool sliced = false)
         {
             var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = ArtPaths.Sprite(sprite);
-            if (img.sprite == null) Debug.LogWarning("[KoiPath] Missing sprite " + sprite);
+            if (sprite != null)
+            {
+                img.sprite = ArtPaths.Sprite(sprite);
+                if (img.sprite == null) Debug.LogWarning("[KoiPath] Missing sprite " + sprite);
+            }
             img.color = colour ?? Color.white;
             img.raycastTarget = false;
             if (sliced) img.type = Image.Type.Sliced;
             return img;
         }
 
-        static Image Role(Image img, UiRole role, float alpha = 1f)
+        internal static Image Role(Image img, UiRole role, float alpha = 1f)
         {
             var r = img.gameObject.AddComponent<ThemeRole>();
             r.Role = role;
@@ -130,7 +134,7 @@ namespace KoiPath.EditorTools
             return img;
         }
 
-        static void Gradient(Graphic g, UiRole top, UiRole bottom)
+        internal static void Gradient(Graphic g, UiRole top, UiRole bottom)
         {
             var e = g.gameObject.AddComponent<ThemeGradient>();
             e.Top = top;
@@ -309,6 +313,7 @@ namespace KoiPath.EditorTools
             view.TurntablePrefab = table;
             view.ExitPrefab = exit;
             view.RingPrefab = ring;
+            HudBuilder.Build(root, board, view);
             return root.gameObject;
         }
 
@@ -344,6 +349,8 @@ namespace KoiPath.EditorTools
             ctrl.Board = play.GetComponentInChildren<BoardView>(true);
             ctrl.Light = AssetDatabase.LoadAssetAtPath<GameTheme>(ArtPaths.Themes + "/Theme_Light.asset");
             ctrl.Dark = AssetDatabase.LoadAssetAtPath<GameTheme>(ArtPaths.Themes + "/Theme_Dark.asset");
+            ctrl.Hud = play.GetComponentInChildren<PlayHud>(true);
+            ctrl.Hud.Game = ctrl;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);

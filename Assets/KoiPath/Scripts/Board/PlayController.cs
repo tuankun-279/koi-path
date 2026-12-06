@@ -13,6 +13,7 @@ namespace KoiPath.UI
     public sealed class PlayController : MonoBehaviour
     {
         public BoardView Board;
+        public PlayHud Hud;
         public GameTheme Light, Dark;
         [Tooltip("Start the next main level as soon as the scene opens (until the home screen exists).")]
         public bool AutoStart = true;
@@ -48,6 +49,7 @@ namespace KoiPath.UI
             var store = _store;
             Flow = new GameFlow(save, RulesPolicy.Reference(), () => DateTime.Now, s => store?.Save(s));
             Board.Bind(Flow);
+            if (Hud != null) Hud.Init();
         }
 
         void Update() => Step(Now);
@@ -60,6 +62,7 @@ namespace KoiPath.UI
             Drain(now);
             Board.Tick(now);
             Drain(now);
+            if (Hud != null) Hud.Tick((float)now);
         }
 
         void Drain(double now)
@@ -67,6 +70,7 @@ namespace KoiPath.UI
             while (Flow.TryDequeue(out var e))
             {
                 Board.Handle(e, now);
+                if (Hud != null) Hud.Handle(e, (float)now);
                 Event?.Invoke(e);
             }
         }
