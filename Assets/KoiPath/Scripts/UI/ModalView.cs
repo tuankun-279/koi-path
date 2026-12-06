@@ -19,6 +19,9 @@ namespace KoiPath.UI
         public Image Icon;
         public TMP_Text Title, Body, Note;
         public ModalButton Primary, Left, Right, Wide, Link;
+        [Tooltip("Optional content blocks between the texts and the buttons (app sheets only).")]
+        public DailyWeek Week;
+        public SettingsPanel Settings;
 
         float _openAt = -10;
         Vector2 _cardPos;
@@ -33,6 +36,9 @@ namespace KoiPath.UI
             Title.text = title;
             SetLine(Body, body);
             SetLine(Note, note);
+            Icon.transform.parent.gameObject.SetActive(icon != null);
+            if (Week != null) Week.gameObject.SetActive(false);
+            if (Settings != null) Settings.gameObject.SetActive(false);
             Icon.sprite = icon;
             Icon.color = Themes.Current != null && iconRole != UiRole.None ? Themes.Current.Get(iconRole) : Color.white;
             foreach (var b in new[] { Primary, Left, Right, Wide, Link }) b.Hide();

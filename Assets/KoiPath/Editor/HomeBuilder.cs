@@ -1,0 +1,349 @@
+using KoiPath.Game;
+using KoiPath.UI;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using static KoiPath.EditorTools.BoardPrefabBuilder;
+using static KoiPath.EditorTools.HudBuilder;
+
+namespace KoiPath.EditorTools
+{
+    /// <summary>
+    /// Builds the home screen prefab (mockup #home) and the app sheet prefab (daily challenge and settings, in the
+    /// Glass Koi sheet style; the mockup has no daily or settings screen, so they reuse its card, buttons and tokens).
+    /// Sizes are mockup px on the 1080 x 1920 canvas. Called by <see cref="BoardPrefabBuilder.BuildAll"/>.
+    /// </summary>
+    public static class HomeBuilder
+    {
+        public static GameObject BuildHome(KoiPiece leader, KoiPiece fry)
+        {
+            var root = Stretch(Node("HomeScreen", null));
+            var home = root.gameObject.AddComponent<HomeView>();
+            var bg = Img(Stretch(Node("Background", root)), null);
+            Gradient(bg, UiRole.BackgroundTop, UiRole.BackgroundBottom);
+            Role(Img(Box(Node("Spot", root), -200, -120, 1480, 1100), "Board/glow"), UiRole.Spot);
+
+            // chips: streak (left 50), stars (right 300), golden lotus (right 50); top 70, height 96, icon 54 accent
+            home.Streak = Chip(root, "StreakChip", "Icons/ic_streak", 50, false, "5 days");
+            home.Stars = Chip(root, "StarsChip", "Icons/ic_star", 300, true, "42");
+            home.Lotus = Chip(root, "LotusChip", "Icons/ic_lotus", 50, true, "17");
+
+            // logo: top 226, 150 px Baloo with the second word in the accent colour; tagline 44 px muted
+            var logo = Text(Box(Node("Logo", root), 0, 226, 1080, 170), "Koi Path", Fonts.Display, 150, UiRole.Text, TextAlignmentOptions.Center);
+            logo.gameObject.AddComponent<LogoText>();
+            var tag = Text(Box(Node("Tagline", root), 0, 396, 1080, 60), GameText.Tagline, Fonts.Body, 44, UiRole.TextMuted, TextAlignmentOptions.Center);
+            tag.gameObject.AddComponent<LocText>();
+
+            Tank(root, home, leader, fry);
+
+            Deco(root, "PebblesB", "Backgrounds/pebbles_b", 40, 1290, 300, false);
+            Deco(root, "Moss", "Backgrounds/moss", 250, 1296, 200, false);
+            Deco(root, "PebblesA", "Backgrounds/pebbles_a", 1080 - 20, 1270, 300, true);
+
+            ChapterStrip(root, home);
+
+            // play (.pbtn): 150, 1432, 780 x 200; "▶ Chơi" 88 px over "Màn 12" 44 px
+            var play = Box(Node("Play", root), 150, 1432, 780, 200);
+            var hit = PrimarySurface(play, 100, 8, 22, 34);
+            hit.raycastTarget = true;
+            home.PlayButton = Press(play, hit);
+            var col = Node("Content", play);
+            col.anchorMin = col.anchorMax = new Vector2(0.5f, 0.5f);
+            var v = col.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.childAlignment = TextAnchor.MiddleCenter;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = v.childForceExpandHeight = false;
+            v.spacing = -14;
+            Fit(col, true, true);
+            var row = Node("Title", col);
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 20;
+            h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            var pi = Role(Img(Node("Icon", row), "Icons/ic_play"), UiRole.OnPrimary);
+            Prefer(pi.rectTransform, 88, 88);
+            Text(Node("Label", row), GameText.Play, Fonts.Display, 88, UiRole.OnPrimary, TextAlignmentOptions.Center).gameObject.AddComponent<LocText>();
+            home.PlaySub = Text(Node("Sub", col), "Level 12", Fonts.Display, 44, UiRole.OnPrimary, TextAlignmentOptions.Center);
+
+            PullSheet(root, home);
+            return root.gameObject;
+        }
+
+        static TMP_Text Chip(RectTransform root, string name, string icon, float side, bool right, string text)
+        {
+            var c = Node(name, root);
+            c.anchorMin = c.anchorMax = new Vector2(right ? 1 : 0, 1);
+            c.pivot = new Vector2(right ? 1 : 0, 1);
+            c.anchoredPosition = new Vector2(right ? -side : side, -70);
+            c.sizeDelta = new Vector2(200, 96);
+            Glass(c, 48);
+            var h = c.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.padding = new RectOffset(34, 34, 0, 0);
+            h.spacing = 18;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = h.childControlHeight = true;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            Fit(c, true, false);
+            var i = Role(Img(Node("Icon", c), icon), UiRole.Accent);
+            i.preserveAspect = true;
+            Prefer(i.rectTransform, 54, 54);
+            return Text(Node("Text", c), text, Fonts.Display, 44, UiRole.Text, TextAlignmentOptions.Left);
+        }
+
+        /// <summary>#homeTank 90, 460, 900 x 820, radius 150: water, two light ray layers, caustics, surface glint, decor, koi.</summary>
+        static void Tank(RectTransform root, HomeView home, KoiPiece leader, KoiPiece fry)
+        {
+            var tank = Box(Node("Tank", root), 90, 460, 900, 820);
+            Shadow(tank, 150, 22, 40);
+            var water = Pill(Stretch(Node("Water", tank)), "Common/ui_frame", 150);
+            water.pixelsPerUnitMultiplier = 84f / 150f;
+            Gradient(water, UiRole.WaterTop, UiRole.WaterBottom);
+            water.raycastTarget = true;
+            water.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var inside = water.rectTransform;
+            var rays = Img(Box(Node("Rays", inside), 0, 0, 900, 640), "Backgrounds/light_rays", new Color(1, 1, 1, 0.55f));
+            var rays2 = Img(Box(Node("Rays2", inside), 960, 0, 900, 640), "Backgrounds/light_rays", new Color(1, 1, 1, 0.33f));
+            rays2.rectTransform.localScale = new Vector3(-1, 1, 1);
+            var caus = Stretch(Node("Caustics", inside)).gameObject.AddComponent<RawImage>();
+            caus.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPaths.UI + "/Backgrounds/caustics.png");
+            caus.uvRect = new Rect(0, 0, 900f / 512f, 820f / 512f);
+            caus.color = new Color(1, 1, 1, 0.5f);
+            caus.raycastTarget = false;
+            home.Rays = new[] { rays, rays2 };
+            home.Caustics = caus;
+            var surface = Img(Box(Node("Surface", inside), 0, 0, 900, 60), null);
+            Gradient(surface, UiRole.GlassHi, UiRole.Transparent);
+            surface.color = new Color(1, 1, 1, 0.7f);
+            Deco(inside, "PebblesA", "Backgrounds/pebbles_a", -30, 820 - 140, 440, false);
+            Deco(inside, "PebblesB", "Backgrounds/pebbles_b", 900 + 40 - 360, 820 - 120, 360, false);
+            Deco(inside, "Moss", "Backgrounds/moss", 900 - 60 - 300, 820 - 110, 300, false);
+
+            var fishHost = Layer(Node("Koi", inside));
+            var fxRt = Layer(Node("Ripples", inside));
+            var fx = fxRt.gameObject.AddComponent<FxLayer>();
+            var tmpl = Img(At(Node("FxSprite", fxRt), Vector2.zero, new Vector2(64, 64)), "Fx/ring");
+            tmpl.rectTransform.anchorMin = tmpl.rectTransform.anchorMax = new Vector2(0, 1);
+            tmpl.gameObject.SetActive(false);
+            fx.Template = tmpl;
+            fx.Ring = ArtPaths.Sprite("Fx/ring");
+            fx.Bubble = ArtPaths.Sprite("Fx/bubble");
+            fx.Swirl = ArtPaths.Sprite("Fx/swirl");
+
+            var sw = inside.gameObject.AddComponent<TankSwimmers>();
+            sw.LeaderPrefab = leader;
+            sw.FryPrefab = fry;
+            sw.Host = fishHost;
+            sw.Fx = fx;
+            sw.Scale = 1.7f;
+            sw.Size = new Vector2(900, 880);
+            // mockup homeSw definitions
+            sw.Schools = new[]
+            {
+                new TankSwimmers.School { Group = 1, Fry = 3, Ax = 300, Ay = 250, Fx = 0.55f, Fy = 0.8f, Px = 0, Py = 1, Lag = 0.55f },
+                new TankSwimmers.School { Group = 4, Fry = 2, Ax = 260, Ay = 290, Fx = 0.7f, Fy = 0.5f, Px = 2, Py = 0, Cy = 20, Lag = 0.6f },
+                new TankSwimmers.School { Group = 2, Fry = 1, Ax = 200, Ay = 220, Fx = 0.9f, Fy = 0.65f, Px = 4, Py = 2, Lag = 0.7f },
+                new TankSwimmers.School { Group = 3, Fry = 2, Ax = 320, Ay = 200, Fx = 0.45f, Fy = 0.95f, Px = 1, Py = 4, Cy = -20, Lag = 0.55f },
+            };
+            home.Tank = sw;
+            Role(Pill(Stretch(Node("Line", tank)), "Common/ui_frame_line", 150), UiRole.TankLine).pixelsPerUnitMultiplier = 84f / 150f;
+        }
+
+        /// <summary>.chap: 90, 1296, 900 x 120, radius 60; label 48, track 22 with nodes at 5 / 10 / 15, count 44, gift 112 with "+3".</summary>
+        static void ChapterStrip(RectTransform root, HomeView home)
+        {
+            var c = Box(Node("Chapter", root), 90, 1296, 900, 120);
+            Shadow(c, 60, 14, 30);
+            var back = Pill(Stretch(Node("Back", c)), "Common/ui_pill", 60);
+            Gradient(back, UiRole.BackgroundTop, UiRole.BackgroundBottom);
+            Glass(c, 60);
+            home.Chapter = Text(Box(Node("Label", c), 40, 0, 240, 120), "Chapter 1", Fonts.Display, 48, UiRole.Text, TextAlignmentOptions.Left);
+            var track = Box(Node("Track", c), 290, 49, 300, 22);
+            Role(Pill(Stretch(Node("Tube", track)), "Common/ui_pill", 11), UiRole.Tube);
+            var fill = Node("Fill", track);
+            fill.anchorMin = new Vector2(0, 0);
+            fill.anchorMax = new Vector2(0, 1);
+            fill.pivot = new Vector2(0, 0.5f);
+            fill.sizeDelta = new Vector2(100, 0);
+            Role(Pill(fill, "Common/ui_pill", 11), UiRole.Accent);
+            home.ChapterFill = fill;
+            home.ChapterNodes = new Image[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var n = Node("Node" + (i + 5 * (i + 1)), track);
+                n.anchorMin = n.anchorMax = new Vector2(0.25f * (i + 1), 0.5f);
+                n.sizeDelta = new Vector2(26, 26);
+                Role(Img(Stretch(Node("Edge", n)), "Common/circle"), UiRole.GlassLine);
+                home.ChapterNodes[i] = Img(Stretch(Node("Dot", n), 3), "Common/circle");
+            }
+            home.ChapterCount = Text(Box(Node("Count", c), 602, 0, 110, 120), "7/20", Fonts.Body, 44, UiRole.Text, TextAlignmentOptions.Right);
+            var gift = Node("Gift", c);
+            gift.anchorMin = gift.anchorMax = new Vector2(0, 1);
+            gift.anchoredPosition = new Vector2(734 + 56, -(4 + 56));
+            gift.sizeDelta = new Vector2(112, 112);
+            Role(Img(At(Node("Glow", gift), Vector2.zero, new Vector2(132, 132)), "Board/glow"), UiRole.PrimaryHi, 0.6f);
+            Img(Stretch(Node("Icon", gift)), "Common/gift_hints").preserveAspect = true;
+            home.Gift = gift;
+            var badge = Node("Badge", gift);
+            badge.anchorMin = badge.anchorMax = new Vector2(1, 0);
+            badge.pivot = new Vector2(1, 0);
+            badge.anchoredPosition = new Vector2(40, -14);
+            badge.sizeDelta = new Vector2(96, 50);
+            PrimarySurface(badge, 25, 3);
+            var bl = badge.gameObject.AddComponent<HorizontalLayoutGroup>();
+            bl.padding = new RectOffset(10, 12, 0, 0);
+            bl.spacing = 2;
+            bl.childAlignment = TextAnchor.MiddleCenter;
+            bl.childControlWidth = bl.childControlHeight = true;
+            bl.childForceExpandWidth = bl.childForceExpandHeight = false;
+            Fit(badge, true, false);
+            Text(Node("Plus", badge), "+" + KoiPath.Core.Progression.ChapterGiftHints, Fonts.Display, 36, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            var hi = Role(Img(Node("Icon", badge), "Icons/ic_hint"), UiRole.OnPrimary);
+            Prefer(hi.rectTransform, 34, 34);
+        }
+
+        /// <summary>.sheet: 30, 1110, 1020 x 830, radius 84 top, closed 630 px lower (peek 200); grid 2 columns, tiles 240 high.</summary>
+        static void PullSheet(RectTransform root, HomeView home)
+        {
+            var scrim = Img(Stretch(Node("SheetScrim", root)), null);
+            Gradient(scrim, UiRole.Transparent, UiRole.Overlay);
+            scrim.raycastTarget = true;
+            home.SheetScrim = scrim.gameObject.AddComponent<CanvasGroup>();
+            scrim.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
+
+            var sh = Box(Node("Sheet", root), 30, 1110 + 630, 1020, 830);
+            Shadow(sh, 84, 22, 40);
+            var back = Img(Stretch(Node("Back", sh)), "Common/ui_frame", null, true);
+            Gradient(back, UiRole.BackgroundTop, UiRole.BackgroundBottom);
+            back.raycastTarget = true;
+            var glass = Img(Stretch(Node("Glass", sh)), "Common/ui_frame", null, true);
+            Gradient(glass, UiRole.GlassTop, UiRole.GlassBottom);
+            Role(Img(Stretch(Node("Line", sh)), "Common/ui_frame_line", null, true), UiRole.GlassLine);
+            // built at the open position; HomeView slides it down by up to 630 px (closed)
+            sh.anchoredPosition = new Vector2(30, -1110);
+            home.Sheet = sh;
+
+            var peek = Box(Node("Peek", sh), 0, 0, 1020, 200);
+            var ph = Img(Stretch(Node("Hit", peek)), null, new Color(1, 1, 1, 0));
+            ph.raycastTarget = true;
+            home.Peek = Press(peek, ph);
+            Role(Pill(Box(Node("Bar", peek), 435, 30, 150, 10), "Common/ui_pill", 5), UiRole.TextMuted, 0.7f);
+            Text(Box(Node("More", peek), 0, 54, 1020, 60), GameText.More, Fonts.Body, 42, UiRole.TextMuted, TextAlignmentOptions.Center).gameObject.AddComponent<LocText>();
+
+            home.DailyTile = Tile(sh, "Daily", "Icons/ic_daily", 50, out home.DailyLabel);
+            home.SettingsTile = Tile(sh, "Settings", "Icons/ic_settings", 50 + 445 + 30, out var sl);
+            sl.text = GameText.Settings;
+            sl.gameObject.AddComponent<LocText>();
+        }
+
+        static Button Tile(RectTransform sheet, string name, string icon, float left, out TMP_Text label)
+        {
+            var t = Box(Node(name, sheet), left, 210, 445, 240);
+            var hit = LilacSurface(t, 56);
+            hit.raycastTarget = true;
+            var b = Press(t, hit);
+            var rg = Box(Node("Ring", t), 30, 68, 104, 104);
+            Role(Img(Stretch(Node("Edge", rg)), "Common/circle"), UiRole.LilacLine);
+            Role(Img(Stretch(Node("Disc", rg), 2), "Common/circle"), UiRole.Surface);
+            Role(Img(At(Node("Icon", rg), Vector2.zero, new Vector2(60, 60)), icon), UiRole.Accent);
+            label = Text(Box(Node("Label", t), 30 + 104 + 24, 20, 445 - 158 - 24, 200), GameText.DailyTile, Fonts.Display, 44, UiRole.OnLilac, TextAlignmentOptions.Left, true);
+            return b;
+        }
+
+        // ---------- app sheet ----------
+
+        /// <summary>The app sheet: the Glass Koi sheet with the daily streak block and the settings block.</summary>
+        public static GameObject BuildAppSheet()
+        {
+            var root = Stretch(Node("AppSheet", null));
+            var view = Sheet(root, "Sheet");
+            view.gameObject.SetActive(false);
+            var card = view.Card;
+            int at = view.Note.transform.GetSiblingIndex() + 1;
+
+            // daily streak block
+            var wk = Node("Week", card);
+            wk.SetSiblingIndex(at);
+            Column(wk, 0, 0, 0, 0);
+            wk.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+            wk.GetComponent<VerticalLayoutGroup>().spacing = 6;
+            var week = wk.gameObject.AddComponent<DailyWeek>();
+            week.Number = Text(Node("Number", wk), "5", Fonts.Display, 150, UiRole.Accent, TextAlignmentOptions.Center);
+            week.Number.lineSpacing = -30;
+            week.Caption = Text(Node("Caption", wk), GameText.StreakDays, Fonts.Body, 40, UiRole.TextMuted, TextAlignmentOptions.Center);
+            var days = Node("Days", wk);
+            Prefer(days, 740, 140);
+            var dh = days.gameObject.AddComponent<HorizontalLayoutGroup>();
+            dh.spacing = 10;
+            dh.padding = new RectOffset(0, 0, 18, 0);
+            dh.childAlignment = TextAnchor.UpperCenter;
+            dh.childControlWidth = dh.childControlHeight = true;
+            dh.childForceExpandWidth = dh.childForceExpandHeight = false;
+            week.Days = new DailyWeek.Day[7];
+            for (int i = 0; i < 7; i++)
+            {
+                var d = Node("Day" + (i + 1), days);
+                Prefer(d, 96, 130);
+                var disc = Box(Node("Disc", d), 4, 0, 88, 88);
+                var ring = Pill(Stretch(Node("Ring", disc)), "Common/ui_pill_line", 44);
+                var fill = Img(Stretch(Node("Fill", disc), 4), "Common/circle");
+                fill.transform.SetAsFirstSibling();
+                var ic = Img(At(Node("Icon", disc), Vector2.zero, new Vector2(46, 46)), "Icons/ic_streak");
+                ic.preserveAspect = true;
+                var lab = Text(Box(Node("Label", d), 0, 92, 96, 40), "T2", Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center);
+                week.Days[i] = new DailyWeek.Day { Disc = fill, Ring = ring, Icon = ic, Label = lab };
+            }
+            week.Tick = ArtPaths.Sprite("Icons/ic_check");
+            week.Saver = ArtPaths.Sprite("Icons/ic_streak");
+            view.Week = week;
+
+            // settings block
+            var st = Node("Settings", card);
+            st.SetSiblingIndex(at + 1);
+            Column(st, 0, 0, 0, 0);
+            st.GetComponent<VerticalLayoutGroup>().spacing = 18;
+            var panel = st.gameObject.AddComponent<SettingsPanel>();
+            panel.Sound = Switch(st, "Sound", GameText.Sound);
+            panel.Vibration = Switch(st, "Vibration", GameText.Vibration);
+            panel.Motion = Switch(st, "Motion", GameText.MotionFx);
+            var box = Node("Difficulty", st);
+            Prefer(box, 740, 250);
+            Role(Pill(Stretch(Node("Back", box)), "Common/ui_pill", 40), UiRole.Surface);
+            Role(Pill(Stretch(Node("Line", box)), "Common/ui_pill_line", 40), UiRole.GlassLine);
+            panel.LevelTitle = Text(Box(Node("Title", box), 34, 22, 400, 52), GameText.YourLevel, Fonts.Display, 40, UiRole.Text, TextAlignmentOptions.Left);
+            panel.LevelValue = Text(Box(Node("Value", box), 340, 22, 366, 52), "Medium · 4/10", Fonts.Body, 34, UiRole.Accent, TextAlignmentOptions.Right);
+            var mt = Box(Node("Meter", box), 34, 88, 672, 22);
+            Role(Pill(Stretch(Node("Tube", mt)), "Common/ui_pill", 11), UiRole.Tube);
+            var mf = Node("Fill", mt);
+            mf.anchorMin = new Vector2(0, 0);
+            mf.anchorMax = new Vector2(0, 1);
+            mf.pivot = new Vector2(0, 0.5f);
+            mf.sizeDelta = new Vector2(260, 0);
+            Role(Pill(mf, "Common/ui_pill", 11), UiRole.Accent);
+            panel.Meter = mf;
+            panel.LevelHelp = Text(Box(Node("Help", box), 34, 124, 672, 110), GameText.LevelHelp, Fonts.Body, 28, UiRole.TextMuted, TextAlignmentOptions.TopLeft, true);
+            panel.Saved = Text(Node("Saved", st), GameText.SavedHere, Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center);
+            view.Settings = panel;
+            return root.gameObject;
+        }
+
+        static SettingsPanel.Switch Switch(RectTransform parent, string name, string label)
+        {
+            var row = Node(name, parent);
+            Prefer(row, 740, 92);
+            var hit = Img(Stretch(Node("Hit", row)), null, new Color(1, 1, 1, 0));
+            hit.raycastTarget = true;
+            var sw = new SettingsPanel.Switch { Button = Press(row, hit) };
+            sw.Label = Text(Box(Node("Label", row), 10, 0, 560, 92), label, Fonts.Display, 44, UiRole.Text, TextAlignmentOptions.Left);
+            var track = Box(Node("Track", row), 740 - 10 - 124, 12, 124, 68);
+            sw.Track = Pill(track, "Common/ui_pill", 34);
+            var knob = Node("Knob", track);
+            knob.anchorMin = knob.anchorMax = new Vector2(0, 0.5f);
+            knob.sizeDelta = new Vector2(54, 54);
+            Role(Img(Stretch(Node("Disc", knob)), "Common/circle"), UiRole.BadgeBack);
+            sw.Knob = knob;
+            return sw;
+        }
+    }
+}

@@ -40,6 +40,9 @@ namespace KoiPath.UI
         /// <summary>The player asked for the home screen (Home, or the daily streak until it has its own screen).</summary>
         public event Action HomeRequested;
 
+        /// <summary>Daily win: the player wants to see the streak.</summary>
+        public event Action StreakRequested;
+
         float _shownAt = -10;
         int _countFrom, _countTo;
         bool _counted;
@@ -102,7 +105,12 @@ namespace KoiPath.UI
 
             if (daily)
             {
-                Next.Set(Loc.T(GameText.SeeStreak), null, GoHome);
+                Next.Set(Loc.T(GameText.SeeStreak), null, () =>
+                {
+                    gameObject.SetActive(false);
+                    if (StreakRequested != null) StreakRequested();
+                    else GoHome();
+                });
                 Replay.Set(Loc.T(GameText.Restart), ReplayIcon, () => flow.StartDaily(Clock));
             }
             else

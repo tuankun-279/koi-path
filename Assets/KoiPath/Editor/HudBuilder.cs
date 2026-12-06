@@ -254,7 +254,25 @@ namespace KoiPath.EditorTools
         /// </summary>
         static void Modal(RectTransform root, PlayHud hud)
         {
-            var m = Stretch(Node("Sheet", root));
+            var view = Sheet(root, "Sheet");
+            var modals = root.gameObject.AddComponent<PlayModals>();
+            modals.View = view;
+            modals.Pause = ArtPaths.Sprite("Icons/ic_pause");
+            modals.Pearl = ArtPaths.Sprite("Common/life_pearl");
+            modals.Stuck = ArtPaths.Sprite("Board/turn_glyph");
+            modals.Hint = ArtPaths.Sprite("Icons/ic_hint");
+            modals.Play = ArtPaths.Sprite("Icons/ic_play");
+            modals.Restart = ArtPaths.Sprite("Icons/ic_restart");
+            modals.Home = ArtPaths.Sprite("Icons/ic_home");
+            modals.Undo = ArtPaths.Sprite("Icons/ic_undo");
+            modals.Daily = ArtPaths.Sprite("Icons/ic_daily");
+            modals.Settings = ArtPaths.Sprite("Icons/ic_settings");
+        }
+
+        /// <summary>The sheet prefab part, shared by the play sheets and the app sheets (daily, settings).</summary>
+        internal static ModalView Sheet(RectTransform root, string name)
+        {
+            var m = Stretch(Node(name, root));
             var view = m.gameObject.AddComponent<ModalView>();
             view.Group = m.gameObject.AddComponent<CanvasGroup>();
             var scrim = Role(Img(Stretch(Node("Scrim", m)), null), UiRole.Overlay);
@@ -318,22 +336,10 @@ namespace KoiPath.EditorTools
             view.Link = lb;
 
             m.gameObject.SetActive(false);
-
-            var modals = root.gameObject.AddComponent<PlayModals>();
-            modals.View = view;
-            modals.Pause = ArtPaths.Sprite("Icons/ic_pause");
-            modals.Pearl = ArtPaths.Sprite("Common/life_pearl");
-            modals.Stuck = ArtPaths.Sprite("Board/turn_glyph");
-            modals.Hint = ArtPaths.Sprite("Icons/ic_hint");
-            modals.Play = ArtPaths.Sprite("Icons/ic_play");
-            modals.Restart = ArtPaths.Sprite("Icons/ic_restart");
-            modals.Home = ArtPaths.Sprite("Icons/ic_home");
-            modals.Undo = ArtPaths.Sprite("Icons/ic_undo");
-            modals.Daily = ArtPaths.Sprite("Icons/ic_daily");
-            modals.Settings = ArtPaths.Sprite("Icons/ic_settings");
+            return view;
         }
 
-        static ModalButton SheetButton(RectTransform parent, string name, float w, float h, float size, bool primary, string icon)
+        internal static ModalButton SheetButton(RectTransform parent, string name, float w, float h, float size, bool primary, string icon)
         {
             var rt = Node(name, parent);
             rt.sizeDelta = new Vector2(w, h);
@@ -369,7 +375,7 @@ namespace KoiPath.EditorTools
             Deco(root, "Moss", "Backgrounds/moss", 1080 + 20 - 230, 1580, 230, false).SetSiblingIndex(3);
         }
 
-        static Transform Deco(RectTransform root, string name, string sprite, float left, float top, float width, bool flip)
+        internal static Transform Deco(RectTransform root, string name, string sprite, float left, float top, float width, bool flip)
         {
             var s = ArtPaths.Sprite(sprite);
             float h = s != null ? width * s.rect.height / s.rect.width : width;
@@ -379,7 +385,7 @@ namespace KoiPath.EditorTools
             return img.transform;
         }
 
-        static PearlView Pearl(RectTransform rt)
+        internal static PearlView Pearl(RectTransform rt)
         {
             var p = rt.gameObject.AddComponent<PearlView>();
             // .pg inset -18 %: 136 % glow, heart-hi
@@ -405,7 +411,7 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>.lilac.circle: 6 px lilac-line ring, lilac gradient, inner top highlight, drop shadow; icon on-lilac.</summary>
-        static Button LilacCircle(RectTransform rt, string icon, float iconSize)
+        internal static Button LilacCircle(RectTransform rt, string icon, float iconSize)
         {
             float d = rt.sizeDelta.x;
             Role(Img(At(Node("Shadow", rt), new Vector2(0, -14), new Vector2(d + 20, d + 20)), "Board/glow"), UiRole.Shadow);
@@ -419,7 +425,7 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>.primary surface: btn-rim border, primary-hi to primary gradient.</summary>
-        static Image PrimarySurface(RectTransform rt, float radius, float rim, float drop = 6, float blur = 14)
+        internal static Image PrimarySurface(RectTransform rt, float radius, float rim, float drop = 6, float blur = 14)
         {
             Shadow(rt, radius, drop, blur);
             var r = Role(Pill(Stretch(Node("Rim", rt)), "Common/ui_pill", radius), UiRole.ButtonRim);
@@ -431,7 +437,7 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>.lilac pill: 6 px lilac-line border, lilac gradient, top highlight, drop shadow.</summary>
-        static Image LilacSurface(RectTransform rt, float radius)
+        internal static Image LilacSurface(RectTransform rt, float radius)
         {
             Shadow(rt, radius, 14, 24);
             var r = Role(Pill(Stretch(Node("Ring", rt)), "Common/ui_pill", radius), UiRole.LilacLine);
@@ -443,7 +449,7 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>.glass: glass-a to glass-b gradient, 2 px glass-line, 3 px top highlight, soft drop shadow.</summary>
-        static void Glass(RectTransform rt, float radius)
+        internal static void Glass(RectTransform rt, float radius)
         {
             Shadow(rt, radius, 22, 40);
             var body = Pill(Stretch(Node("Glass", rt)), "Common/ui_pill", radius);
@@ -458,7 +464,7 @@ namespace KoiPath.EditorTools
             Ignore(Role(Pill(Stretch(Node("GlassLine", rt)), "Common/ui_pill_line", radius), UiRole.GlassLine).rectTransform);
         }
 
-        static void Shadow(RectTransform rt, float radius, float drop, float blur)
+        internal static void Shadow(RectTransform rt, float radius, float drop, float blur)
         {
             var s = Role(Img(Stretch(Node("Shadow", rt), -blur), "Common/ui_shadow", null, true), UiRole.Shadow);
             s.rectTransform.anchoredPosition = new Vector2(0, -drop);
@@ -467,14 +473,14 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>A 9-sliced pill or rounded rect of the given corner radius.</summary>
-        static Image Pill(RectTransform rt, string sprite, float radius)
+        internal static Image Pill(RectTransform rt, string sprite, float radius)
         {
             var img = Img(rt, sprite, null, true);
             img.pixelsPerUnitMultiplier = PillRadius / Mathf.Max(4f, radius);
             return img;
         }
 
-        static Button Press(RectTransform rt, Graphic target)
+        internal static Button Press(RectTransform rt, Graphic target)
         {
             var b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = target;
@@ -502,7 +508,7 @@ namespace KoiPath.EditorTools
             return t;
         }
 
-        static void Column(RectTransform rt, int l, int r, int t, int b)
+        internal static void Column(RectTransform rt, int l, int r, int t, int b)
         {
             var v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
             v.padding = new RectOffset(l, r, t, b);
@@ -512,20 +518,20 @@ namespace KoiPath.EditorTools
             v.childForceExpandHeight = false;
         }
 
-        static void Fit(RectTransform rt, bool horizontal, bool vertical)
+        internal static void Fit(RectTransform rt, bool horizontal, bool vertical)
         {
             var f = rt.gameObject.AddComponent<ContentSizeFitter>();
             f.horizontalFit = horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
             f.verticalFit = vertical ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
         }
 
-        static void Prefer(RectTransform rt, float w, float h)
+        internal static void Prefer(RectTransform rt, float w, float h)
         {
             var le = rt.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = le.minWidth = w;
             le.preferredHeight = le.minHeight = h;
         }
 
-        static void Ignore(RectTransform rt) => rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        internal static void Ignore(RectTransform rt) => rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
     }
 }

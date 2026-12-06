@@ -43,7 +43,9 @@ namespace KoiPath.EditorTools
             var exit = Save(Sprite("CanalExit", "Board/canal_exit", 100, 100), BoardPrefabs + "/CanalExit.prefab").GetComponent<Image>();
             var ring = Save(Sprite("CanalRing", "Board/canal_ring", 84, 84), BoardPrefabs + "/CanalRing.prefab").GetComponent<Image>();
             var play = Save(PlayScreen(leader, fry, table, exit, ring), UiPrefabs + "/PlayScreen.prefab");
-            BuildScene(play);
+            var home = Save(HomeBuilder.BuildHome(leader, fry), UiPrefabs + "/HomeScreen.prefab");
+            var sheet = Save(HomeBuilder.BuildAppSheet(), UiPrefabs + "/AppSheet.prefab");
+            BuildScene(play, home, sheet);
             AssetDatabase.SaveAssets();
             Debug.Log("[KoiPath] Board prefabs and Main scene built.");
         }
@@ -319,7 +321,7 @@ namespace KoiPath.EditorTools
 
         // ---------- scene ----------
 
-        static void BuildScene(GameObject playPrefab)
+        static void BuildScene(GameObject playPrefab, GameObject homePrefab, GameObject sheetPrefab)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var camGo = new GameObject("Main Camera");
@@ -355,6 +357,21 @@ namespace KoiPath.EditorTools
             ctrl.Modals.Game = ctrl;
             ctrl.Result = play.GetComponentInChildren<ResultView>(true);
             ctrl.Result.Game = ctrl;
+            ctrl.AutoStart = false;
+
+            var homeGo = (GameObject)PrefabUtility.InstantiatePrefab(homePrefab, canvasGo.transform);
+            var sheetGo = (GameObject)PrefabUtility.InstantiatePrefab(sheetPrefab, canvasGo.transform);
+            var app = ctrlGo.AddComponent<AppFlow>();
+            app.Game = ctrl;
+            app.PlayScreen = play;
+            app.Home = homeGo.GetComponent<HomeView>();
+            app.Home.Game = ctrl;
+            app.Sheet = sheetGo.GetComponentInChildren<ModalView>(true);
+            app.DailyIcon = ArtPaths.Sprite("Icons/ic_daily");
+            app.SettingsIcon = ArtPaths.Sprite("Icons/ic_settings");
+            app.ResetIcon = ArtPaths.Sprite("Icons/ic_restart");
+            app.PlayIcon = ArtPaths.Sprite("Icons/ic_play");
+            play.SetActive(false);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);

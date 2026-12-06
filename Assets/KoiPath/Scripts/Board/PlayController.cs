@@ -25,6 +25,9 @@ namespace KoiPath.UI
 
         public GameFlow Flow { get; private set; }
 
+        /// <summary>After every frame step, with the clock used (home screen, app sheets).</summary>
+        public event Action<float> Stepped;
+
         SaveStore _store;
 
         void Awake()
@@ -35,7 +38,7 @@ namespace KoiPath.UI
         void Start()
         {
             if (Flow == null) Boot(null);
-            if (AutoStart) Flow.StartMain(Flow.NextLevel, Now);
+            if (AutoStart && Flow.Session == null) Flow.StartMain(Flow.NextLevel, Now);
         }
 
         static double Now => Time.unscaledTimeAsDouble;
@@ -67,6 +70,7 @@ namespace KoiPath.UI
             if (Hud != null) Hud.Tick((float)now);
             if (Modals != null) Modals.Tick((float)now);
             if (Result != null) Result.Tick((float)now);
+            Stepped?.Invoke((float)now);
         }
 
         void Drain(double now)

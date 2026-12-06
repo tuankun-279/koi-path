@@ -81,6 +81,50 @@ namespace KoiPath.UI
         /// <summary>English name of difficulty tier i (0 easy .. 4 very hard).</summary>
         public static string Tier(int i) => Tiers[UnityEngine.Mathf.Clamp(i, 0, Tiers.Length - 1)];
 
+        // ----- home -----
+        public const string Tagline = "A calm koi pond";
+        public const string Play = "Play";
+        public const string Days = "{0} days";
+        public const string More = "More";
+        public const string DailyTile = "Today's challenge";
+        public const string DailyTileDone = "Done today";
+
+        // ----- daily -----
+        public const string DailyTitle = "Daily challenge";
+        public const string StreakDays = "days in a row";
+        public const string Freezes = "Streak savers left: {0}";
+        public const string PlayToday = "Play today's board";
+        public const string ReplayToday = "Play today's board again";
+        public const string TodayKept = "Done today, your streak is safe";
+        public const string Today = "Today";
+        public const string Close = "Close";
+        public const string Sun = "Sun";
+        public const string Mon = "Mon";
+        public const string Tue = "Tue";
+        public const string Wed = "Wed";
+        public const string Thu = "Thu";
+        public const string Fri = "Fri";
+        public const string Sat = "Sat";
+
+        static readonly string[] Dow = { Sun, Mon, Tue, Wed, Thu, Fri, Sat };
+
+        /// <summary>English short name of a weekday (Sunday = 0).</summary>
+        public static string Weekday(System.DayOfWeek d) => Dow[(int)d];
+
+        // ----- settings -----
+        public const string Sound = "Sound";
+        public const string Vibration = "Vibration";
+        public const string MotionFx = "Motion effects";
+        public const string YourLevel = "Your difficulty";
+        public const string LevelHelp = "Adjusts to how you play: clean wins make the next pond harder, getting stuck or running out of pearls makes it easier.";
+        public const string SavedHere = "Progress is saved on this device.";
+        public const string Done = "Done";
+        public const string ResetProgress = "Reset progress…";
+        public const string ResetTitle = "Reset progress?";
+        public const string ResetText = "You lose every pearl, golden lotus and daily streak. This cannot be undone.";
+        public const string Keep = "Keep it";
+        public const string ResetAll = "Reset all";
+
         // ----- first-time tips (tap a turntable or the current to see them again) -----
         public const string TipTile = "<b>Turntable</b>: koi turn 90° along the glass blade. Each time a school swims through, it turns another 90°.";
         public const string TipCanal = "<b>Current</b>: koi that touch it are carried along the water and come out at the arrow. The current never blocks koi.";
@@ -159,6 +203,39 @@ namespace KoiPath.UI
             { TierFairlyHard, "Khá khó" },
             { TierHard, "Khó" },
             { TierVeryHard, "Rất khó" },
+            { Tagline, "Hồ cá yên tĩnh" },
+            { Play, "Chơi" },
+            { Days, "{0} ngày" },
+            { More, "Khám phá" },
+            { DailyTile, "Thử thách hôm nay" },
+            { DailyTileDone, "Hôm nay đã xong" },
+            { DailyTitle, "Thử thách ngày" },
+            { StreakDays, "ngày liền" },
+            { Freezes, "Lần giữ chuỗi còn: {0}" },
+            { PlayToday, "Chơi bàn hôm nay" },
+            { ReplayToday, "Chơi lại bàn hôm nay" },
+            { TodayKept, "Hôm nay đã xong, giữ chuỗi rồi" },
+            { Today, "Nay" },
+            { Close, "Đóng" },
+            { Sun, "CN" },
+            { Mon, "T2" },
+            { Tue, "T3" },
+            { Wed, "T4" },
+            { Thu, "T5" },
+            { Fri, "T6" },
+            { Sat, "T7" },
+            { Sound, "Âm thanh" },
+            { Vibration, "Rung" },
+            { MotionFx, "Hiệu ứng chuyển động" },
+            { YourLevel, "Độ khó của bạn" },
+            { LevelHelp, "Tự chỉnh theo cách bạn chơi: thắng gọn thì hồ sau khó hơn, kẹt hay hết ngọc trai thì dễ hơn." },
+            { SavedHere, "Tiến trình được lưu trên máy này." },
+            { Done, "Xong" },
+            { ResetProgress, "Xoá tiến trình…" },
+            { ResetTitle, "Xoá tiến trình?" },
+            { ResetText, "Mất hết ngọc trai, sen vàng và chuỗi ngày. Không lấy lại được." },
+            { Keep, "Giữ lại" },
+            { ResetAll, "Xoá hết" },
             { TipTile, "<b>Ô xoay</b>: cá rẽ 90° theo lưỡi kính. Mỗi lần có đàn đi qua, ô xoay thêm 90°." },
             { TipCanal, "<b>Dòng chảy</b>: cá chạm vào sẽ bị cuốn theo chiều nước và ra ở chỗ có mũi tên. Dòng chảy không chặn cá." },
             { Tut1, "Chạm vào một <b>đàn cá</b>: cá đầu đàn bơi thẳng theo hướng mũi, cả đàn theo sau. Đường phía trước phải trống tới mép hồ, <b>kể cả thân đàn mình</b>. Bị chặn thì mất 1 ngọc trai." },

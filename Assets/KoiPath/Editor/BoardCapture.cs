@@ -46,11 +46,15 @@ namespace KoiPath.EditorTools
             GameText.Register();
             Loc.Set("vi");
             foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
             foreach (var dark in new[] { false, true })
             {
                 string th = dark ? "dark" : "light";
                 Themes.Set(dark ? ctrl.Dark : ctrl.Light);
                 ctrl.Boot(new SaveData { Lvl = level });
+                app.PlayScreen.SetActive(true);
+                app.Home.gameObject.SetActive(false);
+                foreach (var lg in UnityEngine.Object.FindObjectsByType<LogoText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lg.Apply();
                 var flow = ctrl.Flow;
                 double t = 0;
                 flow.StartMain(level, t);
@@ -163,6 +167,30 @@ namespace KoiPath.EditorTools
                 for (int k = 0; k < 600 && !ctrl.Result.IsOpen; k++) Run(ctrl, ref t, 1.0 / 60);
                 Run(ctrl, ref t, 2.0);
                 Shot(cam, dir, $"result_{th}");
+
+                // home, its sheet, the daily and settings sheets (a save with some progress)
+                ctrl.Boot(new SaveData { Lvl = 28, Lotus = 17, Hints = 3 });
+                flow = ctrl.Flow;
+                flow.Save.Daily.Streak = 5;
+                flow.Save.Daily.Hist.Clear();
+                for (int k = 1; k <= 4; k++) flow.Save.Daily.Hist.Add(DailyStreak.DayStr(DateTime.Now.AddDays(-k)));
+                flow.Save.Daily.Done = DailyStreak.DayStr(DateTime.Now.AddDays(-1));
+                for (int k = 1; k < 28; k++) flow.Save.Stars[k] = 2 + k % 2;
+                app.Wire();
+                app.ShowHome();
+                Run(ctrl, ref t, 1.5);
+                Shot(cam, dir, $"home_{th}");
+                app.Home.SetSheet(true);
+                Run(ctrl, ref t, 0.5);
+                Shot(cam, dir, $"home_{th}_sheet");
+                app.Home.SetSheet(false);
+                app.OpenDaily();
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"daily_{th}");
+                app.OpenSettings(null);
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"settings_{th}");
+                app.Sheet.Close();
             }
             Debug.Log("[KoiPath] Board captures written to " + dir);
         }
