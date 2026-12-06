@@ -7,41 +7,41 @@ A row is done only when its Proof column names a passing test or a screenshot pa
 
 | id | item | where in R | Unity owner | proof |
 |---|---|---|---|---|
-| C1 | Board 8 cols x 11 rows, cell index `y*8+x`, dirs 0 up,1 right,2 down,3 left (`DX=[0,1,0,-1]`, `DY=[-1,0,1,0]`) | `GEN` top | `Core.Board` | |
-| C2 | PRNG xorshift32 (`s^=s<<13; s^=s>>>17; s^=s<<5`), value `(s>>>0)%1000003/1000003`, seed `(seed>>>0)||1` | `GEN.rng` | `Core.XorShiftRng` | `Golden/rng.json` |
-| C3 | Mirror reflect: kind 0 `d^1`, kind 1 `3-d` | `GEN.reflect` | `Core.Rules` | `solve.json` traces |
-| C4 | Trace from the leader: step; off board = clear; canal cell sets dir (never blocks); mirror reflects; any idle group cell (incl. own body) blocks; >N*4 steps = loop | `GEN.trace` | `Core.Rules.Trace` | `solve.json` traces |
-| C5 | After a group leaves: every mirror on its path flips kind once (`Set` of cells, so a mirror crossed twice flips once) | `GEN.flipsOf`, `apply` | `Core.Rules.Apply` | `solve.json` after |
-| C6 | DFS solver, key `alive.join('')+mk.join('')`, budget 20000 in make, 40000 for hints; order records `{i, water, mir}` | `GEN.solve` | `Core.Solver` | `solve.json` |
-| C7 | stuckRate: 48 random runs with `rng(seed+t)` | `GEN.stuckRate` | `Core.Generator` | `solve.json` stuckRate |
-| C8 | build(): canals (len 3-5, bend 60% when d>=3), mirrors, groups spread by 3-row bands, best exit dir prefers mirrors x2 + canal +1 + R()*0.5 | `GEN.build` | `Core.Generator` | `build.json` |
-| C9 | recipe(d, kind) incl. tutorials t1..t3 | `GEN.recipe` | `Core.Recipe` | `recipe.json` |
-| C10 | make(seed,d,kind): up to 400 tries, `rng(seed*1009+t*7919+17)`, bandsOk (main only), solvable, no loop, minW/minM, stuck rate in [lo,hi] else best error | `GEN.make` | `Core.Generator` | `levels.json` |
-| C11 | Level seed `n*131+7`; daily seed `yyyymmdd` (local date) at d=5 | `getLevel`, `dailyLevel` | `Core.Levels` | `levels.json` |
-| C12 | Chapter = 20 levels; RHYTHM `[0,1,1,2,-1,1,2,2,3,-1,1,2,3,3,-2,2,3,3,4,3]`; levels 1-3 tutorials; tag rest (<0) / hard (idx 19 or off>=4) | `levelMeta` | `Core.Levels` | `adaptive.json` meta_cases |
-| C13 | Difficulty `d = clamp(round(r + off*0.7), 0, 10)`; tiers Dễ/Vừa/Khá khó/Khó/Rất khó by `floor(d/2.2)`; skill10 `round(r/9*10)` | `levelD`, `tierOf` | `Core.Adaptive` | `adaptive.json` |
-| C14 | Rating r starts 1.5, clamp [0,9]. Win: +0.35 (no life lost) / +0.15 (1 lost) / 0; lossRow=0; winRow++. Lose (main only): -0.4, and -0.4 more from the 2nd loss in a row; winRow=0 | `win`, `lose` | `Core.Adaptive` | `adaptive.json` sessions |
-| C15 | Level cache: generated level stored in save, keep newest 200; next level pre-generated 300 ms after win | `getLevel`, `win` | `Core.Levels` + `Game.LevelPrefetch` | |
-| C16 | Group colouring: neighbours never same/look-alike colour, greedy by neighbour count, use-count penalty | `colourFamilies` | `Core.GroupColours` | test with koi palette (see X5) |
+| C1 | Board 8 cols x 11 rows, cell index `y*8+x`, dirs 0 up,1 right,2 down,3 left (`DX=[0,1,0,-1]`, `DY=[-1,0,1,0]`) | `GEN` top | `Core.Board` | `Board.cs` constants; `GoldenTests.Build_MatchesReference` |
+| C2 | PRNG xorshift32 (`s^=s<<13; s^=s>>>17; s^=s<<5`), value `(s>>>0)%1000003/1000003`, seed `(seed>>>0)||1` | `GEN.rng` | `Core.XorShiftRng` | `Golden/rng.json`; `GoldenTests.Rng_MatchesReference` (passed) |
+| C3 | Mirror reflect: kind 0 `d^1`, kind 1 `3-d` | `GEN.reflect` | `Core.Rules` | `solve.json` traces; `GoldenTests.TraceSolveStuckRate_MatchReference` (passed) |
+| C4 | Trace from the leader: step; off board = clear; canal cell sets dir (never blocks); mirror reflects; any idle group cell (incl. own body) blocks; >N*4 steps = loop | `GEN.trace` | `Core.Rules.Trace` | `solve.json` traces; `GoldenTests.TraceSolveStuckRate_MatchReference` (passed) |
+| C5 | After a group leaves: every mirror on its path flips kind once (`Set` of cells, so a mirror crossed twice flips once) | `GEN.flipsOf`, `apply` | `Core.Rules.Apply` | `solve.json` after; `GoldenTests.TraceSolveStuckRate_MatchReference` (passed) |
+| C6 | DFS solver, key `alive.join('')+mk.join('')`, budget 20000 in make, 40000 for hints; order records `{i, water, mir}` | `GEN.solve` | `Core.Solver` | `solve.json`; `GoldenTests.TraceSolveStuckRate_MatchReference` (passed) |
+| C7 | stuckRate: 48 random runs with `rng(seed+t)` | `GEN.stuckRate` | `Core.Generator` | `solve.json` stuckRate; `GoldenTests.TraceSolveStuckRate_MatchReference` (passed) |
+| C8 | build(): canals (len 3-5, bend 60% when d>=3), mirrors, groups spread by 3-row bands, best exit dir prefers mirrors x2 + canal +1 + R()*0.5 | `GEN.build` | `Core.Generator` | `build.json` + `sort3.json`; `GoldenTests.Build_MatchesReference`, `GoldenTests.Sort3_MatchesV8` (passed; `V8Sort.cs` ports CountAndMakeRun + BinaryInsertionSort) |
+| C9 | recipe(d, kind) incl. tutorials t1..t3 | `GEN.recipe` | `Core.Recipe` | `recipe.json`; `GoldenTests.Recipe_MatchesReference` (passed) |
+| C10 | make(seed,d,kind): up to 400 tries, `rng(seed*1009+t*7919+17)`, bandsOk (main only), solvable, no loop, minW/minM, stuck rate in [lo,hi] else best error | `GEN.make` | `Core.Generator` | `levels.json`; `GoldenTests.Make_MatchesReference` x52 (passed) |
+| C11 | Level seed `n*131+7`; daily seed `yyyymmdd` (local date) at d=5 | `getLevel`, `dailyLevel` | `Core.Levels` | `levels.json` (main + 5 dailies); `GoldenTests.Make_MatchesReference`, `GameFlowTests.DailyBoard_IsTodaysGolden_AndWinCountsTheStreak` (passed) |
+| C12 | Chapter = 20 levels; RHYTHM `[0,1,1,2,-1,1,2,2,3,-1,1,2,3,3,-2,2,3,3,4,3]`; levels 1-3 tutorials; tag rest (<0) / hard (idx 19 or off>=4) | `levelMeta` | `Core.Levels` | `adaptive.json` meta_cases; `GoldenTests.LevelMetaAndAdaptive_MatchReference` (passed) |
+| C13 | Difficulty `d = clamp(round(r + off*0.7), 0, 10)`; tiers Dễ/Vừa/Khá khó/Khó/Rất khó by `floor(d/2.2)`; skill10 `round(r/9*10)` | `levelD`, `tierOf` | `Core.Adaptive` | `adaptive.json`; `GoldenTests.LevelMetaAndAdaptive_MatchReference` (passed) |
+| C14 | Rating r starts 1.5, clamp [0,9]. Win: +0.35 (no life lost) / +0.15 (1 lost) / 0; lossRow=0; winRow++. Lose (main only): -0.4, and -0.4 more from the 2nd loss in a row; winRow=0 | `win`, `lose` | `Core.Adaptive` | `adaptive.json` sessions; `GoldenTests.AdaptiveSessions_MatchReference` (passed) |
+| C15 | Level cache: generated level stored in save, keep newest 200; next level pre-generated 300 ms after win | `getLevel`, `win` | `Core.Levels` + `Game.LevelPrefetch` | cache in `Core/Progression.GetLevel` (newest 200), prefetch 300 ms in `GameFlow`; `GameFlowTests.CleanWin_GivesStarsRatingLotusAndPrefetch` (passed) |
+| C16 | Group colouring: neighbours never same/look-alike colour, greedy by neighbour count, use-count penalty | `colourFamilies` | `Core.GroupColours` | `Core/GroupColours.cs`; `GoldenTests.GroupColours_NeighboursNeverShareAColour` (passed). Look-alike pairs for the 7 koi colours are a proposal waiting for the owner (see section 8). |
 
 ## 2. Game flow (`KoiPath.Game`, state machine, no visuals)
 
 | id | item | where | proof |
 |---|---|---|---|
-| G1 | 3 lives (pearls) per attempt; blocked tap = -1 life, combo reset, blocked cell flash; 0 lives = lose after 650 ms | R `tap`, M `blocked` | |
-| G2 | Taps allowed while other groups swim; undo / restart / pause wait until all swims end | P rules, M `tapGroup` | |
-| G3 | Combo "Liên hoàn": +1 if this successful tap is < 1.5 s after the previous successful tap (tap to tap), else 1; best combo shown on win | R `tap`, M `tapGroup` | |
-| G4 | Stuck check after each tap: groups left but none can leave -> stuck sheet after 900 ms (Undo -1 life if lives>1, Retry, Hint) | R `stuck` | |
-| G5 | Undo: pops last tap, restores alive + mirror kinds; see X1 for cost | R `undo` | |
-| G6 | Hint: real solver first move, ring on that group; -1 hint (free on level 1 and 3rd retry); "board stuck, undo" toast if unsolvable | R `showHint` | |
-| G7 | Hint sources: start 3; win streak 3 and 5 +1; daily first clear +1; chapter end (n%20==0 first time) +3 (CHAPTER_GIFT_HINTS); 3rd retry of a main level = 1 free hint shown | R `win`,`retry`, M const | |
-| G8 | No-hints sheet lists the 4 ways to earn hints (+ daily button if open) | R `noHints` | |
-| G9 | Win: stars = lives left; save best; lvl = max(lvl,n+1); rewards list; next-tier text; rest-level text | R `win` | |
-| G10 | Daily: streak, freeze (+1 per 7-day streak, max 2), missed days use freezes, history 30 days | R `checkStreak`, `win` | |
-| G11 | Save: key/version, fields `v,lvl,stars,r,lossRow,winRow,hints,cache,daily{done,streak,freeze,seen,hist,frz},dailyLv,sound,vib,motion,nests,tips,tries` -> `SafeFileStore` DTO v1 | R `fresh` | round-trip test |
-| G12 | Settings: sound, vibration, motion (reduced motion = instant transitions), difficulty meter `tier · skill10/10`, reset progress (confirm) | R `settings` | |
-| G13 | Pause sheet: continue / retry / settings / home | R `pause` | |
-| G14 | Haptics: blocked 40 ms, lose 60-60-60, vib toggle-on 30 ms | R `buzz` | |
+| G1 | 3 lives (pearls) per attempt; blocked tap = -1 life, combo reset, blocked cell flash; 0 lives = lose after 650 ms | R `tap`, M `blocked` | `GameFlowTests.BlockedTaps_CostPearls_ThenLoseAfter650ms_AndLowerTheRating` (passed) |
+| G2 | Taps allowed while other groups swim; undo / restart / pause wait until all swims end | P rules, M `tapGroup` | `GameFlowTests.TapsAreAllowedWhileOtherSchoolsSwim_PauseWaits`, `GameFlowTests.Undo_CostsAPearl_WaitsForSwims_AndRestoresTurntables` (passed) |
+| G3 | Combo "Liên hoàn": +1 if this successful tap is < 1.5 s after the previous successful tap (tap to tap), else 1; best combo shown on win | R `tap`, M `tapGroup` | `GameFlowTests.Combo_IsTapToTap1point5s_AndABlockedTapResetsIt`, `CleanWin_GivesStarsRatingLotusAndPrefetch` (passed) |
+| G4 | Stuck check after each tap: groups left but none can leave -> stuck sheet after 900 ms (Undo -1 life if lives>1, Retry, Hint) | R `stuck` | `GameFlowTests.StuckSheet_After900ms_WhenNoSchoolCanLeave` (passed) |
+| G5 | Undo: pops last tap, restores alive + mirror kinds; see X1 for cost | R `undo` | `GameFlowTests.Undo_CostsAPearl_WaitsForSwims_AndRestoresTurntables`, `FreeUndoPolicy_IsOneSwitch` (passed; X1 switch = `RulesPolicy.UndoCostsLife`) |
+| G6 | Hint: real solver first move, ring on that group; -1 hint (free on level 1 and 3rd retry); "board stuck, undo" toast if unsolvable | R `showHint` | `GameFlowTests.Hint_SpendsOne_AndNoHintsSheetOffersTheDaily`, `TutorialLevel1_ShowsAFreeHintAfter400ms`, `ThirdTry_GivesAFreeHint` (passed) |
+| G7 | Hint sources: start 3; win streak 3 and 5 +1; daily first clear +1; chapter end (n%20==0 first time) +3 (CHAPTER_GIFT_HINTS); 3rd retry of a main level = 1 free hint shown | R `win`,`retry`, M const | `GameFlowTests.ThirdTry_GivesAFreeHint`, `ChapterEnd_GivesThreeHintsOnce`, `Daily_StreakFreezeAndHistory`; `GoldenTests.AdaptiveSessions_MatchReference` (passed) |
+| G8 | No-hints sheet lists the 4 ways to earn hints (+ daily button if open) | R `noHints` | state part only: `NoHints` event with `DailyOpen`/`DailyButton`, `GameFlowTests.Hint_SpendsOne_AndNoHintsSheetOffersTheDaily` (passed); the sheet UI is still to do |
+| G9 | Win: stars = lives left; save best; lvl = max(lvl,n+1); rewards list; next-tier text; rest-level text | R `win` | `GameFlowTests.CleanWin_GivesStarsRatingLotusAndPrefetch`, `WinCard_Comes1point6sAfterTheLastTap_WhenSwimsAreSlow` (passed); result texts are UI, still to do |
+| G10 | Daily: streak, freeze (+1 per 7-day streak, max 2), missed days use freezes, history 30 days | R `checkStreak`, `win` | `GameFlowTests.Daily_StreakFreezeAndHistory`, `DailyBoard_IsTodaysGolden_AndWinCountsTheStreak` (passed) |
+| G11 | Save: key/version, fields `v,lvl,stars,r,lossRow,winRow,hints,cache,daily{done,streak,freeze,seen,hist,frz},dailyLv,sound,vib,motion,nests,tips,tries` -> `SafeFileStore` DTO v1 | R `fresh` | `GameFlowTests.Save_RoundTripsWithReferenceFieldNames` (passed; `SaveCodec` + `SaveStore` on `SafeFileStore`, new field `lotus`) |
+| G12 | Settings: sound, vibration, motion (reduced motion = instant transitions), difficulty meter `tier · skill10/10`, reset progress (confirm) | R `settings` | state part only: `GameFlow.SetSound`/`SetVibration`/`SetMotion`/`TierKey`/`Skill10`/`ResetProgress`, `GameFlowTests.ResetProgress_StartsFresh` (passed); the settings UI is still to do |
+| G13 | Pause sheet: continue / retry / settings / home | R `pause` | state part only: `Paused` event, `GameFlowTests.TapsAreAllowedWhileOtherSchoolsSwim_PauseWaits` (passed); the pause sheet UI is still to do |
+| G14 | Haptics: blocked 40 ms, lose 60-60-60, vib toggle-on 30 ms | R `buzz` | `Timing.HapticBlocked`/`HapticLose`/`HapticVibOn`, checked in `GameFlowTests.BlockedTaps_CostPearls_ThenLoseAfter650ms_AndLowerTheRating` (passed); the device vibration call is still to do |
 
 ## 3. Screens (UI prefabs, Glass Koi look). Screenshot pairs at 1080x1920 and 720x1600.
 
@@ -100,3 +100,12 @@ A row is done only when its Proof column names a passing test or a screenshot pa
 | X6 | Duck texts (vịt, bụi cỏ, kênh nước, tổ sen, quác) | Koi texts (cá, ô xoay, dòng chảy) | **Koi texts**: every duck string rewritten with M wording |
 | X7 | STEP 0.3 s per cell | ~17 cells/s curve | **M** speed (owner OK'd faster swim) |
 | X8 | Win reward art: lotus + stars | Golden lotus "Sen vàng", pearls are lives only | **M** |
+
+## 8. Port notes (Unity, 2026-12-06)
+
+- Status: steps 1-3 done on branch `port/unity` (Unity project, `KoiPath.Core`, `KoiPath.Game` state machine). EditMode 169/169 passed in Unity 6000.0.76f1 on the PC. Screens, board view, motion and services are not started.
+- Golden JSON doubles are read with an exact parser (`Tests/Editor/ExactDouble.cs`) because Mono's `double.Parse` can be one ulp off (seen on `rng.json` seed 2 value 45). The vectors are unchanged.
+- Known difference (safety only): the stuck sheet and the win card check the board again when their timer fires, so an undo inside the delay never shows a stale sheet. The reference fires them without a second check.
+- Known difference: first-time tips (tile, canal) are marked as seen when they actually show, not when the board starts, so a fast retry does not lose them.
+- Owner rule applied: a blocked tap resets the combo (the reference keeps it).
+- Waiting for the owner: X1 and X2 (reference rules used, switch in `Game/RulesPolicy.cs`); X5 look-alike pairs for the koi palette, proposal in `Core/GroupColours.cs`: amber/red-orange, pink/red-orange, pink/violet, mint/blue, blue/violet, blue/slate; golden lotus reward given +1 on the first clear of a main level only (not on replays, not for the daily) in `Core/Progression.cs`.
