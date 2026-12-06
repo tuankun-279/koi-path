@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - A Glass Gate</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  /* 600x600 stage; art is drawn in 600x600 coordinates, logo fills ~560 px */
+  .stage { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* Leader koi, assembled exactly as in the game (100 px cell), then scaled */
+  .koi { position: absolute; left: 300px; top: 262px; width: 0; height: 0;
+         transform-origin: 0 0;
+         animation: leap 2.4s cubic-bezier(.37,0,.63,1) infinite; }
+  .koi .wrap { position: absolute; left: 0; top: 0; transform: scale(1.82) translate(0,-26px);
+               filter: drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 4px 5px rgba(13,113,134,.35)); }
+  .koi .body { position: absolute; left: -42px; top: -52px; width: 84px; height: 119px; }
+  .koi .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px;
+               transform-origin: 50% 4px; animation: swing 1.2s cubic-bezier(.37,0,.63,1) infinite alternate; }
+  .koi img, .fry img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .tint { filter: url(#t); }
+
+  .fry { position: absolute; width: 0; height: 0; }
+  .fry .f { position: absolute; left: -26px; top: -28px; width: 52px; height: 78px; }
+  .fry.l { left: 152px; top: 498px; transform: rotate(34deg) scale(.74); }
+  .fry.r { left: 448px; top: 498px; transform: rotate(-34deg) scale(.74); }
+
+  .splash { transform-origin: 300px 486px; animation: splash 2.4s cubic-bezier(.37,0,.63,1) infinite; }
+
+  /* bubbles and glints (plain geometry) */
+  .bub { position: absolute; border-radius: 50%; border: 2.5px solid #3f93a8;
+         background: radial-gradient(circle at 35% 30%, #fff 0 22%, rgba(255,255,255,.5) 40%, rgba(169,221,228,.35) 100%);
+         animation: rise 2.4s cubic-bezier(.37,0,.63,1) infinite; }
+  .glint { position: absolute; width: 22px; height: 22px; animation: tw 2.4s ease-in-out infinite; }
+  .glint::before, .glint::after { content: ""; position: absolute; left: 9px; top: 0; width: 4px; height: 22px;
+         border-radius: 2px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); }
+  .glint::after { transform: rotate(90deg); }
+
+  @keyframes leap { 0%,100% { transform: translateY(14px); } 50% { transform: translateY(-14px); } }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+  @keyframes splash { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.06,.82); } }
+  @keyframes rise { 0% { transform: translateY(10px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-46px); opacity: 0; } }
+  @keyframes tw { 0%,100% { transform: scale(.5) rotate(0deg); opacity: .4; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+
+  /* ?still=1 : freeze on the key frame (koi at the top of the leap) */
+  body.still * { animation: none !important; }
+  body.still .koi { transform: translateY(-14px); }
+  body.still .tail { transform: rotate(7deg); }
+  body.still .bub { opacity: 1; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#f2a01f"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+<div class="stage">
+  <img class="layer" src="assets/a-gate.svg" alt="">
+  <img class="layer" src="assets/a-water.svg" alt="">
+
+  <div class="fry l"><div class="f"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fry r"><div class="f"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div></div>
+
+  <div class="koi"><div class="wrap">
+    <div class="tail"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+    <div class="body"><img class="tint" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+  </div></div>
+
+  <img class="layer splash" src="assets/a-splash.svg" alt="">
+
+  <div class="bub" style="left:236px;top:380px;width:16px;height:16px"></div>
+  <div class="bub" style="left:352px;top:356px;width:12px;height:12px;animation-delay:-.8s"></div>
+  <div class="bub" style="left:258px;top:300px;width:10px;height:10px;animation-delay:-1.6s"></div>
+  <div class="glint" style="left:372px;top:120px"></div>
+  <div class="glint" style="left:118px;top:150px;animation-delay:-1.2s"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') document.body.classList.add('still');
+</script>
+</body>
+</html>

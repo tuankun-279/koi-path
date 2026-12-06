@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 240">
+  <!-- Front half of the crown splash: pool rim and short front tongues -->
+  <defs>
+    <path id="tongue" d="M-26 0 C-28 -40 -12 -82 0 -112 C12 -82 28 -40 26 0 Z"/>
+    <g id="front">
+      <path d="M14 196 C14 170 90 158 150 164 C190 168 250 168 290 164 C350 158 426 170 426 196 C426 222 330 234 220 234 C110 234 14 222 14 196 Z"/>
+      <use href="#tongue" transform="translate(62 192) rotate(-62) scale(.78)"/>
+      <use href="#tongue" transform="translate(150 196) rotate(-8) scale(.78)"/>
+      <use href="#tongue" transform="translate(292 196) rotate(8) scale(.78)"/>
+      <use href="#tongue" transform="translate(378 192) rotate(62) scale(.78)"/>
+    </g>
+  </defs>
+  <use href="#front" fill="#16262e" stroke="#16262e" stroke-width="12" stroke-linejoin="round"/>
+  <use href="#front" fill="#a9dde4"/>
+  <!-- pool top surface + darker underside band -->
+  <path d="M30 200 C60 222 140 228 220 228 C300 228 380 222 410 200 C400 222 320 232 220 232 C120 232 40 222 30 200 Z" fill="#5fb9c9"/>
+  <ellipse cx="220" cy="190" rx="150" ry="18" fill="#d9f3f5"/>
+  <ellipse cx="220" cy="190" rx="92" ry="10" fill="none" stroke="#7fcfdc" stroke-width="5"/>
+  <!-- highlights -->
+  <path d="M60 186 C74 178 92 174 110 173" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M146 176 C146 166 148 156 150 150" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M290 176 C290 166 291 158 293 152" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>
+</svg>

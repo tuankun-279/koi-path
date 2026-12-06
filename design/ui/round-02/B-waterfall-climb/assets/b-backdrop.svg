@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<filter id="rim" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="23" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 .04  0 0 0 0 .2  0 0 0 0 .24  .45 0 0 0 -.19" result="ga"/>
+<feComposite in="ga" in2="torn" operator="in" result="gi"/>
+<feComposite in="gi" in2="torn" operator="over" result="paper"/>
+<feGaussianBlur in="torn" stdDeviation="6" result="b"/>
+<feOffset in="b" dx="2" dy="8" result="bo"/>
+<feFlood flood-color="#0b4552" flood-opacity="0.22"/>
+<feComposite in2="bo" operator="in" result="sh"/>
+<feMerge><feMergeNode in="sh"/><feMergeNode in="paper"/></feMerge>
+</filter><filter id="wat" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="5" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="25" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 .04  0 0 0 0 .2  0 0 0 0 .24  .45 0 0 0 -.19" result="ga"/>
+<feComposite in="ga" in2="torn" operator="in" result="gi"/>
+<feComposite in="gi" in2="torn" operator="over" result="paper"/>
+<feGaussianBlur in="torn" stdDeviation="3" result="b"/>
+<feOffset in="b" dx="2" dy="3" result="bo"/>
+<feFlood flood-color="#0b4552" flood-opacity="0.18"/>
+<feComposite in2="bo" operator="in" result="sh"/>
+<feMerge><feMergeNode in="sh"/><feMergeNode in="paper"/></feMerge>
+</filter><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f3f5"/><stop offset="1" stop-color="#a9dde4"/></linearGradient>
+</defs>
+<path filter="url(#rim)" fill="#ffffff" d="M304 46 C456 40 560 146 558 296 C556 452 452 560 300 558 C148 556 42 452 44 300 C46 152 150 52 304 46Z"/>
+<path filter="url(#wat)" fill="url(#wg)" transform="translate(300 305) scale(.93) translate(-300 -305)" d="M304 46 C456 40 560 146 558 296 C556 452 452 560 300 558 C148 556 42 452 44 300 C46 152 150 52 304 46Z"/>
+<path filter="url(#wat)" fill="#ffffff" opacity=".85" d="M96 196 C110 168 150 166 166 182 C182 160 226 162 236 192 C262 192 270 222 246 230 L110 230 C84 228 82 204 96 196Z"/>
+<circle filter="url(#wat)" cx="474" cy="168" r="72" fill="#ffffff" opacity=".9"/>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" width="560" height="560">
+<!-- Dragon Gate crest: art deco gold line work (frame, pai-lou gate, cloud scrolls). Own art for Koi Path logo round 02, direction D -->
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#ffc23d"/><stop offset="1" stop-color="#e8861a"/></linearGradient>
+<linearGradient id="gh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8861a"/><stop offset=".5" stop-color="#ffe08a"/><stop offset="1" stop-color="#e8861a"/></linearGradient>
+<linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b5e6e"/><stop offset="1" stop-color="#083e4a"/></linearGradient>
+</defs>
+<!-- frame -->
+<path d="M150,84 L410,84 L410,104 L446,104 L446,140 L470,140 L470,396 L280,518 L90,396 L90,140 L114,140 L114,104 L150,104 Z" fill="none" stroke="url(#g)" stroke-width="9" stroke-linejoin="miter"/>
+<path d="M159,97 L401,97 L401,117 L433,117 L433,153 L457,153 L457,389 L280,503 L103,389 L103,153 L127,153 L127,117 L159,117 Z" fill="none" stroke="url(#g)" stroke-width="3"/>
+<!-- frame corner studs -->
+<g fill="url(#g)">
+<path d="M280,506 l9,9 l-9,9 l-9,-9 Z"/>
+<rect x="105" y="131" width="10" height="10" transform="rotate(45 110 136)"/>
+<rect x="445" y="131" width="10" height="10" transform="rotate(45 450 136)"/>
+</g>
+
+<!-- gate: pillars -->
+<g stroke="url(#g)" stroke-width="5" stroke-linejoin="miter" fill="url(#deep)">
+<rect x="166" y="236" width="24" height="190"/>
+<rect x="370" y="236" width="24" height="190"/>
+<!-- plinths -->
+<path d="M158,426 L198,426 L198,410 L190,410 L190,402 L166,402 L166,410 L158,410 Z"/>
+<path d="M362,426 L402,426 L402,410 L394,410 L394,402 L370,402 L370,410 L362,410 Z"/>
+<!-- lower lintel -->
+<rect x="140" y="268" width="280" height="16"/>
+<!-- frieze block between roofs -->
+<rect x="196" y="190" width="168" height="22"/>
+<!-- main roof with upturned eaves -->
+<path d="M112,196 Q140,234 176,238 L384,238 Q420,234 448,196 L414,212 L390,212 L380,206 L180,206 L170,212 L146,212 Z"/>
+<!-- upper roof tier -->
+<path d="M168,160 Q186,188 212,190 L348,190 Q374,188 392,160 L364,172 L346,172 L338,166 L222,166 L214,172 L196,172 Z"/>
+<!-- ridge with stepped finial -->
+<path d="M226,166 L226,156 L334,156 L334,166 Z"/>
+<path d="M262,156 L262,146 L272,146 L272,136 L288,136 L288,146 L298,146 L298,156 Z"/>
+</g>
+<!-- gate detail lines -->
+<g stroke="url(#g)" stroke-width="2.5" fill="none">
+<path d="M178,244 L178,396 M382,244 L382,396"/>
+<path d="M204,195 L204,207 M216,195 L216,207 M228,195 L228,207 M332,195 L332,207 M344,195 L344,207 M356,195 L356,207"/>
+<path d="M150,276 L410,276"/>
+<path d="M190,222 L370,222"/>
+</g>
+<!-- eave tips -->
+<g fill="url(#g)">
+<path d="M112,196 l-8,-12 l14,6 Z"/>
+<path d="M448,196 l8,-12 l-14,6 Z"/>
+<path d="M168,160 l-7,-10 l12,5 Z"/>
+<path d="M392,160 l7,-10 l-12,5 Z"/>
+</g>
+
+<!-- cloud scrolls (left, mirrored right) -->
+<g id="cloudL" stroke="url(#g)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="url(#deep)">
+<path d="M18,330 A20,20 0 0 1 40,302 A28,28 0 0 1 94,290 A24,24 0 0 1 136,306 A18,18 0 0 1 150,330 Z"/>
+<path d="M58,330 A12,12 0 1 1 74,316" fill="none" stroke-width="3.5"/>
+<path d="M106,318 A10,10 0 1 0 92,328" fill="none" stroke-width="3.5"/>
+<path d="M6,346 L120,346 M30,360 L96,360" fill="none" stroke-width="4"/>
+</g>
+<g transform="translate(560,0) scale(-1,1)" stroke="url(#g)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="url(#deep)">
+<path d="M18,330 A20,20 0 0 1 40,302 A28,28 0 0 1 94,290 A24,24 0 0 1 136,306 A18,18 0 0 1 150,330 Z"/>
+<path d="M58,330 A12,12 0 1 1 74,316" fill="none" stroke-width="3.5"/>
+<path d="M106,318 A10,10 0 1 0 92,328" fill="none" stroke-width="3.5"/>
+<path d="M6,346 L120,346 M30,360 L96,360" fill="none" stroke-width="4"/>
+</g>
+</svg>

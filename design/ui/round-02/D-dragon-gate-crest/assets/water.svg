@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" width="560" height="560">
+<!-- Dragon Gate crest: front water band with deco wave arcs and angular splash. Own art for Koi Path logo round 02, direction D -->
+<defs>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f3f5"/><stop offset="1" stop-color="#a9dde4"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e8861a"/></linearGradient>
+<clipPath id="sh"><path d="M90,140 L470,140 L470,396 L280,518 L90,396 Z"/></clipPath>
+</defs>
+<g clip-path="url(#sh)">
+<!-- water body with stepped crest line -->
+<path d="M80,420 L130,410 L170,418 L222,404 L250,412 L280,398 L310,412 L338,404 L390,418 L430,410 L480,420 L480,540 L80,540 Z" fill="url(#w)"/>
+<!-- deco wave arcs (seigaiha rows) -->
+<g fill="none" stroke="#3f93a8" stroke-width="3" stroke-linecap="round">
+<path d="M120,452 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0"/>
+<path d="M140,482 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0"/>
+<path d="M160,512 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0 a20,20 0 0 1 40,0"/>
+</g>
+<path d="M80,420 L130,410 L170,418 L222,404 L250,412 L280,398 L310,412 L338,404 L390,418 L430,410 L480,420" fill="none" stroke="url(#g)" stroke-width="5" stroke-linejoin="miter"/>
+</g>
+<!-- angular splash -->
+<g fill="#ffffff" stroke="#3f93a8" stroke-width="2" stroke-linejoin="miter">
+<path d="M218,406 L204,384 L230,400 Z"/>
+<path d="M342,406 L356,384 L330,400 Z"/>
+<path d="M244,402 L236,374 L254,398 Z"/>
+<path d="M316,402 L324,374 L306,398 Z"/>
+</g>
+<g fill="#ffffff">
+<path d="M200,366 l5,-7 l5,7 l-5,7 Z"/>
+<path d="M350,366 l5,-7 l5,7 l-5,7 Z"/>
+<path d="M226,352 l4,-6 l4,6 l-4,6 Z"/>
+<path d="M326,352 l4,-6 l4,6 l-4,6 Z"/>
+</g>
+</svg>

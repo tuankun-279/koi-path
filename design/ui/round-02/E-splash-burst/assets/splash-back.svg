@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 240">
+  <!-- Back half of the crown splash: tall water tongues and flying droplets -->
+  <defs>
+    <path id="tongue" d="M-26 0 C-28 -40 -12 -82 0 -112 C12 -82 28 -40 26 0 Z"/>
+    <g id="crown">
+      <use href="#tongue" transform="translate(120 190) rotate(-40) scale(1.1)"/>
+      <use href="#tongue" transform="translate(160 186) rotate(-16) scale(1.45)"/>
+      <use href="#tongue" transform="translate(280 186) rotate(16) scale(1.45)"/>
+      <use href="#tongue" transform="translate(320 190) rotate(40) scale(1.1)"/>
+      <ellipse cx="220" cy="190" rx="130" ry="40"/>
+      <circle cx="40" cy="96" r="13"/>
+      <circle cx="100" cy="40" r="16"/>
+      <circle cx="342" cy="44" r="16"/>
+      <circle cx="402" cy="100" r="13"/>
+    </g>
+  </defs>
+  <use href="#crown" fill="#16262e" stroke="#16262e" stroke-width="12" stroke-linejoin="round"/>
+  <use href="#crown" fill="#7fcfdc"/>
+  <!-- lighter front faces -->
+  <use href="#tongue" transform="translate(126 186) rotate(-40) scale(.8)" fill="#a9dde4"/>
+  <use href="#tongue" transform="translate(166 182) rotate(-16) scale(1.1)" fill="#a9dde4"/>
+  <use href="#tongue" transform="translate(274 182) rotate(16) scale(1.1)" fill="#a9dde4"/>
+  <use href="#tongue" transform="translate(314 186) rotate(40) scale(.8)" fill="#a9dde4"/>
+  <!-- highlights -->
+  <path d="M145 150 C142 128 146 110 152 96" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M265 150 C268 132 272 118 278 108" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85"/>
+  <circle cx="95" cy="35" r="5" fill="#fff"/><circle cx="337" cy="39" r="5" fill="#fff"/>
+  <circle cx="36" cy="92" r="4" fill="#fff"/><circle cx="398" cy="96" r="4" fill="#fff"/>
+</svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <!-- Glass Gate: simplified three-opening gate (tam quan / Dragon Gate), frosted glass, own art -->
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset=".55" stop-color="#d9f3f5" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#a9dde4" stop-opacity=".72"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2aa9c2"/>
+      <stop offset="1" stop-color="#0d7186"/>
+    </linearGradient>
+    <linearGradient id="hole" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eaf8f8" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#a9dde4" stop-opacity=".55"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx="38%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#fff6d8"/>
+      <stop offset=".45" stop-color="#ffc23d"/>
+      <stop offset="1" stop-color="#e8861a"/>
+    </radialGradient>
+  </defs>
+
+  <!-- side wings (glass bodies with arched openings) -->
+  <g stroke="#3f93a8" stroke-width="4" stroke-linejoin="round">
+    <path fill="url(#glass)" fill-rule="evenodd"
+      d="M84 172 H200 V318 H84 Z M114 318 V238 A26 26 0 0 1 166 238 V318 Z"/>
+    <path fill="url(#glass)" fill-rule="evenodd"
+      d="M400 172 H516 V318 H400 Z M434 318 V238 A26 26 0 0 1 486 238 V318 Z"/>
+    <path fill="url(#hole)" stroke="none" d="M114 318 V238 A26 26 0 0 1 166 238 V318 Z"/>
+    <path fill="url(#hole)" stroke="none" d="M434 318 V238 A26 26 0 0 1 486 238 V318 Z"/>
+  </g>
+
+  <!-- side roofs with upturned eaves -->
+  <g stroke="#0b5f71" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#roof)" d="M50 168 Q66 168 76 154 L92 138 Q146 128 208 134 L208 178 H76 Q58 178 50 168 Z"/>
+    <path fill="url(#roof)" d="M550 168 Q534 168 524 154 L508 138 Q454 128 392 134 L392 178 H524 Q542 178 550 168 Z"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="4" stroke-linecap="round">
+    <path d="M98 146 Q146 138 196 142"/>
+    <path d="M502 146 Q454 138 404 142"/>
+  </g>
+
+  <!-- central pavilion: glass body with the tall Dragon Gate arch -->
+  <path fill="url(#glass)" fill-rule="evenodd" stroke="#3f93a8" stroke-width="4" stroke-linejoin="round"
+    d="M206 96 H394 Q404 96 404 106 V318 H196 V106 Q196 96 206 96 Z M234 318 V176 A66 66 0 0 1 366 176 V318 Z"/>
+  <path fill="url(#hole)" d="M234 318 V176 A66 66 0 0 1 366 176 V318 Z"/>
+  <!-- inner rim highlight of the arch -->
+  <path fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="3.5" stroke-linecap="round"
+    d="M244 312 V178 A56 56 0 0 1 356 178 V312"/>
+  <!-- pillar glints -->
+  <g stroke="#fff" stroke-opacity=".9" stroke-width="5" stroke-linecap="round">
+    <path d="M212 118 V200"/><path d="M92 186 V226"/><path d="M408 186 V226"/>
+  </g>
+
+  <!-- central roof with upturned eaves -->
+  <path fill="url(#roof)" stroke="#0b5f71" stroke-width="3" stroke-linejoin="round"
+    d="M148 94 Q168 94 180 80 L204 58 Q300 40 396 58 L420 80 Q432 94 452 94 Q446 106 424 106 H176 Q154 106 148 94 Z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" stroke-linecap="round"
+    d="M210 66 Q300 50 390 66"/>
+  <!-- ridge pill + gold pearl (the Dragon Gate jewel) -->
+  <rect x="242" y="38" width="116" height="16" rx="8" fill="url(#roof)" stroke="#0b5f71" stroke-width="3"/>
+  <circle cx="300" cy="26" r="15" fill="url(#pearl)" stroke="#e8861a" stroke-width="2.5"/>
+  <circle cx="295" cy="21" r="4.5" fill="#fff" fill-opacity=".95"/>
+
+  <!-- base step pill -->
+  <rect x="74" y="312" width="452" height="18" rx="9" fill="url(#glass)" stroke="#3f93a8" stroke-width="4"/>
+  <path d="M92 317 H508" stroke="#fff" stroke-opacity=".9" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <!-- Glass waterfall ribbon falling from the gate sill into a round pool; own art -->
+  <defs>
+    <linearGradient id="fall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9f3f5" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#a9dde4" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9f3f5"/>
+      <stop offset=".6" stop-color="#a9dde4"/>
+      <stop offset="1" stop-color="#6fc3d2"/>
+    </linearGradient>
+  </defs>
+  <!-- pool -->
+  <ellipse cx="300" cy="486" rx="238" ry="62" fill="url(#pool)" stroke="#3f93a8" stroke-width="4"/>
+  <path d="M100 470 Q300 410 500 470" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="4" stroke-linecap="round"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3">
+    <ellipse cx="300" cy="490" rx="150" ry="30"/>
+    <ellipse cx="300" cy="494" rx="210" ry="44" stroke-opacity=".45"/>
+  </g>
+  <!-- waterfall ribbon -->
+  <path fill="url(#fall)" stroke="#3f93a8" stroke-width="3.5" stroke-linejoin="round"
+    d="M240 326 H360 C362 388 370 436 390 488 Q300 500 210 488 C230 436 238 388 240 326 Z"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="4" stroke-opacity=".85">
+    <path d="M256 336 C255 380 250 430 236 476"/>
+    <path d="M344 336 C345 380 350 430 364 476"/>
+  </g>
+</svg>

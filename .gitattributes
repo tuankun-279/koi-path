@@ -1,0 +1,2 @@
+# design files are hash-checked: keep their bytes exactly
+design/ui/** -text

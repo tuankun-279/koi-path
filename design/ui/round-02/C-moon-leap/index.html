@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=600">
+<title>Koi Path logo - C Moon Leap</title>
+<style>
+  /* Direction C "Moon Leap": the game koi leaps across a pale moon over an ink-brushed Dragon Gate. */
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  .stage { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; pointer-events: none; }
+
+  /* Leap arc (stage coordinates): launch at the left wave, peak over the gate roof, land at the right wave. */
+  .leap {
+    position: absolute; left: 0; top: 0; width: 100px; height: 100px;
+    offset-path: path('M105 425 Q300 -150 495 425');
+    offset-rotate: auto 90deg;           /* sprites point up: turn the nose along the arc */
+    offset-distance: 50%;
+    animation: leap 3.2s cubic-bezier(.45,0,.55,1) infinite;
+  }
+  .fade { position: absolute; inset: 0; animation: fade 3.2s linear infinite; }
+  /* Leader koi assembled exactly as in-game (100 px cell), scaled up as a whole. */
+  .koi {
+    position: absolute; left: 50px; top: 50px; width: 0; height: 0;
+    transform: scale(1.7) translate(0, -26px);
+    filter: drop-shadow(0 0 .7px #0d7186) drop-shadow(0 0 .5px #0d7186) drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 4px 5px rgba(13,113,134,.35));
+  }
+  .koi .body, .koi .tail { position: absolute; }
+  .koi .body { left: -42px; top: -52px; width: 84px; height: 119px; }
+  .koi .tail { left: -36px; top: 58px; width: 72px; height: 66px; transform-origin: 50% 4px; animation: swing .8s ease-in-out infinite alternate; }
+  .koi img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .koi img.tint { filter: url(#t); }
+
+  .splashL { animation: splashL 3.2s ease-out infinite; transform-origin: 105px 425px; }
+  .splashR { transform: translate(600px, 0) scaleX(-1); }
+  .splashR .inner { animation: splashL 3.2s ease-out infinite; animation-delay: -0.48s; /* same phase as 2.72s, without a visible pre-delay */ transform-origin: 105px 425px; }
+  .trail { animation: trail 3.2s ease-in-out infinite; }
+
+  @keyframes leap {
+    0%   { offset-distance: 2%; }
+    42%  { offset-distance: 49%; }
+    58%  { offset-distance: 51%; }   /* pause at the peak, clearing the gate */
+    100% { offset-distance: 98%; }
+  }
+  @keyframes fade { 0% { opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+  @keyframes splashL { 0% { opacity: 0; transform: scale(.6); } 6% { opacity: 1; } 22% { opacity: 1; transform: scale(1); } 34% { opacity: 0; transform: scale(1.05); } 100% { opacity: 0; } }
+  @keyframes trail { 0%, 14% { opacity: 0; } 40%, 62% { opacity: 1; } 80%, 100% { opacity: 0; } }
+
+  /* ?still=1 : freeze on the key frame (koi at the peak, launch splash and trail visible). */
+  body.still *, body.still .splashR .inner { animation: none !important; }
+  body.still .leap { offset-distance: 47%; }
+  body.still .tail { transform: rotate(8deg); }
+  body.still .splashR { display: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#3b9fe6"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+<div class="stage">
+  <img class="layer" src="assets/moon.svg" alt="">
+  <img class="layer" src="assets/splatter.svg" alt="">
+  <img class="layer" src="assets/gate.svg" alt="">
+  <img class="layer trail" src="assets/trail.svg" alt="">
+  <img class="layer" src="assets/water.svg" alt="">
+  <div class="leap"><div class="fade"><div class="koi">
+    <div class="tail"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+    <div class="body"><img class="tint" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+  </div></div></div>
+  <div class="layer splashL"><img class="layer" src="assets/splash.svg" alt=""></div>
+  <div class="layer splashR"><div class="layer inner"><img class="layer" src="assets/splash.svg" alt=""></div></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') document.body.classList.add('still');
+</script>
+</body>
+</html>

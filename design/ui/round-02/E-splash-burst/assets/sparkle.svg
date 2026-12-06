@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
+  <!-- Chunky four-point star sparkle -->
+  <path d="M30 4 C33 20 40 27 56 30 C40 33 33 40 30 56 C27 40 20 33 4 30 C20 27 27 20 30 4 Z" fill="#ffc23d" stroke="#16262e" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M30 14 C31.5 24 36 28.5 44 30 C36 31 31 33 30 38 C29 32 26 30 22 29 C27 27 29 22 30 14 Z" fill="#fff" opacity=".8"/>
+</svg>

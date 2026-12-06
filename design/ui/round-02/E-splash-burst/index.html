@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - E Splash Burst</title>
+<style>
+  /* Direction E "Splash Burst": cartoon sticker, koi bursting out of a crown splash toward the Dragon Gate. */
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  .stage { position: absolute; left: 20px; top: 20px; width: 560px; height: 560px;
+           filter: url(#sticker) drop-shadow(0 6px 0 rgba(13,113,134,.28)); }
+  .stage > * { position: absolute; }
+
+  /* Round badge behind everything: aqua water disc with bold outline */
+  .badge { left: 80px; top: 58px; width: 400px; height: 400px; border-radius: 50%; box-sizing: border-box;
+           border: 7px solid #16262e;
+           background: radial-gradient(circle at 38% 30%, #ffffff 0 9%, #eaf8f8 22%, #d9f3f5 46%, #a9dde4 100%); }
+  /* Gate glow ring */
+  .glow { left: 254px; top: -4px; width: 240px; height: 240px; border-radius: 50%;
+          background: radial-gradient(circle, rgba(255,246,214,.9) 0 30%, rgba(255,194,61,.28) 50%, rgba(255,194,61,0) 70%); }
+  .gate { left: 286px; top: 28px; width: 176px; height: 156px; }
+  .splash-back  { left: 60px; top: 316px; width: 440px; height: 240px; transform-origin: 50% 80%; }
+  .splash-front { left: 60px; top: 316px; width: 440px; height: 240px; transform-origin: 50% 80%; }
+
+  /* Leader koi, assembled exactly like the game (100 px cell sizes multiplied by --k, so filters render sharp) */
+  .koi { --k: 2.25; left: 86px; top: 30px; width: 400px; height: 500px; }
+  .koi .rot { position: absolute; left: 200px; top: 300px; transform: rotate(22deg); }
+  .koi .pop { position: absolute; left: 0; top: 0; transform-origin: 0 calc(var(--k) * 40px); }
+  .koi .wrap { position: absolute; left: 0; top: 0; transform: translate(0, calc(var(--k) * -26px));
+               /* bold dark-teal outline around the fish (outside the locked art) */
+               filter: drop-shadow(5px 0 0 #16262e) drop-shadow(-5px 0 0 #16262e) drop-shadow(0 5px 0 #16262e) drop-shadow(0 -5px 0 #16262e); }
+  .koi .body { position: absolute; left: calc(var(--k) * -42px); top: calc(var(--k) * -52px);
+               width: calc(var(--k) * 84px); height: calc(var(--k) * 119px); }
+  .koi .tail { position: absolute; left: calc(var(--k) * -36px); top: calc(var(--k) * 58px);
+               width: calc(var(--k) * 72px); height: calc(var(--k) * 66px);
+               transform-origin: 50% calc(var(--k) * 4px); transform: rotate(9deg); }
+  .koi img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .koi img.tint { filter: url(#t); }
+  .koi img.lines { position: absolute; left: -150px; top: -100px; width: 300px; height: 200px; }
+
+  .spark { width: 46px; height: 46px; }
+  .s1 { left: 150px; top: 118px; }
+  .s2 { left: 446px; top: 196px; width: 34px; height: 34px; }
+  .s3 { left: 214px; top: 40px; width: 30px; height: 30px; }
+  .s4 { left: 96px; top: 250px; width: 30px; height: 30px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 4px solid #16262e; }
+  .d1 { left: 452px; top: 268px; }
+  .d2 { left: 122px; top: 190px; }
+
+  /* Motion: 0.45 s snappy burst with squash and stretch, then 1.5 s rest (1.95 s loop) */
+  @keyframes burst {
+    0%   { transform: translate(0, 120px) scale(.78, 1.35); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    23%  { transform: translate(0, 0) scale(1, 1); }
+    100% { transform: translate(0, 0) scale(1, 1); }
+  }
+  @keyframes splashpop {
+    0%   { transform: scale(.7, .35); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    23%  { transform: scale(1, 1); }
+    100% { transform: scale(1, 1); }
+  }
+  @keyframes lines {
+    0%   { opacity: 0; transform: translateY(40px) scaleY(1.6); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    23%  { opacity: 1; transform: none; }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes swing {
+    0%, 100% { transform: rotate(-11deg); }
+    50%      { transform: rotate(11deg); }
+  }
+  @keyframes twinkle {
+    0%, 20% { transform: scale(0) rotate(-45deg); }
+    32%     { transform: scale(1.2) rotate(0deg); animation-timing-function: ease-out; }
+    40%, 100% { transform: scale(1) rotate(0deg); }
+  }
+  @keyframes gatepulse {
+    0%, 18% { transform: scale(1); }
+    28%     { transform: scale(1.08); }
+    40%, 100% { transform: scale(1); }
+  }
+  .koi .pop     { animation: burst 1.95s infinite; }
+  .splash-back, .splash-front { animation: splashpop 1.95s infinite; }
+  .lines        { animation: lines 1.95s infinite; }
+  .koi .tail    { animation: swing .65s ease-in-out infinite; }
+  .spark, .dot  { animation: twinkle 1.95s infinite; }
+  .s2, .d1 { animation-delay: .05s; } .s3, .d2 { animation-delay: .1s; }
+  .glow, .gate  { animation: gatepulse 1.95s infinite; }
+
+  /* ?still=1: freeze on the rest pose (best key frame) */
+  body.still *, body.still .koi .tail { animation: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Game tint filter (group-2) -->
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#ee5c8a"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <!-- White sticker border around the whole logo -->
+  <filter id="sticker" x="-10%" y="-10%" width="120%" height="120%">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="13" result="d"/>
+    <feFlood flood-color="#ffffff"/><feComposite in2="d" operator="in" result="w"/>
+    <feMerge><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</svg>
+
+<div class="stage">
+  <div class="badge"></div>
+  <div class="glow"></div>
+  <img class="gate" src="assets/gate.svg" alt="">
+  <img class="splash-back" src="assets/splash-back.svg" alt="">
+  <div class="koi"><div class="rot">
+    <div class="pop">
+      <img class="lines" src="assets/speed-lines.svg" alt="">
+      <div>
+        <div class="wrap">
+          <div class="tail"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+          <div class="body"><img class="tint" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <img class="splash-front" src="assets/splash-front.svg" alt="">
+  <img class="spark s1" src="assets/sparkle.svg" alt="">
+  <img class="spark s2" src="assets/sparkle.svg" alt="">
+  <img class="spark s3" src="assets/sparkle-white.svg" alt="">
+  <img class="spark s4" src="assets/sparkle-white.svg" alt="">
+  <div class="dot d1"></div>
+  <div class="dot d2"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') document.body.classList.add('still');
+</script>
+</body>
+</html>

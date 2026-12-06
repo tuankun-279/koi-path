@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - D Dragon Gate Crest</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  html.bg body { background: #eaf8f8; }
+  /* 560 px logo stage centred in the 600 px viewport */
+  .stage { position: absolute; left: 20px; top: 20px; width: 560px; height: 560px; }
+  .layer { position: absolute; left: 0; top: 0; width: 560px; height: 560px; }
+  .badge { filter: drop-shadow(0 10px 14px rgba(10, 79, 94, .35)); }
+
+  /* Mechanical shimmer: a bright clone of the gold art, clipped to a diagonal band that sweeps left to right */
+  .shimmer {
+    filter: brightness(1.55) saturate(.55);
+    clip-path: polygon(-120px 0, -60px 0, -180px 560px, -240px 560px);
+    animation: sweep 1.8s linear infinite;
+  }
+  @keyframes sweep {
+    0%   { clip-path: polygon(-120px 0, -60px 0, -180px 560px, -240px 560px); }
+    100% { clip-path: polygon(800px 0, 860px 0, 740px 560px, 680px 560px); }
+  }
+
+  /* Leader koi, assembled exactly as in the game (100 px cell units), scaled x2.25 */
+  .fish { position: absolute; left: 280px; top: 232px; width: 0; height: 0;
+          animation: bob 1.8s ease-in-out infinite; }
+  .fish .scale { position: absolute; transform: scale(2.25); transform-origin: 0 0;
+                 filter: drop-shadow(0 0 3px rgba(255, 255, 255, .9)) drop-shadow(0 4px 5px rgba(6, 52, 62, .55)); }
+  .fish .wrap { position: absolute; transform: translate(0, -26px); }
+  .fish .body, .fish .tail { position: absolute; }
+  .fish .body { left: -42px; top: -52px; width: 84px; height: 119px; }
+  .fish .tail { left: -36px; top: 58px; width: 72px; height: 66px; transform-origin: 50% 4px;
+                transform: rotate(-8deg); animation: swing 1.8s ease-in-out infinite; }
+  .fish img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .fish img.tint { filter: url(#t); }
+  /* opaque silhouette under the glassy koi so the sunburst does not show through it */
+  .fish img.under { filter: url(#solid); }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+  /* ?still=1 freezes on the key frame: shimmer band over the gate roof, fish at top of bob */
+  html.still .shimmer { animation-play-state: paused; animation-delay: -0.62s; }
+  html.still .fish { animation-play-state: paused; animation-delay: -0.9s; }
+  html.still .fish .tail { animation-play-state: paused; animation-delay: -0.45s; }
+</style>
+<script>
+  (function () {
+    var q = location.search;
+    if (/[?&]bg=1/.test(q)) document.documentElement.classList.add('bg');
+    if (/[?&]still=1/.test(q)) document.documentElement.classList.add('still');
+  })();
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#f2a01f"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <filter id="solid" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feComponentTransfer in="SourceAlpha"><feFuncA type="linear" slope="3"/></feComponentTransfer><feComposite in="SourceGraphic" operator="over" result="a"/><feFlood flood-color="#c97a12"/><feComposite in2="a" operator="in"/></filter>
+</svg>
+<div class="stage" role="img" aria-label="Koi Path logo">
+  <img class="layer badge" src="assets/badge.svg" alt="">
+  <img class="layer" src="assets/gold.svg" alt="">
+  <img class="layer shimmer" src="assets/gold.svg" alt="">
+  <div class="fish"><div class="scale"><div class="wrap">
+    <div class="tail"><img class="under" src="assets/d2-koi-tail.svg" alt=""><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+    <div class="body"><img class="under" src="assets/d2-koi-body.svg" alt=""><img class="tint" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+  </div></div></div>
+  <img class="layer" src="assets/water.svg" alt="">
+</div>
+</body>
+</html>

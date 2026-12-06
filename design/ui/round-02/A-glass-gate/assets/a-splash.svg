@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <!-- Splash crown where the koi leaves the water; own art -->
+  <defs>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#a9dde4"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#d)" stroke="#3f93a8" stroke-width="3" stroke-linejoin="round">
+    <!-- crown base -->
+    <path d="M206 486 Q222 452 236 470 Q246 430 262 462 Q280 440 300 468 Q320 440 338 462 Q354 430 364 470 Q378 452 394 486 Q300 506 206 486 Z"/>
+    <!-- flying drops -->
+    <path d="M196 432 q-8 -16 4 -26 q8 14 -4 26 z"/>
+    <path d="M404 432 q8 -16 -4 -26 q-8 14 4 26 z"/>
+    <circle cx="176" cy="402" r="7"/>
+    <circle cx="424" cy="402" r="7"/>
+    <circle cx="214" cy="380" r="5"/>
+    <!-- spray trail left behind by the tail -->
+    <path d="M300 424 q-7 12 0 18 q7 -6 0 -18 z"/>
+    <path d="M276 438 q-6 10 0 15 q6 -5 0 -15 z"/>
+    <path d="M324 438 q-6 10 0 15 q6 -5 0 -15 z"/>
+    <circle cx="386" cy="380" r="5"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="240" cy="474" r="3"/><circle cx="300" cy="478" r="3"/><circle cx="360" cy="474" r="3"/>
+  </g>
+</svg>

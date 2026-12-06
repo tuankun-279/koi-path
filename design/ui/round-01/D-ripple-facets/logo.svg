@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<g fill="none" stroke="#2aa9c2" stroke-linecap="round">
+<ellipse cx="120" cy="190" rx="100" ry="26" stroke-width="5" opacity=".35"/>
+<ellipse cx="120" cy="190" rx="68" ry="17" stroke-width="6" opacity=".6"/>
+<ellipse cx="120" cy="190" rx="36" ry="9" stroke-width="7"/>
+</g>
+<g stroke="#fff" stroke-width="1.2" stroke-linejoin="round">
+<polygon points="120,186 100,150 120,140" fill="#c44a1c"/>
+<polygon points="120,186 140,150 120,140" fill="#e0662a"/>
+<polygon points="100,150 96,110 120,140" fill="#ef7f32"/>
+<polygon points="140,150 144,110 120,140" fill="#f59a3a"/>
+<polygon points="96,110 120,96 120,140" fill="#f7ab4a"/>
+<polygon points="144,110 120,96 120,140" fill="#ffc265"/>
+<polygon points="96,110 108,74 120,96" fill="#f2a01f"/>
+<polygon points="144,110 132,74 120,96" fill="#ffd08c"/>
+<polygon points="108,74 120,66 120,96" fill="#ef5338"/>
+<polygon points="132,74 120,66 120,96" fill="#ff7a5c"/>
+<polygon points="108,74 86,30 120,66" fill="#f59a3a"/>
+<polygon points="132,74 154,30 120,66" fill="#ffb15a"/>
+<polygon points="98,124 60,112 92,140" fill="#ffd08c"/>
+<polygon points="142,124 180,112 148,140" fill="#f7ab4a"/>
+</g>
+<g fill="#fff"><circle cx="70" cy="60" r="5"/><circle cx="178" cy="78" r="3.5"/><circle cx="58" cy="94" r="2.5"/></g>
+</svg>

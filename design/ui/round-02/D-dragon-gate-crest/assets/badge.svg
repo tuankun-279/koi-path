@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" width="560" height="560">
+<!-- Dragon Gate crest: teal stepped shield with gold sunburst (drawn for Koi Path logo round 02, direction D) -->
+<defs>
+<linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d7186"/><stop offset="1" stop-color="#0a4f5e"/></linearGradient>
+<radialGradient id="ray" cx="280" cy="190" r="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#ffc23d" stop-opacity=".7"/><stop offset="1" stop-color="#e8861a" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo" cx="280" cy="190" r="170" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5fd0e0" stop-opacity=".35"/><stop offset="1" stop-color="#2aa9c2" stop-opacity="0"/></radialGradient>
+<clipPath id="sh"><path d="M150,84 L410,84 L410,104 L446,104 L446,140 L470,140 L470,396 L280,518 L90,396 L90,140 L114,140 L114,104 L150,104 Z"/></clipPath>
+</defs>
+<path d="M150,84 L410,84 L410,104 L446,104 L446,140 L470,140 L470,396 L280,518 L90,396 L90,140 L114,140 L114,104 L150,104 Z" fill="url(#teal)"/>
+<g clip-path="url(#sh)">
+<circle cx="280" cy="190" r="170" fill="url(#halo)"/>
+<path d="M280,190 L699.6,171.1 L699.6,208.9 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L693.6,262.9 L690.0,281.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L674.9,333.1 L660.4,368.0 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L634.3,415.6 L624.0,431.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L590.0,473.3 L563.3,500.0 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L521.0,534.0 L505.6,544.3 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L458.0,570.4 L423.1,584.9 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L371.0,600.0 L352.9,603.6 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L298.9,609.6 L261.1,609.6 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L207.1,603.6 L189.0,600.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L136.9,584.9 L102.0,570.4 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L54.4,544.3 L39.0,534.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L-3.3,500.0 L-30.0,473.3 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L-64.0,431.0 L-74.3,415.6 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L-100.4,368.0 L-114.9,333.1 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L-130.0,281.0 L-133.6,262.9 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L-139.6,208.9 L-139.6,171.1 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L-133.6,117.1 L-130.0,99.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L-114.9,46.9 L-100.4,12.0 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L-74.3,-35.6 L-64.0,-51.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L-30.0,-93.3 L-3.3,-120.0 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L39.0,-154.0 L54.4,-164.3 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L102.0,-190.4 L136.9,-204.9 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L189.0,-220.0 L207.1,-223.6 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L261.1,-229.6 L298.9,-229.6 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L352.9,-223.6 L371.0,-220.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L423.1,-204.9 L458.0,-190.4 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L505.6,-164.3 L521.0,-154.0 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L563.3,-120.0 L590.0,-93.3 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L624.0,-51.0 L634.3,-35.6 Z" fill="url(#ray)" opacity=".26"/>
+<path d="M280,190 L660.4,12.0 L674.9,46.9 Z" fill="url(#ray)" opacity=".42"/>
+<path d="M280,190 L690.0,99.0 L693.6,117.1 Z" fill="url(#ray)" opacity=".26"/>
+</g>
+</svg>
