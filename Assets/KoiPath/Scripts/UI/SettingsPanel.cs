@@ -7,8 +7,10 @@ using UnityEngine.UI;
 namespace KoiPath.UI
 {
     /// <summary>
-    /// The settings block (reference <c>settings</c>): sound, vibration and motion switches, the adaptive difficulty
-    /// meter with its explanation, and where progress is kept.
+    /// The settings block (reference <c>settings</c>): sound, vibration and motion switches, the language, and where
+    /// progress is kept. The reference also showed the adaptive difficulty meter; the owner removed it on 2026-12-07
+    /// (difficulty is logic only and never shown to the player). English was added the same day: the language row
+    /// switches between Vietnamese and English and the choice is kept (<see cref="Loc.Set"/>).
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
@@ -22,8 +24,15 @@ namespace KoiPath.UI
         }
 
         public Switch Sound, Vibration, Motion;
-        public TMP_Text LevelTitle, LevelValue, LevelHelp, Saved;
-        public RectTransform Meter;
+        public Button LanguageButton;
+        public TMP_Text LanguageLabel, LanguageValue, Saved;
+
+        /// <summary>After the player switched the language (the sheet re-opens to show the new texts).</summary>
+        public event Action LanguageChanged;
+
+        /// <summary>The languages the row cycles through, each named in its own language.</summary>
+        public static readonly string[] Languages = { "vi", Loc.English };
+        public static string LanguageName(string code) => code == "vi" ? "Tiếng Việt" : "English";
 
         GameFlow _flow;
         bool _ready;
@@ -37,12 +46,18 @@ namespace KoiPath.UI
                 Sound.Button.onClick.AddListener(() => { _flow.SetSound(_flow.Save.Sound == 0); Refresh(); });
                 Vibration.Button.onClick.AddListener(() => { _flow.SetVibration(_flow.Save.Vib == 0); Refresh(); });
                 Motion.Button.onClick.AddListener(() => { _flow.SetMotion(_flow.Save.Motion == 0); Refresh(); });
+                LanguageButton.onClick.AddListener(() =>
+                {
+                    int i = Array.IndexOf(Languages, Loc.Current);
+                    Loc.Set(Languages[(i + 1) % Languages.Length]);
+                    LanguageChanged?.Invoke();
+                });
             }
             Sound.Label.text = Loc.T(GameText.Sound);
             Vibration.Label.text = Loc.T(GameText.Vibration);
             Motion.Label.text = Loc.T(GameText.MotionFx);
-            LevelTitle.text = Loc.T(GameText.YourLevel);
-            LevelHelp.text = Loc.T(GameText.LevelHelp);
+            LanguageLabel.text = Loc.T(GameText.Language);
+            LanguageValue.text = LanguageName(Loc.Current);
             Saved.text = Loc.T(GameText.SavedHere);
             Refresh();
         }
@@ -53,11 +68,6 @@ namespace KoiPath.UI
             Set(Sound, s.Sound != 0);
             Set(Vibration, s.Vib != 0);
             Set(Motion, s.Motion != 0);
-            int k = _flow.Skill10;
-            int tier = Array.IndexOf(KoiPath.Core.Adaptive.TierKeys, _flow.TierKey);
-            LevelValue.text = Loc.T(GameText.Tier(tier)) + " · " + k + "/10";
-            var track = (RectTransform)Meter.parent;
-            Meter.sizeDelta = new Vector2(track.rect.width * k / 10f, Meter.sizeDelta.y);
         }
 
         static void Set(Switch sw, bool on)

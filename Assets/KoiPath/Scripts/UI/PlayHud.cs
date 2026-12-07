@@ -222,10 +222,10 @@ namespace KoiPath.UI
             }
             else
             {
-                var tag = Levels.Meta(s.N).Tag;
                 int ch = Levels.ChapterOf(s.N) + 1;
                 LevelTitle.text = Loc.F(GameText.Level, s.N);
-                LevelSub.text = Loc.F(tag == LevelTag.Rest ? GameText.ChapterRest : tag == LevelTag.Hard ? GameText.ChapterHard : GameText.Chapter, ch);
+                // owner 2026-12-07: difficulty is logic only, so no rest / hard tag on the chip
+                LevelSub.text = Loc.F(GameText.Chapter, ch);
             }
             _lives = -1;
             foreach (var p in Pearls) p.Set(true);

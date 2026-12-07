@@ -22,7 +22,7 @@ namespace KoiPath.EditorTools
         public const string ProductName = "Koi Path Puzzle";
         public const string PackageId = "com.zyerkun.koipath";
         public const string Version = "0.1.0";
-        public const int BundleVersionCode = 1;
+        public const int BundleVersionCode = 2;
 
         [MenuItem("Tools/KoiPath/Project/Create URP 2D Asset")]
         public static void CreatePipelineAsset()

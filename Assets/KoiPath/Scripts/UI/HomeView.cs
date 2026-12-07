@@ -74,7 +74,7 @@ namespace KoiPath.UI
         {
             var flow = Game.Flow;
             var s = flow.Save;
-            Streak.text = Loc.F(GameText.Days, s.Daily.Streak);
+            Streak.text = Loc.F(GameText.Plural(s.Daily.Streak, GameText.DayOne, GameText.Days), s.Daily.Streak);
             Stars.text = s.TotalStars().ToString();
             Lotus.text = s.Lotus.ToString();
             PlaySub.text = Loc.F(GameText.Level, flow.NextLevel);

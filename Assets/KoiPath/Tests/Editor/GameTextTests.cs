@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace KoiPath.Tests
 {
-    /// <summary>Every player text has a Vietnamese line with the same placeholders and tags, and koi wording only.</summary>
+    /// <summary>Every player text has English and Vietnamese with the same placeholders and tags, and koi wording only.</summary>
     public class GameTextTests
     {
         [SetUp]
@@ -58,6 +58,35 @@ namespace KoiPath.Tests
                 Assert.That(GameText.TipSource(key), Is.Not.Null);
             Assert.That(GameText.IsTutorial("t3"), Is.True);
             Assert.That(GameText.IsTutorial("tile"), Is.False);
+        }
+
+        [Test]
+        public void EveryText_HasEnglishAndVietnamese()
+        {
+            var sources = new System.Collections.Generic.HashSet<string>(GameText.AllSources);
+            foreach (var f in typeof(GameText).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            {
+                if (!f.IsLiteral || f.FieldType != typeof(string)) continue;
+                string en = (string)f.GetRawConstantValue();
+                Assert.That(en, Is.Not.Empty, f.Name);
+                Assert.That(sources.Contains(en), Is.True, f.Name + " has no Vietnamese line");
+            }
+            Loc.Set(Loc.English);
+            foreach (var en in GameText.AllSources) Assert.That(Loc.T(en), Is.EqualTo(en));
+        }
+
+        /// <summary>Owner 2026-12-07: difficulty is logic only, so no player text may talk about it.</summary>
+        [Test]
+        public void NoTextShowsDifficulty()
+        {
+            foreach (var en in GameText.AllSources)
+            {
+                string e = en.ToLowerInvariant(), vi = Loc.T(en).ToLowerInvariant();
+                foreach (var w in new[] { "difficult", "easier", "harder", "rest level", "hard level" })
+                    Assert.That(e.Contains(w), Is.False, en);
+                foreach (var w in new[] { "độ khó", "dễ hơn", "khó hơn", "màn nghỉ", "màn khó" })
+                    Assert.That(vi.Contains(w), Is.False, en + " -> " + vi);
+            }
         }
 
         static int Count(string s, string pattern) => Regex.Matches(s, pattern).Count;

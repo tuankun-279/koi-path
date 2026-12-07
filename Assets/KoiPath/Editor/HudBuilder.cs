@@ -341,6 +341,13 @@ namespace KoiPath.EditorTools
             view.Title.lineSpacing = -20;
             view.Body = Text(Node("Text", card), GameText.PausedText, Fonts.Body, 44, UiRole.TextMuted, TextAlignmentOptions.Center, true);
             view.Note = Text(Node("Note", card), "Level 12 · 5 schools left", Fonts.Body, 40, UiRole.Accent, TextAlignmentOptions.Center, true);
+            // full card width: the English note ("Level 8 · 10 schools left") wrapped early at its preferred width
+            foreach (var t in new TMPro.TMP_Text[] { view.Body, view.Note })
+            {
+                var le = t.GetComponent<LayoutElement>();
+                if (le == null) le = t.gameObject.AddComponent<LayoutElement>();
+                le.preferredWidth = 740;
+            }
 
             view.Primary = SheetButton(card, "Primary", 740, 160, 58, true, "Icons/ic_play");
             var row = Node("Row", card);

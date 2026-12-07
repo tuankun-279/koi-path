@@ -32,7 +32,7 @@ namespace KoiPath.Game
             _initStarted = true;
             try
             {
-                FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
+                FirebaseCheck.Run().ContinueWithOnMainThread(task =>
                 {
                     if (task.IsFaulted || task.Result != DependencyStatus.Available)
                     {
@@ -43,6 +43,7 @@ namespace KoiPath.Game
                     {
                         FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);
                         _ready = true;
+                        Debug.Log("[Analytics] on, " + Queue.Count + " queued event(s) sent");
                         foreach (var e in Queue) FirebaseAnalytics.LogEvent(e.name, e.args);
                         Queue.Clear();
                         foreach (var kv in PendingProps) FirebaseAnalytics.SetUserProperty(kv.Key, kv.Value);

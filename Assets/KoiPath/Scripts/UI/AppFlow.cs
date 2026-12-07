@@ -28,6 +28,7 @@ namespace KoiPath.UI
         float _winAt;
         float _holdIntroUntil = -10;
         AdPacing _ads;
+        bool _languageWired;
         bool _adDue;
 
         // the clock of the last frame step (tools drive the game with their own clock)
@@ -186,6 +187,17 @@ namespace KoiPath.UI
         /// <summary>Settings; when opened from the pause sheet that sheet stays below and shows again on Done.</summary>
         public void OpenSettings(Action after)
         {
+            if (!_languageWired)
+            {
+                _languageWired = true;
+                // re-open so the sheet's own texts follow; the home screen below refreshes too
+                Sheet.Settings.LanguageChanged += () =>
+                {
+                    if (Home.gameObject.activeSelf) Home.Refresh();
+                    if (Game.Modals != null) Game.Modals.Relabel();
+                    OpenSettings(_afterSettings);
+                };
+            }
             _afterSettings = after;
             Sheet.Begin(Loc.T(GameText.Settings), null, null, null, UiRole.Accent, _now);
             Sheet.Settings.gameObject.SetActive(true);

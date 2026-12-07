@@ -52,6 +52,14 @@ namespace KoiPath.Game
                 MobileAdsEventExecutor.Initialize();
                 if (ConsentInformation.CanRequestAds()) StartSdk();   // a returning player who already answered
                 var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = false };
+                // development builds: test the form as if in the EEA (DebugOverrides, pushed with adb)
+                if (DebugOverrides.ResetConsent) ConsentInformation.Reset();
+                if (DebugOverrides.ConsentInEea)
+                    request.ConsentDebugSettings = new ConsentDebugSettings
+                    {
+                        DebugGeography = DebugGeography.EEA,
+                        TestDeviceHashedIds = new System.Collections.Generic.List<string> { DebugOverrides.ConsentTestDevice },
+                    };
                 ConsentInformation.Update(request, updateError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
                 {
                     if (updateError != null)
@@ -63,6 +71,7 @@ namespace KoiPath.Game
                     ConsentForm.LoadAndShowConsentFormIfRequired(formError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
                     {
                         if (formError != null) Debug.LogWarning("[Ads] consent form failed: " + formError.Message);
+                        else Debug.Log("[Ads] consent step done, status=" + ConsentInformation.ConsentStatus + ", canRequestAds=" + ConsentInformation.CanRequestAds());
                         Answer();
                     }));
                 }));

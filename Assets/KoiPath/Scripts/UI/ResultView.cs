@@ -10,8 +10,9 @@ namespace KoiPath.UI
     /// <summary>
     /// The result screen (mockup #result): the tank with the golden lotus and the burst, "Tuyệt vời!", the level line,
     /// the pearls kept, the reward card and Next / Replay / Home. The win reward is the golden lotus on the first clear
-    /// of a main level only (owner rule), never a pearl. Other gains (hints, tier change, rest level, best combo) go in
-    /// one line under the pearls, as the reference win card lists them.
+    /// of a main level only (owner rule), never a pearl. Other gains (hints, best combo) go in one line under
+    /// the pearls. The reference also listed tier changes and rest levels; the owner removed them on 2026-12-07
+    /// (difficulty is logic only and never shown to the player).
     /// </summary>
     public sealed class ResultView : MonoBehaviour
     {
@@ -88,7 +89,7 @@ namespace KoiPath.UI
             }
             bool daily = r.Mode == KoiPath.Game.PlayMode.Daily;
             Title.text = Loc.T(daily ? GameText.DailyDone : GameText.Great);
-            Sub.text = daily ? Loc.F(GameText.DailyStreakLong, r.DailyStreak) : Loc.F(GameText.LevelDone, r.N);
+            Sub.text = daily ? Loc.F(GameText.Plural(r.DailyStreak, GameText.DailyStreakLongOne, GameText.DailyStreakLong), r.DailyStreak) : Loc.F(GameText.LevelDone, r.N);
 
             // mockup renderResult: at least one pearl lights up, staggered .35 s + i * .22 s
             int kept = Mathf.Max(1, r.LivesLeft);
@@ -116,9 +117,6 @@ namespace KoiPath.UI
             {
                 if (m.ChapterGift) Add(Loc.F(GameText.ChapterGift, (r.N - 1) / KoiPath.Core.Levels.Chapter + 1));
                 if (m.StreakHints > 0) Add(Loc.F(GameText.RowHint, m.WinRow));
-                if (m.TierAfter > m.TierBefore) Add(Loc.F(GameText.NextHarder, Loc.T(GameText.Tier(m.TierAfter))));
-                else if (m.TierAfter < m.TierBefore) Add(Loc.F(GameText.NextEasier, Loc.T(GameText.Tier(m.TierAfter))));
-                else if (m.NextIsRest) Add(Loc.T(GameText.NextRest));
             }
             if (daily && r.DailyFreezeEarned) Add(Loc.T(GameText.DailyFreeze));
             if (r.BestCombo >= 2) Add(Loc.F(GameText.Combo, r.BestCombo));

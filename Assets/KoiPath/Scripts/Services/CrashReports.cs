@@ -26,7 +26,7 @@ namespace KoiPath.Game
 #if ST_CRASHLYTICS && !UNITY_EDITOR
             try
             {
-                FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
+                FirebaseCheck.Run().ContinueWithOnMainThread(task =>
                 {
                     if (task.IsFaulted || task.Result != DependencyStatus.Available) { Debug.LogWarning("[Crashlytics] off: " + (task.IsFaulted ? task.Exception?.Message : task.Result.ToString())); return; }
                     try
@@ -35,6 +35,7 @@ namespace KoiPath.Game
                         Crashlytics.IsCrashlyticsCollectionEnabled = true;
                         Crashlytics.ReportUncaughtExceptionsAsFatal = true;
                         _ready = true;
+                        Debug.Log("[Crashlytics] on");
                     }
                     catch (Exception e) { Debug.LogWarning("[Crashlytics] off: " + e.Message); }
                 });

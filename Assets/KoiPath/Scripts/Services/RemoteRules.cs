@@ -42,10 +42,11 @@ namespace KoiPath.Game
         {
             if (_started) return;
             _started = true;
+            DebugOverrides.ApplyAdRules(Ads);
 #if ST_REMOTECONFIG && !UNITY_EDITOR
             try
             {
-                FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(dep =>
+                FirebaseCheck.Run().ContinueWithOnMainThread(dep =>
                 {
                     if (dep.IsFaulted || dep.Result != DependencyStatus.Available) { Debug.LogWarning("[RemoteConfig] off: " + (dep.IsFaulted ? dep.Exception?.Message : dep.Result.ToString())); return; }
                     var rc = FirebaseRemoteConfig.DefaultInstance;
@@ -53,6 +54,7 @@ namespace KoiPath.Game
                         rc.FetchAndActivateAsync().ContinueWithOnMainThread(fetch =>
                         {
                             if (fetch.IsFaulted) Debug.LogWarning("[RemoteConfig] fetch failed: " + fetch.Exception?.Message);
+                            else Debug.Log("[RemoteConfig] fetch ok, source=" + rc.GetValue(AdRules.KeyEnabled).Source);
                             Apply(rc);
                         }));
                 });
@@ -72,6 +74,8 @@ namespace KoiPath.Game
                 Ads.EveryMax = (int)rc.GetValue(AdRules.KeyEveryMax).LongValue;
                 Ads.MinGapSec = rc.GetValue(AdRules.KeyMinGap).DoubleValue;
                 Ads.MaxPerSession = (int)rc.GetValue(AdRules.KeyMaxPerSession).LongValue;
+                Debug.Log($"[RemoteConfig] ads enabled={Ads.Enabled} first={Ads.FirstLevel} every={Ads.EveryMin}-{Ads.EveryMax} gap={Ads.MinGapSec}s max={Ads.MaxPerSession}");
+                DebugOverrides.ApplyAdRules(Ads);
                 Changed?.Invoke();
             }
             catch (Exception e) { Debug.LogWarning("[RemoteConfig] bad values: " + e.Message); }

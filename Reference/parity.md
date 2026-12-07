@@ -109,3 +109,10 @@ A row is done only when its Proof column names a passing test or a screenshot pa
 - Known difference: first-time tips (tile, canal) are marked as seen when they actually show, not when the board starts, so a fast retry does not lose them.
 - Owner rule applied: a blocked tap resets the combo (the reference keeps it).
 - Waiting for the owner: X1 and X2 (reference rules used, switch in `Game/RulesPolicy.cs`); X5 look-alike pairs for the koi palette, proposal in `Core/GroupColours.cs`: amber/red-orange, pink/red-orange, pink/violet, mint/blue, blue/violet, blue/slate; golden lotus reward given +1 on the first clear of a main level only (not on replays, not for the daily) in `Core/Progression.cs`.
+
+## 9. Owner decisions after the port (2026-12-07)
+
+| # | Decision (owner's words) | Change from R | Where |
+|---|---|---|---|
+| O1 | "bỏ phần đó đi vì độ khó chỉ thuộc về tầng logic không đưa ra cho người chơi biết": difficulty is logic only and never shown | Removed the Settings difficulty meter (G12), the "rest / hard level" tag on the level chip, the win-card lines "next pond is harder / easier / a rest level" and the lose-card line "the next ponds will be a little easier". The adaptive rules (C13) are unchanged and still pass the golden tests | `SettingsPanel`, `PlayHud`, `ResultView`, `PlayModals`, `GameTextTests.NoTextShowsDifficulty` |
+| O2 | "thêm chế độ ngôn ngữ EN nữa": English as a second language | R is Vietnamese only. English is the source text of every key; the phone's language picks the default (Vietnamese -> vi, anything else -> en); Settings has a Language row (Tiếng Việt / English) and the choice is kept. Singular English forms for counts of 1 | `Loc`, `GameText`, `SettingsPanel`, `GameTextTests.EveryText_HasEnglishAndVietnamese` |

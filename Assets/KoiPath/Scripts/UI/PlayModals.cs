@@ -27,6 +27,8 @@ namespace KoiPath.UI
         public event Action SettingsRequested;
 
         float _now;
+        GameEvent _pause;
+        bool _pauseOpen;
         readonly StringBuilder _sb = new StringBuilder();
 
         static double Clock => Time.unscaledTimeAsDouble;
@@ -44,7 +46,7 @@ namespace KoiPath.UI
             _now = now;
             switch (e.Kind)
             {
-                case GameEventKind.LevelStarted: View.Close(); break;
+                case GameEventKind.LevelStarted: _pauseOpen = false; View.Close(); break;
                 case GameEventKind.Paused: OpenPause(e); break;
                 case GameEventKind.Lost: OpenLost(e); break;
                 case GameEventKind.Stuck: OpenStuck(e); break;
@@ -52,8 +54,15 @@ namespace KoiPath.UI
             }
         }
 
+        /// <summary>After a language change: draw the pause sheet again so it shows the new language.</summary>
+        public void Relabel()
+        {
+            if (_pauseOpen && View.IsOpen) OpenPause(_pause);
+        }
+
         void Close()
         {
+            _pauseOpen = false;
             View.Close();
             Flow.CloseModal();
         }
@@ -69,8 +78,10 @@ namespace KoiPath.UI
 
         void OpenPause(GameEvent e)
         {
+            _pause = e;
+            _pauseOpen = true;
             var s = Flow.Session;
-            string where = s.Mode == KoiPath.Game.PlayMode.Daily ? Loc.F(GameText.PausedDaily, e.Count) : Loc.F(GameText.PausedLevel, s.N, e.Count);
+            string where = s.Mode == KoiPath.Game.PlayMode.Daily ? Loc.F(GameText.Plural(e.Count, GameText.PausedDailyOne, GameText.PausedDaily), e.Count) : Loc.F(GameText.Plural(e.Count, GameText.PausedLevelOne, GameText.PausedLevel), s.N, e.Count);
             View.Begin(Loc.T(GameText.Paused), Loc.T(GameText.PausedText), where, Pause, UiRole.Accent, _now);
             View.Primary.Set(Loc.T(GameText.Resume), Play, Close);
             View.Left.Set(Loc.T(GameText.Restart), Restart, () => { Close(); Flow.RequestRestart(Clock); });
@@ -81,8 +92,10 @@ namespace KoiPath.UI
 
         void OpenLost(GameEvent e)
         {
+            _pauseOpen = false;
             var s = Flow.Session;
-            string note = s.Mode == KoiPath.Game.PlayMode.Main ? Loc.T(e.GiftHint ? GameText.LostGift : GameText.LostEasier) : null;
+            // owner 2026-12-07: no "the next ponds will be easier" line; difficulty is never shown
+            string note = s.Mode == KoiPath.Game.PlayMode.Main && e.GiftHint ? Loc.T(GameText.LostGift) : null;
             View.Begin(Loc.T(GameText.OutOfPearls), Loc.T(GameText.LostText), note, Pearl, UiRole.None, _now);
             View.Primary.Set(Loc.T(GameText.PlayAgain), Restart, () => { View.Close(); Flow.Retry(Clock); });
             View.Link.Set(Loc.T(GameText.Home), null, GoHome);
@@ -91,7 +104,8 @@ namespace KoiPath.UI
 
         void OpenStuck(GameEvent e)
         {
-            string note = Loc.F(e.CanUndo ? GameText.StuckPearls : GameText.StuckPearlsNoUndo, e.Lives);
+            _pauseOpen = false;
+            string note = Loc.F(e.CanUndo ? GameText.StuckPearls : GameText.Plural(e.Lives, GameText.PearlLeftOne, GameText.StuckPearlsNoUndo), e.Lives);
             View.Begin(Loc.T(GameText.Stuck), Loc.T(GameText.StuckText), note, Stuck, UiRole.Accent, _now);
             if (e.CanUndo) View.Primary.Set(Loc.T(GameText.Undo), Undo, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Undo, Clock); });
             View.Left.Set(Loc.T(GameText.Restart), Restart, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Retry, Clock); });
@@ -101,6 +115,7 @@ namespace KoiPath.UI
 
         void OpenNoHints(GameEvent e)
         {
+            _pauseOpen = false;
             _sb.Clear();
             _sb.Append("• ").Append(Loc.T(GameText.WayWinRow)).Append('\n');
             _sb.Append("• ").Append(Loc.T(GameText.WayChapter)).Append('\n');
