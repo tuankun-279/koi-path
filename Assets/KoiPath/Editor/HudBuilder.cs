@@ -358,6 +358,12 @@ namespace KoiPath.EditorTools
 
             view.Title = Text(Node("Title", card), "Paused", Fonts.Display, 84, UiRole.Text, TextAlignmentOptions.Center, true);
             view.Title.lineSpacing = -20;
+            // Sheet titles stay on one line; "Thử thách hàng ngày" is a little wider than the card at 84, so
+            // auto-size (64..84) is the safety net and every other title keeps 84.
+            view.Title.textWrappingMode = TextWrappingModes.NoWrap;
+            view.Title.enableAutoSizing = true;
+            view.Title.fontSizeMin = 64;
+            view.Title.fontSizeMax = 84;
             view.Body = Text(Node("Text", card), GameText.PausedText, Fonts.Body, 44, UiRole.TextMuted, TextAlignmentOptions.Center, true);
             view.Note = Text(Node("Note", card), "Level 12 · 5 schools left", Fonts.Body, 40, UiRole.Accent, TextAlignmentOptions.Center, true);
             // full card width: the English note ("Level 8 · 10 schools left") wrapped early at its preferred width

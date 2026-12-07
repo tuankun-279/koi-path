@@ -23,6 +23,7 @@ namespace KoiPath.Tests
         // Label path suffix -> GameText keys that can be shown there.
         static readonly (string path, string keys)[] Slots =
         {
+            ("Sheet/Card/Title", "Paused,OutOfPearls,Stuck,DailyTitle,Settings,ResetTitle,NoHints"),
             ("Card/Primary/Content/Label", "PlayToday,PlayAgain,Done,Keep,Resume,Undo,KeepPlaying"),
             ("Card/Row/Left/Content/Label", "Restart"),
             ("Card/Row/Right/Content/Label", "Quit,HintCount"),
