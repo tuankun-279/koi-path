@@ -52,3 +52,34 @@ signing.local.json
 *.jks
 *service-account*.json
 play-upload*.json
+
+# From unity-mobile-game-template
+/Assets/Screenshots/
+/Assets/Screenshots.meta
+*.keystore
+*.jks
+*.p12
+GoogleService-Info.plist
+service-account*.json
+*service-account*.json
+play-upload*.json
+.claude/settings.local.json
+Tools/CloudCode/Build/
+Tools/CloudCode/*/bin/
+Tools/CloudCode/*/obj/
+/.utmp/
+!/Tools/CloudCode/GameRanks/*.csproj
+!/Tools/CloudCode/GameRanks/*.sln
+
+# board captures (Tools/KoiPath/Screens/Capture Board)
+/Captures/
+
+# Ad IDs stay on this PC: filled from ads.local.json by Tools/KoiPath/Services/Apply Local Ad IDs
+/ads.local.json
+/Assets/KoiPath/Resources/AdsConfig.asset
+/Assets/KoiPath/Resources/AdsConfig.asset.meta
+/Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset
+/Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset.meta
+
+# Release bundles stay on this PC
+/Builds/

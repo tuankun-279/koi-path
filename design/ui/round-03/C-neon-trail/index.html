@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - C Night Trail</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; background: transparent; overflow: hidden; }
+  body.bg { background: #eaf8f8; }
+  .logo { position: relative; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* Fish: origin at the cell centre, sprites point up. Sizes are for a 100 px cell, scaled by --s. */
+  .fish { position: absolute; width: 0; height: 0; transform: rotate(var(--r, 0deg)) scale(var(--s, .8)); }
+  .fish img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .fish .tint { filter: url(#t); }
+  .glow { filter: drop-shadow(0 0 1.2px #03222b) drop-shadow(0 0 1.2px #03222b) drop-shadow(0 0 3px rgba(63, 224, 166, .8)) drop-shadow(0 0 10px rgba(47, 191, 140, .7)); }
+  .leader .wrap { position: absolute; left: 0; top: 0; transform: translate(0, -26px); }
+  .leader .body { position: absolute; left: -42px; top: -52px; width: 84px; height: 119px; }
+  .leader .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px; transform-origin: 50% 4px;
+                  animation: swing 1.2s ease-in-out infinite alternate; }
+  .fry .box { position: absolute; left: -26px; top: -28px; width: 52px; height: 78px; }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+
+  .cue { position: absolute; left: 286px; top: 101px; width: 28px; height: 22px; animation: cue 2.4s linear infinite; }
+  @keyframes cue { 0%, 66.667% { transform: translateY(0); opacity: .8; } 80% { transform: translateY(-5px); opacity: 1; } 100% { transform: translateY(0); opacity: .8; } }
+
+  body.still .tail { animation: none; transform: rotate(7deg); }
+  body.still .cue { animation: none; transform: translateY(-3px); opacity: 1; }
+</style>
+</head>
+<body>
+<!-- tint filter for the locked koi sprites (group-3 green) -->
+<svg width="0" height="0" style="position:absolute">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#2fbf8c"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+
+<div class="logo">
+  <img class="layer" src="assets/disk.svg" alt="">
+  <img class="layer anim" data-src="assets/trail.svg" src="assets/trail.svg" alt="">
+  <img class="layer anim" data-src="assets/gate.svg" src="assets/gate.svg" alt="">
+
+  <!-- fry, from the tail of the school to the front; each faces along its own path segment -->
+  <div class="fish fry glow" style="left:164px; top:488px; --r:90deg; --s:.72"><div class="box"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish fry glow" style="left:204px; top:440px; --r:0deg; --s:.72"><div class="box"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish fry glow" style="left:252px; top:392px; --r:90deg; --s:.72"><div class="box"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish fry glow" style="left:300px; top:332px; --r:0deg; --s:.72"><div class="box"><img class="tint" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div></div>
+
+  <!-- leader leaping up through the gate -->
+  <div class="fish leader glow" style="left:300px; top:194px; --r:0deg; --s:.9">
+    <div class="wrap">
+      <div class="tail"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+      <div class="body"><img class="tint" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+    </div>
+  </div>
+  <img class="cue" src="assets/cue.svg" alt="">
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') {
+    document.body.classList.add('still');
+    // The SVG layers freeze on their peak frame through the #still :target hook.
+    document.querySelectorAll('img.anim').forEach(i => { i.src = i.dataset.src + '#still'; });
+  }
+</script>
+</body>
+</html>

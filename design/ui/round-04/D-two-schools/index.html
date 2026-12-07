@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - D Two Schools</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  #stage { position: relative; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* Cell pitch 110 px. Orange school: staircase from the lower-left, exits the top edge.
+     Blue school: short L in the right column, exits the right edge. */
+  .fish { position: absolute; left: 0; top: 0; width: 0; height: 0;
+    offset-rotate: auto 90deg;  /* sprites point up; path angle 0 = right */
+    offset-distance: var(--d); }
+  .orange { offset-path: path('M135 501 V391 H245 V281 H355 V-400'); animation: stepA 2.4s infinite; }
+  .blue   { offset-path: path('M465 171 V501 H900'); animation: stepB 2.4s infinite; }
+
+  /* 2.4 s loop: orange steps one cell (0.3 s = 12.5%), then blue steps, hold, fade, restart. */
+  @keyframes stepA {
+    0%    { offset-distance: calc(var(--d) - 110px); opacity: 0; animation-timing-function: linear; }
+    6%    { offset-distance: calc(var(--d) - 110px); opacity: 1; animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    18.5% { offset-distance: var(--d); opacity: 1; }
+    92%   { offset-distance: var(--d); opacity: 1; }
+    100%  { offset-distance: var(--d); opacity: 0; }
+  }
+  @keyframes stepB {
+    0%    { offset-distance: calc(var(--d) - 110px); opacity: 0; animation-timing-function: linear; }
+    6%    { offset-distance: calc(var(--d) - 110px); opacity: 1; }
+    35%   { offset-distance: calc(var(--d) - 110px); opacity: 1; animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    47.5% { offset-distance: var(--d); opacity: 1; }
+    92%   { offset-distance: var(--d); opacity: 1; }
+    100%  { offset-distance: var(--d); opacity: 0; }
+  }
+
+  .fish > .s { position: absolute; left: 0; top: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+  /* Flat look: thin dark rim + soft drop shadow (no glass). */
+  .orange > .s { filter: drop-shadow(0 0 1px #9a4d06) drop-shadow(0 0 1px #9a4d06) drop-shadow(0 5px 3px rgba(13,113,134,.30)); }
+  .blue > .s   { filter: drop-shadow(0 0 1px #164f80) drop-shadow(0 0 1px #164f80) drop-shadow(0 5px 3px rgba(13,113,134,.30)); }
+  .to { filter: url(#to); }
+  .tb { filter: url(#tb); }
+  img { position: absolute; display: block; }
+
+  /* Locked assembly for a 100 px cell (do not change these numbers). */
+  .lead { position: absolute; left: 0; top: 0; transform: translate(0,-26px); }
+  .lead .body { left: -42px; top: -52px; width: 84px; height: 119px; }
+  .lead .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px; transform-origin: 50% 4px; animation: swing .5s ease-in-out infinite alternate; }
+  .lead .tail img { left: 0; top: 0; width: 72px; height: 66px; }
+  .lead .cue { left: -20px; top: -84px; width: 40px; height: 28px; }
+  .fry  { left: -26px; top: -28px; width: 52px; height: 78px; }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+
+  /* Still key frame */
+  body.still .fish { animation: none; }
+  body.still .lead .tail { animation: none; transform: rotate(7deg); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="to" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#f2a01f"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <filter id="tb" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#3b9fe6"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+<div id="stage">
+  <img class="layer" src="assets/tile.svg" alt="">
+  <img class="layer" src="assets/paths.svg" alt="">
+  <!-- blue school (group-4): leader + 2 fry, secondary -->
+  <div class="fish blue" style="--d:135px; --k:0.78"><div class="s"><img class="fry tb" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div><div class="fish blue" style="--d:235px; --k:0.78"><div class="s"><img class="fry tb" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div><div class="fish blue" style="--d:372px; --k:0.84"><div class="s"><div class="lead"><div class="tail"><img class="tb" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div><img class="body tb" src="assets/d2-koi-body.svg" alt=""><img class="body" src="assets/d2-koi-body-detail.svg" alt=""><img class="cue" src="assets/cue-blue.svg" alt=""></div></div></div>
+  <!-- orange school (group-1): leader + 3 fry, hero -->
+  <div class="fish orange" style="--d:228px; --k:1.0"><div class="s"><img class="fry to" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div><div class="fish orange" style="--d:335px; --k:1.0"><div class="s"><img class="fry to" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div><div class="fish orange" style="--d:446px; --k:1.0"><div class="s"><img class="fry to" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div><div class="fish orange" style="--d:590px; --k:1.12"><div class="s"><div class="lead"><div class="tail"><img class="to" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div><img class="body to" src="assets/d2-koi-body.svg" alt=""><img class="body" src="assets/d2-koi-body-detail.svg" alt=""><img class="cue" src="assets/cue-orange.svg" alt=""></div></div></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') document.body.classList.add('still');
+</script>
+</body>
+</html>

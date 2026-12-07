@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lumi Ducks</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap">
+<style>
+/* UI "Ao sen giấy cắt": soft layered paper, no outlines, lotus pink + pond teal + lily-pad green */
+:root{--ink:#1F4E5A;--paper:#FFF6E6;--paper2:#E8F5F0;--bg:#DDF1EA;--pink:#F28DB2;--pinkD:#C24E7C;--pinkL:#FCE1EC;--leaf:#6DBE6A;--leafD:#3E8A4A;--teal:#3FA7A0;--tealD:#2E8C88;--tealL:#7CCBC0;--mint:#A9DCC6;--sun:#FFE3A3;--sh:rgba(31,78,90,.22);--font:'Nunito',system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#E6F4EF;--paper:#22464F;--paper2:#2A525B;--bg:#163339;--pinkL:#5A2F42;--mint:#2F6A66;--sh:rgba(0,0,0,.35);color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#E6F4EF;--paper:#22464F;--paper2:#2A525B;--bg:#163339;--pinkL:#5A2F42;--mint:#2F6A66;--sh:rgba(0,0,0,.35);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:700}
+#app{position:relative;max-width:480px;height:100%;margin:0 auto;overflow:hidden;background:var(--bg)}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:12px 14px;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 6px 0 var(--sh);touch-action:manipulation;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--sh)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible{outline:3px solid var(--tealD);outline-offset:3px}
+.pink{background:var(--pink);color:#fff;box-shadow:0 7px 0 var(--pinkD)}
+.pink:active{box-shadow:0 2px 0 var(--pinkD)}
+.leafb{background:var(--leaf);color:#fff;box-shadow:0 5px 0 var(--leafD)}
+.leafb:active{box-shadow:0 1px 0 var(--leafD)}
+.round{width:46px;height:46px;flex:0 0 46px;padding:0;display:flex;align-items:center;justify-content:center}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--paper);border-radius:24px;box-shadow:0 6px 0 var(--sh)}
+.bigbtn{height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.bigbtn b{font-size:32px;font-weight:900}.bigbtn small{font-size:13px;font-weight:700;margin-top:4px}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.pill{display:flex;align-items:center;justify-content:center;gap:8px;height:58px}
+/* home */
+#home{padding-left:0;padding-right:0}
+#homeBg{position:absolute;inset:0;width:100%;height:100%}
+.homeTop{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--paper);border-radius:999px;padding:6px 12px;font-weight:900;font-size:14px;box-shadow:0 4px 0 var(--sh);display:flex;align-items:center;gap:5px}
+.chip svg{width:16px;height:16px}
+.logo{position:relative;align-self:center;margin-top:10px;padding:10px 26px 12px;border-radius:28px;background:var(--paper);box-shadow:0 8px 0 var(--sh);transform:rotate(-2deg);text-align:center;line-height:.95}
+.logo b{display:block;font-size:52px;font-weight:900;color:#E0628F}.logo b+b{color:var(--tealD)}
+.tag{position:relative;text-align:center;margin:10px 0 0;font-size:15px}
+#homeArt{position:relative;flex:1;min-height:0;width:100%}
+.homeBtns{position:relative;display:flex;flex-direction:column;gap:14px;padding:0 22px}
+/* play */
+.hud{display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:62px}
+.hud .t{flex:1;min-width:0}.hud .t b{display:block;font-size:20px;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px}
+.prog i{display:block;width:90px;height:8px;border-radius:4px;background:var(--mint);overflow:hidden}.prog i u{display:block;height:100%;background:var(--teal);width:0;transition:width .3s}
+.lives{display:flex;gap:3px}.lf{width:26px;height:24px}
+#tip{padding:9px 14px;font-size:14px;line-height:1.45;border-radius:18px}
+#tip b{color:var(--pinkD)}
+#stage{position:relative;flex:1;min-height:0}
+#stage::before{content:"";position:absolute;inset:4px 8px;border-radius:40px;background:var(--tealL);transform:rotate(-1.5deg);opacity:.85}
+#b{position:relative;width:100%;height:100%;display:block;touch-action:none}
+.bar{display:flex;align-items:center;justify-content:center;gap:18px;padding-bottom:4px}
+.rbtn{width:72px;height:72px;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:1px}
+.rbtn.main{width:88px;height:88px;font-size:13px;position:relative}
+.rbtn .n{position:absolute;top:-3px;right:-3px;width:28px;height:28px;border-radius:50%;background:var(--sun);color:#1F4E5A;font-size:14px;line-height:28px}
+.rbtn .ico{width:26px;height:26px}.rbtn.main .ico{width:32px;height:32px}
+/* map */
+.mhead{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.mhead .t{flex:1}.mhead .t b{display:block;font-size:20px;line-height:1.1}.mhead .t small{font-size:12px}
+#mapList{position:relative;flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -14px;scroll-behavior:smooth}
+#mapInner{position:relative;width:100%}
+#mapRiver{position:absolute;left:0;top:0;width:100%;pointer-events:none}
+.pad{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;padding:0;font-size:21px;background:var(--leaf);color:#fff;box-shadow:0 5px 0 #2E6E56}
+.pad.done{background:var(--sun);color:#1F4E5A;box-shadow:0 5px 0 #C9A24E}
+.pad.cur{width:80px;height:80px;margin:-40px 0 0 -40px;font-size:30px;background:var(--pink);box-shadow:0 7px 0 var(--pinkD),0 0 0 6px #FFF6E6;animation:pulse 1.4s ease-in-out infinite}
+.pad.rest{outline:3px dashed #FFF6E6;outline-offset:-7px}.pad.hard{box-shadow:0 5px 0 #2E6E56,0 0 0 4px #E0628F}
+.pad.locked{opacity:.55}
+.pad .st{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);font-size:12px;color:#E5A00D;white-space:nowrap;letter-spacing:1px}
+.here{position:absolute;transform:translate(-50%,-100%);margin-top:-46px;background:var(--paper);border-radius:12px;padding:2px 10px;font-size:12px;box-shadow:0 3px 0 var(--sh);white-space:nowrap}
+.lotusCard{position:absolute;width:170px;margin-left:-85px;padding:10px;border-radius:26px;text-align:center}
+.lotusCard b{display:block;font-size:15px}.lotusCard small{color:var(--pinkD);font-size:12px}
+.chapt{position:absolute;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:999px;white-space:nowrap;font-size:15px}
+@keyframes pulse{50%{transform:scale(1.06)}}
+/* daily */
+.streak{position:relative;height:210px;display:flex;align-items:center;justify-content:center}
+.streak svg{position:absolute}
+.streak .num{position:relative;margin-top:14px;padding:8px 16px;text-align:center}
+.streak .num b{display:block;font-size:36px;line-height:1}.streak .num small{font-size:13px}
+.week{display:flex;justify-content:space-between;padding:14px 12px}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:900}
+.day i{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px dashed var(--mint)}
+.day.ok i{background:var(--leaf);border:0}.day.frz i{background:var(--sun);border:0}.day.today i{border:0;background:var(--pink);box-shadow:0 0 0 4px var(--pinkL)}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:14px;padding:0 4px}
+.legend span{display:flex;align-items:center;gap:10px}.legend i{width:12px;height:12px;border-radius:50%}
+/* level transition: paper lily pads close over the screen, show the next level, then open */
+#trans{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#trans #trSvg{position:absolute;inset:0;width:100%;height:100%}
+#trans .lab{position:relative;text-align:center;opacity:0;margin-top:-22vh}
+#trans .lab .card{display:inline-block;padding:14px 28px 16px;border-radius:30px;transform:rotate(-2deg)}
+#trans .lab b{display:block;font-size:46px;font-weight:900;line-height:1;color:#E0628F}
+#trans .lab small{display:block;font-size:15px;margin-top:4px}
+#trans .lab .tg{display:inline-block;margin-top:8px;border-radius:999px;padding:3px 12px;font-size:12px;background:var(--pinkL);color:var(--pinkD)}
+#modal .hearts0{display:flex;justify-content:center;align-items:flex-end;gap:4px;margin:4px 0 6px}
+#modal ul.ways{list-style:none;margin:6px 0 4px;padding:0;text-align:left}
+#modal ul.ways li{padding:9px 12px;margin:6px 0;border-radius:14px;background:var(--paper2);font-weight:700;font-size:14px}
+#modal .diff{margin:12px 0 4px;text-align:left}
+#modal .diff .dh{display:flex;justify-content:space-between;font-size:15px}
+#modal .diff .dh span{font-weight:900;color:var(--pinkD)}
+#modal .diff .meter{height:14px;border-radius:999px;background:var(--paper2);margin:8px 0;overflow:hidden}
+#modal .diff .meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6DBE6A,#F2B22E,#E0628F)}
+#modal .diff small{font-size:12px;line-height:1.4;display:block}
+/* modal, sheet, toast */
+#veil{position:absolute;inset:0;background:rgba(31,78,90,.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+#veil.sheet{align-items:flex-end;padding:0}
+#modal{position:relative;width:min(100%,340px);text-align:center;animation:pop .25s ease-out}
+#modal .box{position:relative;background:var(--paper);border-radius:30px;padding:24px 18px 18px;box-shadow:0 8px 0 var(--sh)}
+#veil.sheet #modal{width:100%;max-width:480px;animation:up .25s ease-out}
+#veil.sheet #modal .box{border-radius:36px 36px 0 0;box-shadow:0 -8px 0 var(--tealL);padding:14px 22px max(26px,env(safe-area-inset-bottom,0px));text-align:left}
+.grab{width:52px;height:6px;border-radius:3px;background:var(--mint);margin:0 auto 14px}
+#modal h2{margin:0 0 6px;font-size:30px;font-weight:900;line-height:1.05}
+#modal p{margin:6px 0;line-height:1.5;font-size:15px}
+#modal .stars{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin:8px 0 4px}
+#modal .reward{display:inline-block;margin-top:8px;background:var(--pinkL);color:var(--pinkD);border-radius:999px;padding:5px 14px;font-weight:900;font-size:13px}
+#modal .col{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+#modal .col .two{display:flex;gap:10px}#modal .col .two>*{flex:1}
+#modal .art{display:block;margin:-80px auto -6px;position:relative;pointer-events:none}
+#modal label{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:2px solid var(--paper2);font-weight:900;text-align:left}
+#modal input[type=checkbox]{width:26px;height:26px;accent-color:var(--pink)}
+.sheetHead{display:flex;align-items:center;gap:14px}
+.sheetHead .ic{width:76px;height:76px;flex:none;border-radius:50%;background:var(--leaf);display:flex;align-items:center;justify-content:center}
+.note2{display:flex;align-items:center;gap:8px;background:var(--paper2);border-radius:18px;padding:10px 14px;font-size:13px;margin-top:12px}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+@keyframes up{from{transform:translateY(60%)}}
+#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:var(--tealD);color:#fff;border-radius:999px;padding:8px 18px;font-weight:900;font-size:14px;z-index:20;white-space:nowrap;box-shadow:0 5px 0 rgba(31,78,90,.35);animation:pop .2s}
+.flow{animation:flow 1s linear infinite}@keyframes flow{from{transform:translateX(-4px);opacity:.5}to{transform:translateX(4px);opacity:1}}
+.hintRing{animation:hr .8s ease-in-out infinite alternate}@keyframes hr{from{opacity:.35}to{opacity:1}}
+.rp{display:none}.swim .rp{display:inline}.swim .f1,.swim .f2,.swim .sh{display:none}
+@media (prefers-reduced-motion: reduce){.flow,.hintRing,.pad.cur{animation:none}}
+.rm .flow,.rm .hintRing,.rm .pad.cur{animation:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 L4 12 L9 17 M4 12 H14 Q20 12 20 18"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6 M20 4v5h-5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></symbol>
+</svg>
+<div id="app">
+  <section id="home" class="scr">
+    <svg id="homeBg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="320" cy="90" r="46" fill="#FFE3A3"/>
+      <path d="M0,300 Q90,250 190,286 Q290,322 390,270 V844 H0 Z" fill="#A9DCC6"/>
+      <path d="M0,330 Q110,300 210,326 Q300,350 390,316 V844 H0 Z" fill="#7CCBC0"/>
+      <path d="M0,380 Q120,350 220,374 Q310,396 390,366 V844 H0 Z" fill="#3FA7A0"/>
+      <path d="M0,600 Q120,570 220,592 Q310,614 390,586 V844 H0 Z" fill="#2E8C88"/>
+      <ellipse cx="60" cy="470" rx="46" ry="16" fill="#6DBE6A"/><path d="M60,470 L100,462 L98,474 Z" fill="#3FA7A0"/>
+      <ellipse cx="335" cy="540" rx="40" ry="14" fill="#6DBE6A"/><path d="M335,540 L371,532 L369,544 Z" fill="#3FA7A0"/>
+      <path d="M335,528 C327,510 331,496 337,488 C343,496 347,510 339,528 Z M335,528 C317,520 311,506 313,496 C323,502 331,512 337,528 Z M339,528 C355,520 361,506 359,496 C349,502 341,512 337,528 Z" fill="#F28DB2"/>
+    </svg>
+    <div class="homeTop"><div class="chips" id="hChips"></div><button class="round leafb" id="hSet" aria-label="Cài đặt"><svg class="ico"><use href="#i-gear"/></svg></button></div>
+    <div class="logo"><b>Lumi</b><b>Ducks</b></div>
+    <p class="tag">Dắt cả đàn vịt về tổ sen</p>
+    <svg id="homeArt" viewBox="-125 -40 250 90" aria-hidden="true"></svg>
+    <div class="homeBtns">
+      <button class="pink bigbtn" id="hPlay"><b>Chơi</b><small id="hPlaySub">Màn 1</small></button>
+      <div class="row"><button class="pill" id="hDaily"><svg class="ico" style="color:#E0628F"><use href="#i-cal"/></svg><span id="hDailyT">Thử thách</span></button><button class="pill" id="hMap"><svg class="ico" style="color:#2E8C88"><use href="#i-map"/></svg>Bản đồ</button></div>
+    </div>
+  </section>
+
+  <section id="map" class="scr" hidden>
+    <div class="mhead card"><button class="round leafb" id="mBack" aria-label="Về trang chính"><svg class="ico"><use href="#i-back"/></svg></button><div class="t"><b id="mTitle">Bản đồ</b><small id="mSub"></small></div></div>
+    <div id="mapList"><div id="mapInner"></div></div>
+  </section>
+
+  <section id="daily" class="scr" hidden>
+    <div class="mhead card"><button class="round leafb" id="dBack" aria-label="Về trang chính"><svg class="ico"><use href="#i-back"/></svg></button><div class="t"><b>Thử thách ngày</b><small>Cả nhà chơi chung một bàn mỗi ngày</small></div></div>
+    <div class="streak">
+      <svg width="300" height="200" viewBox="0 0 300 200" aria-hidden="true">
+        <ellipse cx="150" cy="170" rx="130" ry="22" fill="#7CCBC0"/>
+        <path d="M150,170 C110,130 112,60 150,20 C188,60 190,130 150,170 Z" fill="#F28DB2"/>
+        <path d="M150,170 C90,160 56,110 58,66 C104,76 140,120 150,170 Z M150,170 C210,160 244,110 242,66 C196,76 160,120 150,170 Z" fill="#E0628F"/>
+        <ellipse cx="150" cy="172" rx="70" ry="10" fill="#6DBE6A"/>
+      </svg>
+      <div class="num card"><b id="dNum">0</b><small>ngày liền</small></div>
+    </div>
+    <div class="week card" id="dWeek"></div>
+    <div class="legend">
+      <span><i style="background:#6DBE6A"></i>Lá sen xanh: ngày đã chơi</span>
+      <span><i style="background:#FFE3A3"></i><span id="dFreeze">Khăn giữ chuỗi: 0 cái</span></span>
+      <span><i style="background:#F28DB2"></i>Xong hôm nay: +1 gợi ý · đủ 7 ngày thêm 1 khăn</span>
+    </div>
+    <div style="flex:1"></div>
+    <button class="pink bigbtn" id="dPlay"><b style="font-size:28px">Chơi bàn hôm nay</b></button>
+  </section>
+
+  <section id="play" class="scr" hidden>
+    <div class="hud card"><button class="round leafb" id="pBack" aria-label="Tạm dừng"><svg class="ico"><use href="#i-pause"/></svg></button><div class="t"><b id="pLvl">Màn 1</b><div class="prog"><i><u id="pProg"></u></i><span id="pLeft">0 đàn</span></div></div><div class="lives" id="pLives"></div></div>
+    <div id="tip" class="card" hidden></div>
+    <div id="stage"><svg id="b" aria-label="Bàn chơi đàn vịt"></svg></div>
+    <div class="bar">
+      <button class="rbtn" id="pUndo"><svg class="ico" style="color:#2E8C88"><use href="#i-undo"/></svg>Hoàn tác</button>
+      <button class="rbtn main pink" id="pHint"><svg class="ico"><use href="#i-bulb"/></svg>Gợi ý<span class="n" id="pHintN">3</span></button>
+      <button class="rbtn" id="pRetry"><svg class="ico" style="color:#2E8C88"><use href="#i-retry"/></svg>Chơi lại</button>
+    </div>
+  </section>
+
+  <div id="veil" hidden><div id="modal" role="dialog" aria-modal="true"></div></div>
+  <div id="trans" hidden aria-live="polite"><svg id="trSvg" aria-hidden="true"></svg>
+    <div class="lab"><svg width="120" height="70" viewBox="0 0 160 96" aria-hidden="true" style="display:block;margin:0 auto -10px"><ellipse cx="80" cy="86" rx="62" ry="10" fill="#3E8A4A"/><path d="M80,86 C58,62 60,24 80,4 C100,24 102,62 80,86 Z" fill="#F28DB2"/><path d="M80,86 C46,80 26,54 28,30 C54,36 74,60 80,86 Z M80,86 C114,80 134,54 132,30 C106,36 86,60 80,86 Z" fill="#E0628F"/></svg><div class="card"><b id="trT">Màn 1</b><small id="trS"></small><span class="tg" id="trG" hidden></span></div></div></div>
+  <div id="toast" hidden></div>
+</div>
+<script>
+// ===== LEVEL GENERATOR (runs on the device) =====
+// Board 8x11. A level: fams [{dir, cells:[head,...tail]}], mk[cell] -1|0 '/'|1 '\', water[cell] -1|flow dir.
+// Rule: a family leaves when the path ahead of the mother is clear to the edge. Every duck (also its own family) blocks.
+// Grass bushes turn the path and flip 90 deg after a family passes. Canals carry the path along the flow.
+var GEN = (function () {
+  const COLS = 8, ROWS = 11, N = COLS * ROWS, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const reflect = (k, d) => k === 0 ? d ^ 1 : 3 - d;
+  function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1000003) / 1000003; }; }
+  // trace from the mother: {clear, cells, block, loop}
+  function trace(water, mk, occ, f) {
+    let x = f.cells[0] % COLS, y = (f.cells[0] / COLS) | 0, d = f.dir; const cells = [];
+    for (let i = 0; i < N * 4; i++) {
+      x += DX[d]; y += DY[d];
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return { clear: true, cells, dir: d };
+      const c = y * COLS + x; cells.push(c);
+      if (water[c] >= 0) { d = water[c]; continue; }
+      if (mk[c] >= 0) { d = reflect(mk[c], d); continue; }
+      if (occ[c] >= 0) return { clear: false, cells, block: c };
+    }
+    return { clear: false, cells, loop: true };
+  }
+  function flipsOf(mk, t) { return [...new Set(t.cells.filter(c => mk[c] >= 0))]; }
+  // state helpers
+  function mkState(lv) { const occ = new Int16Array(N).fill(-1); lv.fams.forEach((f, i) => f.cells.forEach(c => occ[c] = i)); return { mk: Int8Array.from(lv.mk), occ, alive: lv.fams.map(() => 1), left: lv.fams.length }; }
+  function apply(lv, st, i, t) { lv.fams[i].cells.forEach(c => st.occ[c] = -1); st.alive[i] = 0; st.left--; flipsOf(st.mk, t).forEach(c => st.mk[c] ^= 1); }
+  // DFS solver from a state; returns the order or null. Also reports a loop seen anywhere.
+  function solve(lv, st0, budget) {
+    const st = { mk: Int8Array.from(st0.mk), occ: Int16Array.from(st0.occ), alive: st0.alive.slice(), left: st0.left };
+    const seen = new Set(), order = []; let b = budget || 30000, loop = false;
+    function dfs() {
+      if (st.left === 0) return true;
+      if (--b < 0) return false;
+      const k = st.alive.join('') + st.mk.join(''); if (seen.has(k)) return false; seen.add(k);
+      for (let i = 0; i < lv.fams.length; i++) {
+        if (!st.alive[i]) continue;
+        const t = trace(lv.water, st.mk, st.occ, lv.fams[i]); if (t.loop) loop = true; if (!t.clear) continue;
+        const fl = flipsOf(st.mk, t), cells = lv.fams[i].cells;
+        cells.forEach(c => st.occ[c] = -1); st.alive[i] = 0; st.left--; fl.forEach(c => st.mk[c] ^= 1);
+        order.push({ i, water: t.cells.some(c => lv.water[c] >= 0), mir: fl.length });
+        if (dfs()) return true;
+        order.pop(); fl.forEach(c => st.mk[c] ^= 1); st.alive[i] = 1; st.left++; cells.forEach(c => st.occ[c] = i);
+      }
+      return false;
+    }
+    const ok = dfs();
+    return { order: ok ? order : null, loop, out: b < 0 };
+  }
+  // random play: share of runs that end stuck (no family can leave). Also detects loops.
+  function stuckRate(lv, runs, R) {
+    let stuck = 0, loop = false;
+    for (let r = 0; r < runs; r++) {
+      const st = mkState(lv);
+      while (st.left > 0) {
+        const free = [];
+        for (let i = 0; i < lv.fams.length; i++) if (st.alive[i]) { const t = trace(lv.water, st.mk, st.occ, lv.fams[i]); if (t.loop) loop = true; if (t.clear) free.push([i, t]); }
+        if (!free.length) { stuck++; break; }
+        const [i, t] = free[Math.floor(R() * free.length)]; apply(lv, st, i, t);
+      }
+    }
+    return { rate: stuck / runs, loop };
+  }
+  function build(cfg, R) {
+    const ri = n => Math.floor(R() * n);
+    const water = new Int8Array(N).fill(-1), mk = new Int8Array(N).fill(-1), used = new Uint8Array(N);
+    const near = (c, r) => { const x = c % COLS, y = (c / COLS) | 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && used[ny * COLS + nx]) return true; } return false; };
+    for (let k = 0; k < cfg.canals; k++) for (let t = 0; t < 200; t++) {
+      const d = ri(4), len = 3 + ri(3), bend = cfg.bend && R() < 0.6, bi = 1 + ri(len - 2); const cells = [];
+      let x = 1 + ri(COLS - 2), y = 1 + ri(ROWS - 2), dd = d, ok = true;
+      for (let i = 0; i < len; i++) {
+        if (x < 0 || y < 0 || x >= COLS || y >= ROWS) { ok = false; break; }
+        const c = y * COLS + x; if (used[c]) { ok = false; break; }
+        if (bend && i === bi) dd = (d + (ri(2) ? 1 : 3)) % 4;
+        cells.push([c, dd]); x += DX[dd]; y += DY[dd];
+      }
+      if (!ok || cells.some(([c]) => near(c, 1))) continue;
+      cells.forEach(([c, v]) => { water[c] = v; used[c] = 1; }); break;
+    }
+    for (let k = 0; k < cfg.mirrors; k++) for (let t = 0; t < 200; t++) { const x = ri(COLS), y = 1 + ri(ROWS - 2), c = y * COLS + x; if (near(c, 1)) continue; mk[c] = ri(2); used[c] = 1; break; }
+    const fams = [], occ = new Int16Array(N).fill(-1);
+    // spread families: pick start cells from the emptiest 3-row band first
+    const bandCount = new Array(4).fill(0);
+    for (let t = 0; t < 5000 && fams.length < cfg.fams; t++) {
+      let start;
+      if (R() < 0.6) { const b = bandCount.indexOf(Math.min(...bandCount)); const y = Math.min(ROWS - 1, b * 3 + ri(3)); start = y * COLS + ri(COLS); } else start = ri(N);
+      if (used[start] || occ[start] >= 0) continue;
+      const len = cfg.lmin + ri(cfg.lmax - cfg.lmin + 1), cells = [start]; let ok = true;
+      while (cells.length < len) {
+        const c = cells[cells.length - 1], cx = c % COLS, cy = (c / COLS) | 0, opts = [];
+        for (let d = 0; d < 4; d++) { const nx = cx + DX[d], ny = cy + DY[d]; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue; const n = ny * COLS + nx; if (!used[n] && occ[n] < 0 && !cells.includes(n)) opts.push(n); }
+        if (!opts.length) { ok = false; break; } cells.push(opts[ri(opts.length)]);
+      }
+      if (!ok) continue;
+      const h = cells[0], nx = cells[1], back = [0, 1, 2, 3].find(d => (h % COLS) + DX[d] === nx % COLS && ((h / COLS) | 0) + DY[d] === ((nx / COLS) | 0));
+      const dirs = [0, 1, 2, 3].filter(d => d !== back).sort(() => R() - .5);
+      const f = { dir: -1, cells }; cells.forEach(c => occ[c] = fams.length);
+      // prefer a way out that bumps into a bush or rides a canal: that is where the order puzzles come from
+      let bestD = -1, bestS = -1;
+      for (const d of dirs) { f.dir = d; const tr = trace(water, mk, occ, f); if (!tr.clear) continue; const sc = tr.cells.filter(c => mk[c] >= 0).length * 2 + (tr.cells.some(c => water[c] >= 0) ? 1 : 0) + R() * 0.5; if (sc > bestS) { bestS = sc; bestD = d; } }
+      f.dir = bestD;
+      if (f.dir < 0) { cells.forEach(c => occ[c] = -1); continue; }
+      fams.push(f); bandCount[Math.min(3, ((start / COLS) | 0) / 3 | 0)]++;
+    }
+    return { fams, mk: Array.from(mk), water: Array.from(water) };
+  }
+  // difficulty d (0..10) -> recipe
+  function recipe(d, kind) {
+    if (kind === 't1') return { fams: 4, canals: 0, mirrors: 0, lmin: 2, lmax: 3, lo: 0, hi: 0, minW: 0, minM: 0 };
+    if (kind === 't2') return { fams: 5, canals: 0, mirrors: 1, lmin: 2, lmax: 3, lo: 0, hi: 0.2, minW: 0, minM: 2 };
+    if (kind === 't3') return { fams: 6, canals: 1, mirrors: 1, lmin: 2, lmax: 3, lo: 0, hi: 0.25, minW: 2, minM: 1 };
+    return { fams: Math.min(12, 7 + Math.round(d * 0.5)), canals: d < 2 ? 1 : d < 7 ? 2 : 3, bend: d >= 3, mirrors: Math.min(6, 2 + Math.floor(d / 2)),
+      lmin: 2, lmax: d < 3 ? 3 : 4, lo: Math.min(0.5, 0.12 + d * 0.04), hi: Math.min(0.75, 0.32 + d * 0.045), minW: 2 + Math.floor(d / 3), minM: 2 + Math.floor(d / 3) };
+  }
+  function bandsOk(lv) { const b = [0, 0, 0, 0]; lv.fams.forEach(f => f.cells.forEach(c => b[Math.min(3, ((c / COLS) | 0) / 3 | 0)]++)); return b.every(v => v >= 2); }
+  // make one level; tries seeds until every check passes (fallback: best seen)
+  function make(seed, d, kind, maxTries) {
+    const cfg = recipe(d, kind); let best = null, bestErr = 1e9;
+    for (let t = 0; t < (maxTries || 400); t++) {
+      const R = rng(seed * 1009 + t * 7919 + 17);
+      const lv = build(cfg, R); if (lv.fams.length < cfg.fams) continue;
+      if (!kind && !bandsOk(lv)) continue;
+      const sol = solve(lv, mkState(lv), 20000); if (!sol.order || sol.loop) continue;
+      const w = sol.order.filter(o => o.water).length, m = sol.order.filter(o => o.mir).length;
+      if (w < cfg.minW || m < cfg.minM) continue;
+      const sr = stuckRate(lv, 48, rng(seed + t)); if (sr.loop) continue;
+      const err = sr.rate < cfg.lo ? cfg.lo - sr.rate : sr.rate > cfg.hi ? sr.rate - cfg.hi : 0;
+      lv.stuck = sr.rate; lv.d = d; lv.sol = sol.order.map(o => o.i);
+      if (err === 0) return lv;
+      if (err < bestErr) { bestErr = err; best = lv; }
+    }
+    return best;
+  }
+  return { COLS, ROWS, N, DX, DY, reflect, trace, flipsOf, solve, mkState, stuckRate, make, recipe };
+})();
+if (typeof module !== 'undefined') module.exports = GEN;
+// ===== ART: the locked duck (white upright duck, nón lá), grass bush with turn arrows, canals =====
+const NS = 'http://www.w3.org/2000/svg', S = 40;
+const f1 = n => +n.toFixed(2);
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+function defsArt() {
+  return `<defs>
+  <linearGradient id="hatG" x1="0" x2="1" y1="0" y2=".3"><stop offset="0" stop-color="#fff1bf"/><stop offset=".5" stop-color="#f0d07c"/><stop offset="1" stop-color="#b98f3c"/></linearGradient>
+  <radialGradient id="shG"><stop offset="0" stop-color="#1d3a10" stop-opacity=".45"/><stop offset=".6" stop-color="#1d3a10" stop-opacity=".22"/><stop offset="1" stop-color="#1d3a10" stop-opacity="0"/></radialGradient>
+  <linearGradient id="tileG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="spill" x1="0" x2="1"><stop offset="0" stop-color="#4aa3dc"/><stop offset="1" stop-color="#4aa3dc" stop-opacity="0"/></linearGradient></defs>`;
+}
+// family colours: 8 hues kept far apart, plus a small symbol on the mother's hat so two families never look the same
+const PAL = [
+  { c: '#e23b3b', n: 'đỏ' }, { c: '#f08a12', n: 'cam' }, { c: '#25a244', n: 'xanh lá' }, { c: '#12a5b0', n: 'xanh ngọc' },
+  { c: '#2f62e0', n: 'xanh dương' }, { c: '#8b46d6', n: 'tím' }, { c: '#e2459b', n: 'hồng' }, { c: '#7a4a22', n: 'nâu' },
+];
+const LOOKALIKE = [[0, 1], [0, 6], [0, 7], [1, 7], [2, 3], [3, 4], [4, 5], [5, 6]];
+const alike = (a, b) => a === b || LOOKALIKE.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const SYM = [
+  'M0,-3.6 A3.6,3.6 0 1 1 -0.01,-3.6 Z',                                  // dot
+  'M0,-4.2 L3.9,3 L-3.9,3 Z',                                             // triangle
+  'M-3.2,-3.2 H3.2 V3.2 H-3.2 Z',                                         // square
+  'M0,-4.4 L1.3,-1.4 L4.3,-1.3 L2,0.8 L2.7,4 L0,2.3 L-2.7,4 L-2,0.8 L-4.3,-1.3 L-1.3,-1.4 Z', // star
+  'M0,3.8 L-3.6,0 Q-5,-2.4 -2.6,-3.6 Q-1,-4.1 0,-2.3 Q1,-4.1 2.6,-3.6 Q5,-2.4 3.6,0 Z',         // heart
+  'M0,-4.4 L3.6,0 L0,4.4 L-3.6,0 Z',                                      // diamond
+];
+function colourFamilies(groups, COLS, ROWS) {
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const owner = new Array(COLS * ROWS).fill(-1); groups.forEach(g => g.cells.forEach(c => owner[c] = g.i));
+  const nb = groups.map(() => new Set());
+  groups.forEach(g => g.cells.forEach(c => { const x = c % COLS, y = (c / COLS) | 0; for (let d = 0; d < 4; d++) { const nx = x + DX[d], ny = y + DY[d]; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue; const o = owner[ny * COLS + nx]; if (o >= 0 && o !== g.i) nb[g.i].add(o); } }));
+  const near = groups.map(g => { const s = new Set(nb[g.i]); nb[g.i].forEach(o => nb[o].forEach(p => p !== g.i && s.add(p))); return s; });
+  const order = groups.slice().sort((a, b) => nb[b.i].size - nb[a.i].size);
+  const col = new Array(groups.length).fill(-1), use = new Array(PAL.length).fill(0);
+  order.forEach(g => {
+    let best = -1, bestScore = -1e9;
+    for (let k = 0; k < PAL.length; k++) {
+      let sc = 0;
+      nb[g.i].forEach(o => { if (col[o] >= 0 && alike(col[o], k)) sc -= col[o] === k ? 100 : 30; });
+      near[g.i].forEach(o => { if (col[o] === k) sc -= 40; else if (col[o] >= 0 && alike(col[o], k)) sc -= 6; });
+      sc -= use[k] * 12;
+      if (sc > bestScore) { bestScore = sc; best = k; }
+    }
+    col[g.i] = best; use[best]++;
+  });
+  const symUse = PAL.map(() => 0);
+  groups.forEach(g => { g.ci = col[g.i]; g.col = PAL[col[g.i]].c; g.sym = symUse[g.ci]++ % SYM.length; });
+}
+// smooth path through cell centres, corners rounded (radius half a cell), sampled every 2px
+function smoothPath(pts) {
+  const P = [], L = [], mark = [];
+  const push = p => { if (P.length) { const q = P[P.length - 1]; L.push(L[L.length - 1] + Math.hypot(p[0] - q[0], p[1] - q[1])); } else L.push(0); P.push(p); };
+  const line = (a, b) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let i = 1; i <= n; i++) push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+  push(pts[0]); mark[0] = 0;
+  let cur = pts[0];
+  for (let i = 1; i < pts.length; i++) {
+    const v = pts[i], nx = pts[i + 1];
+    const uin = [Math.sign(v[0] - pts[i - 1][0]), Math.sign(v[1] - pts[i - 1][1])];
+    const uout = nx ? [Math.sign(nx[0] - v[0]), Math.sign(nx[1] - v[1])] : uin;
+    if (uin[0] === uout[0] && uin[1] === uout[1]) { line(cur, v); mark[i] = L[L.length - 1]; cur = v; continue; }
+    if (uin[0] === -uout[0] && uin[1] === -uout[1]) { line(cur, v); mark[i] = L[L.length - 1]; cur = v; continue; }
+    const r = S / 2, A = [v[0] - uin[0] * r, v[1] - uin[1] * r], B = [v[0] + uout[0] * r, v[1] + uout[1] * r];
+    line(cur, A);
+    for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t; push([u * u * A[0] + 2 * u * t * v[0] + t * t * B[0], u * u * A[1] + 2 * u * t * v[1] + t * t * B[1]]); if (k === 6) mark[i] = L[L.length - 1]; }
+    cur = B;
+  }
+  return { P, L, mark };
+}
+function at(path, s) {
+  const { P, L } = path; if (s <= 0) { const a = P[0], b = P[Math.min(3, P.length - 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (a[0] - b[0]) / d * -s, a[1] + (a[1] - b[1]) / d * -s]; }
+  if (s >= L[L.length - 1]) return P[P.length - 1].slice();
+  let lo = 0, hi = L.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= s) lo = m; else hi = m; }
+  const f = (s - L[lo]) / ((L[hi] - L[lo]) || 1); return [P[lo][0] + (P[hi][0] - P[lo][0]) * f, P[lo][1] + (P[hi][1] - P[lo][1]) * f];
+}
+// nón lá seen from the side: a wide, shallow cone with a sharp tip, woven straw rings, a thin family-colour ribbon and a chin strap
+function hatSide(x, y, w, tilt, col, ink, ow) {
+  const h = w * 0.66, R = (t, k) => f1(t * k);
+  let rings = '';
+  [0.3, 0.55, 0.78].forEach(k => { const yy = -h * (1 - k); rings += `<path d="M${R(-w, k)},${f1(yy)} Q0,${f1(yy + w * 0.07 * k)} ${R(w, k)},${f1(yy)}" stroke="#c9a654" stroke-width=".9" fill="none"/>`; });
+  return `<g transform="translate(${x},${y}) rotate(${tilt})">
+    <path d="M${f1(-w * 0.55)},1 Q-2,${f1(w * 0.9)} 4,${f1(w * 1.05)} Q${f1(w * 0.45)},${f1(w * 0.75)} ${f1(w * 0.55)},1" stroke="${col}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="1" cy="${f1(w * 0.14)}" rx="${f1(w * 0.85)}" ry="${f1(w * 0.12)}" fill="#000" opacity=".14"/>
+    <path d="M${-w},0 Q${f1(-w * 0.45)},${f1(-h * 0.42)} 0,${f1(-h)} Q${f1(w * 0.45)},${f1(-h * 0.42)} ${w},0 Q0,${f1(w * 0.13)} ${-w},0 Z" fill="url(#hatG)" stroke="${ink}" stroke-width="${ow}" stroke-linejoin="round"/>
+    ${rings}
+    <path d="M${f1(-w * 0.9)},${f1(-h * 0.06)} Q0,${f1(w * 0.06)} ${f1(w * 0.9)},${f1(-h * 0.06)}" stroke="${col}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </g>`;
+}
+const PK_BODY = 'M1,-21 C0,-32 16,-33 15,-22 Q13,-17 13,-13 Q20,-6 17,3 Q13,11 2,11 Q-10,11 -15,5 Q-19,0 -23,-9 Q-15,-5 -10,-4 Q-4,-4 -2,-9 Q0,-13 1,-21 Z';
+const PK = { ink: '#2e3356', bill: '#f9a62b', billDark: '#e9822a', leg: '#f26b3a' };
+function pickLeg(x, ink) {
+  return `<path d="M${x},8 L${x},13.5" stroke="${ink}" stroke-width="3.8" stroke-linecap="round"/><path d="M${x},8 L${x},13.5" stroke="${PK.leg}" stroke-width="2" stroke-linecap="round"/>
+  <path d="M${x - 2.5},13 Q${x + 3},12 ${x + 9},14.5 Q${x + 10},17 ${x + 7},17 L${x - 2.5},17 Q${x - 4},15 ${x - 2.5},13 Z" fill="${PK.leg}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+}
+const MOTHER_S = 0.7, BABY_S = 0.52;
+function pickDuck(mother, col, sym) {
+  const ink = PK.ink, s = mother ? MOTHER_S : BABY_S;
+  const c = mother ? { fill: mixHex(col, '#ffffff', .42), shade: mixHex(col, '#ffffff', .12), line: mixHex(col, '#000000', .08) }
+                   : { fill: mixHex(col, '#ffffff', .62), shade: mixHex(col, '#ffffff', .34), line: mixHex(col, '#ffffff', .2) };
+  let b = `<path d="${PK_BODY}" fill="${c.fill}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  b += `<path d="M17,3 Q13,11 2,11 Q-10,11 -15,5 Q-3,9 7,7.5 Q14,6 17,3 Z" fill="${c.shade}"/>`;
+  b += `<path d="M2.6,-20 Q2,-12 -1,-7.5" stroke="${c.shade}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  b += `<path d="M7,-3 Q1,-6 -6,-3 Q-12,-1 -18,-4 Q-15,2 -10,5 Q-3,8.5 4,6.5 Q9.5,4 7,-3 Z" fill="${c.fill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>`;
+  b += `<path d="M-4,1.5 Q-9,2 -13,-0.5 M-2,4.5 Q-7,5 -10,3.5" stroke="${c.line}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+  b += `<path d="${PK_BODY}" fill="none" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  b += `<path d="M14,-24 Q19.5,-26 24,-23 Q25.5,-20 21.5,-19 Q17,-18.3 14.5,-19.5 Z" fill="${PK.bill}" stroke="${ink}" stroke-width="1.7" stroke-linejoin="round"/>`;
+  b += `<path d="M15.5,-20.5 Q19.5,-19.8 24,-20.8" stroke="${PK.billDark}" stroke-width="1.3" fill="none"/>`;
+  b += `<path d="M13,-19.8 Q13.6,-18.8 14.6,-19" stroke="${ink}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+  b += `<circle cx="10.6" cy="-24.4" r="1.75" fill="${ink}"/><circle cx="11.2" cy="-25" r=".6" fill="#fff"/>`;
+  if (mother) b += hatSide(7.6, -29.2, 14, -6, col, ink, 1.6);
+  else b += `<path d="M3.5,-15 Q8,-12.5 13,-15" stroke="${col}" stroke-width="3.8" fill="none" stroke-linecap="round"/>`;
+  return `<g transform="translate(-1,${f1(10.5 * s)}) scale(${s})">
+    <ellipse class="sh" cx="0" cy="17" rx="17" ry="4" fill="url(#shG)"/>
+    <g class="f2">${pickLeg(4, ink)}</g>
+    <g class="bd">${b}</g>
+    <g class="f1">${pickLeg(-4, ink)}</g></g>`;
+}
+// sprite for a heading angle: left = mirrored picture, any other way = the same picture rotated
+function duckSprite(g, k, ang) {
+  const left = Math.cos(ang) < -0.01;
+  return { key: k ? 'b' : 'm', html: pickDuck(!k, g.col, k ? null : g.sym), rot: left ? ang * 180 / Math.PI - 180 : ang * 180 / Math.PI, sx: left ? -1 : 1 };
+}
+function waddle(e, ph, amp, rock) {
+  const a1 = e.querySelector('.f1'), a2 = e.querySelector('.f2'), bd = e.querySelector('.bd');
+  if (!bd) return;
+  const a = Math.sin(ph), l1 = Math.max(0, a) * amp, l2 = Math.max(0, -a) * amp;
+  a1.setAttribute('transform', `translate(${f1(l1 * 3)},${f1(-l1 * 6)}) rotate(${f1(-l1 * 30)} -3 13)`);
+  a2.setAttribute('transform', `translate(${f1(l2 * 3)},${f1(-l2 * 6)}) rotate(${f1(-l2 * 30)} 4 13)`);
+  const q = (1 - Math.abs(a)) * 0.09 * amp;
+  bd.setAttribute('transform', `translate(0,${f1(-Math.abs(a) * 3 * amp)}) rotate(${f1(a * rock * amp)} 0 14) translate(0,14) scale(${f1(1 + q)},${f1(1 - q + Math.abs(a) * 0.04 * amp)}) translate(0,-14)`);
+}
+// swimming: feet are hidden under water, the body floats low, bobs slowly and the tail wags fast
+function swim(e, ph, amp) {
+  const bd = e.querySelector('.bd'); if (!bd) return;
+  const bob = Math.sin(ph * 0.5) * 1.2 * amp, wag = Math.sin(ph * 1.7) * 11 * amp;
+  bd.setAttribute('transform', `translate(0,${f1(5 + bob)}) rotate(${f1(wag)} 9 4)`);
+}
+// grass bush across the full diagonal; big L arrows in the two open corners show where a duck turns
+function turnArrow(d, a, b) {
+  const head = ([x, y, ang]) => `<path d="M0,0 L-4.4,-4 M0,0 L-4.4,4" transform="translate(${x},${y}) rotate(${ang})"/>`;
+  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#24324a" stroke-width="6.4"><path d="${d}"/>${head(a)}${head(b)}</g>
+    <g stroke="#ffffff" stroke-width="3.4"><path d="${d}"/>${head(a)}${head(b)}</g></g>`;
+}
+function bushSvg() {
+  // drawn for "/" inside rotate(45) so the outer rotate(-45) cancels it; arrows sit in the bottom-right and top-left corners
+  return `<g class="blade"><g transform="rotate(45)">
+    ${turnArrow('M7,19 L7,10 Q7,7 10,7 L19,7', [7, 19, 90], [19, 7, 0])}
+    ${turnArrow('M-7,-19 L-7,-10 Q-7,-7 -10,-7 L-19,-7', [-7, -19, -90], [-19, -7, 180])}
+    <g transform="rotate(-45)"><ellipse cx="0" cy="3" rx="28" ry="7.5" fill="#2f6b22" opacity=".35"/>
+    <rect x="-27" y="-5.5" width="54" height="11" rx="5.5" fill="#4f9a34" stroke="#2f6b22" stroke-width="1.6"/>
+    ${Array.from({ length: 15 }, (_, i) => { const x = -25 + i * 3.6, h = 6 + (i * 7 % 4), y0 = (i % 2 ? 3 : -2);
+      return `<path d="M${f1(x - 2)},${y0 + 2} L${f1(x)},${y0 - h} L${f1(x + 2)},${y0 + 2} Z" fill="${i % 3 ? '#6cc04a' : '#86d25c'}" stroke="#2f6b22" stroke-width="1"/>`; }).join('')}
+    </g></g></g>`;
+}
+// canals: blue cells joined to neighbours, moving chevrons, and a spill that shows where the water leaves
+function canalSvg(water, COLS, ROWS) {
+  const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], ANG = [-90, 0, 90, 180];
+  let o = '';
+  const wAt = (x, y) => (x >= 0 && y >= 0 && x < COLS && y < ROWS) ? water[y * COLS + x] : -1;
+  water.forEach((d, c) => { if (d < 0) return; const x = c % COLS, y = (c / COLS) | 0;
+    // the spill: where the flow leaves the canal, a fading water tongue with an arrow on the next cell
+    if (wAt(x + DX[d], y + DY[d]) < 0) {
+      const cx = x * S + S / 2 + DX[d] * S * 0.75, cy = y * S + S / 2 + DY[d] * S * 0.75;
+      o += `<g transform="translate(${cx},${cy}) rotate(${ANG[d]})"><rect x="-14" y="-12" width="26" height="24" rx="10" fill="url(#spill)"/>
+        <path d="M-2,-7 L6,0 L-2,7" stroke="#2f7fb8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></g>`;
+    }
+    o += `<rect x="${x * S + 1}" y="${y * S + 1}" width="${S - 2}" height="${S - 2}" rx="9" fill="#2f7fb8"/><rect x="${x * S + 3}" y="${y * S + 3}" width="${S - 6}" height="${S - 7}" rx="7" fill="#4aa3dc"/>`;
+    for (let k = 0; k < 4; k++) { if (wAt(x + DX[k], y + DY[k]) < 0) continue;
+      const bx = x * S + S / 2 + DX[k] * S / 2, by = y * S + S / 2 + DY[k] * S / 2; o += `<rect x="${bx - (DX[k] ? 6 : 14)}" y="${by - (DY[k] ? 6 : 14)}" width="${DX[k] ? 12 : 28}" height="${DY[k] ? 12 : 28}" fill="#4aa3dc"/>`; } });
+  water.forEach((d, c) => { if (d < 0) return; const x = (c % COLS) * S + S / 2, y = ((c / COLS) | 0) * S + S / 2;
+    o += `<g transform="translate(${x},${y}) rotate(${ANG[d]})"><path class="flow" d="M-9,-8 L1,0 L-9,8 M1,-8 L11,0 L1,8" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></g>`; });
+  return o;
+}
+const THEMES = [
+  { name: 'Ao sen', tiles: ['#cdebd6', '#bfe3cb'], grout: '#9fd0b4', frame: '#3fa7a0', base: '#1f6e6a', deco: '#f28db2' },
+  { name: 'Đầm hoa súng', tiles: ['#d6ecd0', '#c8e4c0'], grout: '#a8d3a0', frame: '#6dbe6a', base: '#3e8a4a', deco: '#b9a3f0' },
+  { name: 'Ruộng lúa chín', tiles: ['#ecebb8', '#e2e0a6'], grout: '#cbc888', frame: '#c9a24e', base: '#8a6a2a', deco: '#fff3b0' },
+  { name: 'Bến sông chiều', tiles: ['#d3e8ea', '#c4dfe2'], grout: '#a3c9cf', frame: '#2e8c88', base: '#1f4e5a', deco: '#ffb38a' },
+];
+// ===== GAME =====
+const { COLS, ROWS, N, DX, DY } = GEN;
+const ANG = [-90, 0, 90, 180];
+const STEP = 0.3; // seconds per cell while a family walks out
+const CHAP = 20;
+// difficulty rhythm inside a chapter of 20: gentle ups and downs, rest levels (<0) and a harder level at the end
+const RHYTHM = [0, 1, 1, 2, -1, 1, 2, 2, 3, -1, 1, 2, 3, 3, -2, 2, 3, 3, 4, 3];
+const $ = id => document.getElementById(id);
+const REDUCED_OS = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cxy = c => [c % COLS, (c / COLS) | 0];
+const ctr = (x, y) => [x * S + S / 2, y * S + S / 2];
+const el = (tag, attrs, html) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html) e.innerHTML = html; return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- save ----------
+const SAVE_KEY = 'lumiDucksGame1';
+function fresh() { return { v: 1, lvl: 1, stars: {}, r: 1.5, lossRow: 0, winRow: 0, hints: 3, cache: {}, daily: { done: '', streak: 0, freeze: 0, seen: '', hist: [], frz: [] }, sound: 1, vib: 1, motion: 1, nests: 0, tips: {}, tries: {} }; }
+let save = (() => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.v === 1) return Object.assign(fresh(), s); } catch (e) {} return fresh(); })();
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+const reduced = () => REDUCED_OS || !save.motion;
+
+// ---------- dates and the daily streak ----------
+const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayNum = s => Math.round(new Date(s + 'T12:00:00').getTime() / 864e5);
+function checkStreak() {
+  const today = dayStr(); if (save.daily.seen === today) return; save.daily.seen = today;
+  if (!save.daily.done || !save.daily.streak) { persist(); return; }
+  const missed = dayNum(today) - dayNum(save.daily.done) - 1;
+  if (missed > 0) {
+    if (missed <= save.daily.freeze) {
+      save.daily.freeze -= missed; save.daily.frz = save.daily.frz || [];
+      for (let i = 1; i <= missed; i++) save.daily.frz.push(dayStr(new Date(Date.now() - i * 864e5)));
+      save.daily.done = dayStr(new Date(Date.now() - 864e5)); toast(`Đã dùng ${missed} khăn giữ chuỗi`);
+    } else save.daily.streak = 0;
+  }
+  persist();
+}
+
+// ---------- levels ----------
+function levelMeta(n) {
+  if (n <= 3) return { kind: 't' + n, off: 0, tag: 'hd' };
+  const idx = (n - 1) % CHAP, off = RHYTHM[idx];
+  return { kind: null, off, tag: off < 0 ? 'rest' : (idx === CHAP - 1 || off >= 4) ? 'hard' : '' };
+}
+const TIERS = ['Dễ', 'Vừa', 'Khá khó', 'Khó', 'Rất khó'];
+const tierOf = d => TIERS[clamp(Math.floor(d / 2.2), 0, 4)];
+// the difficulty level n has (cached) or will have when generated now
+function levelD(n) { if (save.cache[n]) return save.cache[n].d || 0; const m = levelMeta(n); return m.kind ? 0 : clamp(Math.round(save.r + m.off * 0.7), 0, 10); }
+const skill10 = () => Math.round(save.r / 9 * 10);
+function buzz(ms) { if (!save.vib || !navigator.vibrate) return; try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; navigator.vibrate(ms); } catch (e) {} }
+const encode = lv => ({ a: lv.fams.map(f => [f.dir, ...f.cells]), m: lv.mk.map((k, c) => k >= 0 ? [c, k] : null).filter(Boolean), w: lv.water.map((d, c) => d >= 0 ? [c, d] : null).filter(Boolean), d: lv.d });
+function decode(o) { const mk = new Array(N).fill(-1), water = new Array(N).fill(-1); o.m.forEach(([c, k]) => mk[c] = k); o.w.forEach(([c, d]) => water[c] = d); return { fams: o.a.map(([dir, ...cells]) => ({ dir, cells })), mk, water, d: o.d }; }
+function getLevel(n) {
+  if (save.cache[n]) return decode(save.cache[n]);
+  const m = levelMeta(n);
+  const d = m.kind ? 0 : clamp(Math.round(save.r + m.off * 0.7), 0, 10);
+  const lv = GEN.make(n * 131 + 7, d, m.kind);
+  save.cache[n] = encode(lv);
+  const keys = Object.keys(save.cache).map(Number).sort((a, b) => a - b); while (keys.length > 200) delete save.cache[keys.shift()];
+  persist(); return decode(save.cache[n]);
+}
+function dailyLevel() { const t = dayStr(); if (!save.dailyLv || save.dailyLv.day !== t) { save.dailyLv = { day: t, lv: encode(GEN.make(+t.replace(/-/g, ''), 5, null)) }; persist(); } return decode(save.dailyLv.lv); }
+
+// ---------- sound (made on the fly, no files) ----------
+let AC = null;
+function ac() { if (!save.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { return null; } return AC; }
+function env(a, node, t, peak, dur) { const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); node.connect(g).connect(a.destination); }
+const SFX = {
+  quack(p = 1) { const a = ac(); if (!a) return; const t = a.currentTime; const o = a.createOscillator(), f = a.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(560 * p, t); o.frequency.exponentialRampToValueAtTime(330 * p, t + 0.15); f.type = 'bandpass'; f.frequency.value = 1150 * p; f.Q.value = 2.5; o.connect(f); env(a, f, t, 0.3, 0.18); o.start(t); o.stop(t + 0.2); },
+  splash() { const a = ac(); if (!a) return; const t = a.currentTime, len = 0.3 * a.sampleRate, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); const s = a.createBufferSource(), f = a.createBiquadFilter(); s.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(400, t + 0.25); s.connect(f); env(a, f, t, 0.22, 0.28); s.start(t); },
+  bump() { const a = ac(); if (!a) return; const t = a.currentTime, o = a.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12); env(a, o, t, 0.12, 0.14); o.start(t); o.stop(t + 0.16); },
+  pop() { const a = ac(); if (!a) return; const t = a.currentTime, o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(1300, t + 0.08); env(a, o, t, 0.15, 0.1); o.start(t); o.stop(t + 0.12); },
+  win() { const a = ac(); if (!a) return; [523, 659, 784, 1047].forEach((fr, i) => { const t = a.currentTime + i * 0.11, o = a.createOscillator(); o.type = 'triangle'; o.frequency.value = fr; env(a, o, t, 0.2, 0.35); o.start(t); o.stop(t + 0.4); }); },
+};
+
+// ---------- screens, modal, toast ----------
+function screen(id) { closeModal(); ['home', 'map', 'play', 'daily'].forEach(s => $(s).hidden = s !== id); if (id === 'home') drawHome(); if (id === 'map') drawMap(); if (id === 'daily') drawDaily(); }
+let toastT = 0;
+function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 2200); }
+// buttons: [{t, cls, fn}] ; an inner array puts buttons side by side
+function modal(html, buttons, opt) {
+  opt = opt || {}; const m = $('modal'); let k = 0; const fns = [];
+  const one = b => { fns.push(b.fn); return `<button data-i="${k++}" class="${b.cls || ''}">${b.t}</button>`; };
+  m.innerHTML = `<div class="box">${opt.sheet ? '<div class="grab"></div>' : ''}${html}<div class="col">${buttons.map(b => Array.isArray(b) ? `<div class="two">${b.map(one).join('')}</div>` : one(b)).join('')}</div></div>`;
+  m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { closeModal(); const f = fns[+b.dataset.i]; f && f(); });
+  $('veil').classList.toggle('sheet', !!opt.sheet);
+  $('veil').hidden = false;
+}
+const closeModal = () => { $('veil').hidden = true; };
+const STAR = (on, w) => `<svg width="${w}" height="${w}" viewBox="-11 -11 22 22" aria-hidden="true"><path d="M0,-10 L2.9,-3.4 L10,-3.1 L4.5,1.5 L6.2,8.6 L0,4.8 L-6.2,8.6 L-4.5,1.5 L-10,-3.1 L-2.9,-3.4 Z" fill="${on ? '#F2B22E' : '#CDE7DF'}"/></svg>`;
+const starsHtml = n => `<div class="stars" aria-label="${n} trên 3 sao">${STAR(n > 0, 50)}${STAR(n > 1, 64)}${STAR(n > 2, 50)}</div>`;
+
+// ---------- home ----------
+const homeDucks = [];
+const ICON_STAR = '<svg viewBox="-11 -11 22 22"><path d="M0,-10 L2.9,-3.4 L10,-3.1 L4.5,1.5 L6.2,8.6 L0,4.8 L-6.2,8.6 L-4.5,1.5 L-10,-3.1 L-2.9,-3.4 Z" fill="#F2B22E"/></svg>';
+const ICON_FIRE = '<svg viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-6 1-9z" fill="#F08A12"/></svg>';
+const ICON_LOTUS = '<svg viewBox="0 0 24 24"><path d="M12 20 C8 15 8 8 12 4 C16 8 16 15 12 20 Z M12 20 C6 19 3 14 3 10 C8 11 11 15 12 20 Z M12 20 C18 19 21 14 21 10 C16 11 13 15 12 20 Z" fill="#E0628F"/></svg>';
+function drawHome() {
+  checkStreak();
+  const ch = Math.floor((save.lvl - 1) / CHAP), th = THEMES[ch % THEMES.length];
+  $('hPlaySub').textContent = `Màn ${save.lvl} · ${th.name}`;
+  const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0);
+  $('hChips').innerHTML = `<span class="chip">${ICON_STAR}${totalStars}</span><span class="chip">${ICON_LOTUS}${save.nests}</span><span class="chip">${ICON_FIRE}${save.daily.streak} ngày</span>`;
+  $('hDailyT').textContent = save.daily.done === dayStr() ? 'Đã xong' : 'Thử thách';
+  const art = $('homeArt');
+  art.innerHTML = defsArt() + `<g id="hd"></g>`;
+  const hd = art.querySelector('#hd'); homeDucks.length = 0;
+  const fake = { col: PAL[(save.lvl + 3) % PAL.length].c, sym: 3 };
+  [[48, 10, 1.9, 0], [-6, 18, 1.5, 1], [-46, 22, 1.5, 1], [-86, 26, 1.5, 1]].forEach(([x, y, sc, k], i) => {
+    const e = el('g', { class: 'swim' }, `<ellipse class="rp" cx="0" cy="${k ? 7 : 10}" rx="${k ? 11 : 15}" ry="${k ? 3.4 : 4.6}" fill="#BFE6FF" stroke="#fff" stroke-width="1.4"/>` + duckSprite(fake, k, 0).html);
+    const w = el('g', { transform: `translate(${x},${y}) scale(${sc})` }); w.appendChild(e); hd.appendChild(w); homeDucks.push({ e, w, x, y, sc, i });
+  });
+}
+
+// ---------- map: a river winding up the screen, one lily pad per level ----------
+function drawMap() {
+  const reach = save.lvl, chMax = Math.floor((reach - 1) / CHAP), list = $('mapList'), inner = $('mapInner');
+  const th = THEMES[chMax % THEMES.length];
+  $('mTitle').textContent = `Chương ${chMax + 1} · ${th.name}`;
+  $('mSub').textContent = `${save.nests} tổ sen · màn ${reach} · độ khó ${tierOf(skill10())}`;
+  const W0 = list.clientWidth || 390, STEPY = 92, TOP = 150, levels = (chMax + 1) * CHAP;
+  // level n sits at y counted from the bottom; each chapter adds a lotus nest card and a title
+  const gapAt = n => Math.floor((n - 1) / CHAP) * 150;
+  const total = TOP + levels * STEPY + (chMax + 1) * 150 + 140;
+  const pos = n => [W0 / 2 + Math.sin(n * 0.85) * (W0 * 0.26), total - 120 - (n - 1) * STEPY - gapAt(n)];
+  let h = '', pts = [];
+  for (let n = 1; n <= levels; n++) {
+    const [x, y] = pos(n); pts.push([x, y]);
+    const m = levelMeta(n), st = save.stars[n];
+    const cls = ['pad', st != null ? 'done' : '', n === reach ? 'cur' : '', m.tag === 'rest' ? 'rest' : '', m.tag === 'hard' ? 'hard' : '', n > reach ? 'locked' : ''].join(' ');
+    const lab = `Màn ${n}${m.tag === 'rest' ? ', màn nghỉ' : m.tag === 'hard' ? ', màn khó' : ''}${st != null ? `, ${st} sao` : ''}`;
+    h += `<button class="${cls}" data-n="${n}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px" aria-label="${lab}">${n}${st != null ? `<span class="st">${'★'.repeat(st)}</span>` : ''}</button>`;
+    if (n === reach) h += `<span class="here" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px">Bạn ở đây</span>`;
+    if (n % CHAP === 0) {
+      const ch = n / CHAP, got = reach > n, cy = y - 110;
+      pts.push([W0 / 2, cy + 40]);
+      h += `<div class="lotusCard card" style="left:${W0 / 2}px;top:${cy}px">${ICON_LOTUS.replace('<svg', '<svg width="44" height="44"')}<b>Tổ sen · màn ${n}</b><small>${got ? 'Đã về tổ · nhận 3 gợi ý' : '+3 gợi ý'}</small></div>`;
+      if (ch <= chMax) h += `<div class="chapt card" style="top:${cy - 40}px">${ch < chMax + 1 && ch <= chMax ? (ch === chMax + 1 ? '' : `Chương ${ch + 1} · ${THEMES[ch % THEMES.length].name}`) : ''}</div>`;
+    }
+  }
+  const [fx, fy] = pos(1);
+  h += `<div class="chapt card" style="top:${fy + 40}px">Chương 1 · ${THEMES[0].name}</div>`;
+  // river through every pad
+  let d = `M${pts[0][0]},${pts[0][1] + 120}`;
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i - 1] || [pts[0][0], pts[0][1] + 120]; const my = (p[1] + q[1]) / 2; d += ` C${q[0]},${my} ${p[0]},${my} ${p[0]},${p[1]}`; }
+  const top = pts[pts.length - 1]; d += ` C${top[0]},${top[1] - 60} ${W0 / 2},${top[1] - 80} ${W0 / 2},0`;
+  inner.style.height = total + 'px';
+  inner.innerHTML = `<svg id="mapRiver" width="${W0}" height="${total}" viewBox="0 0 ${W0} ${total}" aria-hidden="true">
+    <path d="${d}" stroke="#7CCBC0" stroke-width="96" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#3FA7A0" stroke-width="68" fill="none" stroke-linecap="round"/>
+    <path d="${d}" stroke="#BFE6E0" stroke-width="3" fill="none" stroke-dasharray="10 18"/></svg>` + h +
+    `<div class="lotusCard card" style="left:${W0 / 2}px;top:20px;opacity:.85"><b>Chương ${chMax + 2} · ${THEMES[(chMax + 1) % THEMES.length].name}</b><small>Hiện ra khi đàn vịt về tổ sen</small></div>`;
+  inner.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (n > reach) { toast(`Qua màn ${reach} trước nhé`); return; } goLevel(n, 'main'); });
+  const cur = inner.querySelector('.pad.cur'); if (cur) { const y = parseFloat(cur.style.top); list.scrollTop = y - list.clientHeight / 2; }
+}
+
+
+// ---------- level transition ----------
+let transBusy = false;
+// transition: a mother duck leads her ducklings across the screen and pulls a pond over it;
+// the card shows the next level, then the pond flows away to the right and the new board appears
+const TR_COLS = ['#F28DB2', '#3FA7A0', '#F2B22E', '#8C7BD6', '#6DBE6A'];
+function trPond(w, h, ph) {
+  // pond body from x=0 to x=w with wavy left and right edges
+  const A = 16, n = 14, pts = [];
+  for (let i = 0; i <= n; i++) { const y = -20 + (h + 40) * i / n; pts.push([w + A * Math.sin(i * 1.3 + ph), y]); }
+  let d = `M${-A},${-20} L${pts[0][0].toFixed(1)},${-20}`;
+  pts.forEach(p => d += ` L${p[0].toFixed(1)},${p[1].toFixed(1)}`);
+  for (let i = n; i >= 0; i--) { const y = -20 + (h + 40) * i / n; d += ` L${(-A * Math.sin(i * 1.1 - ph)).toFixed(1)},${y.toFixed(1)}`; }
+  return d + 'Z';
+}
+function goLevel(n, mode) {
+  if (transBusy) return; ac();
+  const m = levelMeta(n), th = THEMES[(mode === 'daily' ? 1 : Math.floor((n - 1) / CHAP)) % THEMES.length];
+  $('trT').textContent = mode === 'daily' ? 'Thử thách ngày' : `Màn ${n}`;
+  const newCh = mode !== 'daily' && n > 1 && (n - 1) % CHAP === 0;
+  $('trS').textContent = mode === 'daily' ? 'Bàn chung của hôm nay' : newCh ? `Chương mới · ${th.name}` : `Chương ${Math.floor((n - 1) / CHAP) + 1} · ${th.name}`;
+  const lab0 = m.kind ? 'Màn hướng dẫn' : m.tag === 'rest' ? 'Màn nghỉ' : '';
+  const tag = mode === 'daily' ? '' : lab0 || `Độ khó: ${tierOf(levelD(n))}`;
+  $('trG').textContent = tag; $('trG').hidden = !tag;
+  const tr = $('trans'), lab = tr.querySelector('.lab'), sv = $('trSvg');
+  if (reduced() || !tr.animate) { startLevel(n, mode); return; }
+  transBusy = true; closeModal(); tr.hidden = false;
+  const Wd = tr.clientWidth || innerWidth, Hd = tr.clientHeight || innerHeight;
+  sv.setAttribute('viewBox', `0 0 ${Wd} ${Hd}`);
+  const col = TR_COLS[n % TR_COLS.length];
+  // pond decoration: lily pads and a lotus, fixed inside the pond
+  let deco = '';
+  const pads = [[.16, .14, 26], [.72, .2, 20], [.3, .38, 16], [.84, .48, 24], [.12, .7, 22], [.62, .82, 28], [.42, .92, 14], [.9, .9, 18]];
+  pads.forEach(([x, y, r], i) => deco += `<g transform="translate(${(x * Wd).toFixed(0)},${(y * Hd).toFixed(0)}) rotate(${i * 47})"><path d="M0,0 L${r},${-r * .28} A${r},${r} 0 1 1 ${r},${r * .28} Z" fill="${i % 2 ? '#6DBE6A' : '#57AE5A'}"/>${i === 3 || i === 5 ? `<g transform="rotate(${-i * 47})"><path d="M0,4 C-6,-2 -6,-12 0,-18 C6,-12 6,-2 0,4 Z" fill="#F28DB2"/><path d="M0,4 C-10,2 -15,-6 -14,-12 C-7,-10 -2,-4 0,4 Z M0,4 C10,2 15,-6 14,-12 C7,-10 2,-4 0,4 Z" fill="#E0628F"/></g>` : ''}</g>`);
+  for (let i = 0; i < 9; i++) deco += `<g transform="translate(${(i * 97 % Wd).toFixed(0)},${((i * 173 + 60) % Hd).toFixed(0)})"><path d="M0,0 q10,-6 20,0 q10,6 20,0" fill="none" stroke="#7CCBC0" stroke-width="3" stroke-linecap="round"/></g>`;
+  sv.innerHTML = `<g id="trP"><path id="trW" fill="#3FA7A0"/><path id="trF" fill="none" stroke="#DFF5EF" stroke-width="5" stroke-linecap="round" opacity=".9"/>${deco}</g><g id="trD"></g>`;
+  const P = $('trP'), Wv = $('trW'), F = $('trF'), D = $('trD');
+  const SC = Math.min(2.2, Wd / 190), Y = Hd * 0.66, GAP = 30 * SC, KIDS = 4;
+  const ducks = [];
+  for (let k = 0; k <= KIDS; k++) { const e = el('g', {}, `<ellipse class="rp" cx="0" cy="${k ? 7 : 10}" rx="${k ? 10 : 14}" ry="${k ? 3.2 : 4.5}" fill="#bfe6ff" stroke="#fff" stroke-width="1.4"/>` + pickDuck(!k, col, k ? null : 0) + `<path class="rp wl" d="M${k ? -10 : -14},${k ? 7 : 10} A${k ? 10 : 14},${k ? 3.2 : 4.5} 0 0 0 ${k ? 10 : 14},${k ? 7 : 10}" fill="#bfe6ff" fill-opacity=".85" stroke="#fff" stroke-width="1.4"/>`); D.appendChild(e); ducks.push(e); }
+  const t0 = performance.now(), T_IN = 1000, T_OUT = 560; let coverAt = 0, T_OUT0 = 1e9;
+  let started = false, popped = false, quacked = false;
+  const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  lab.style.opacity = 0;
+  function step(now) {
+    const t = now - t0;
+    // ducks march from off-screen left to off-screen right; the pond follows the last duckling
+    const lead = -40 + (Wd + 40 + GAP * (KIDS + 1) + 80) * Math.min(1, t / T_IN);
+    let edge = Math.min(Wd + 20, lead - GAP * KIDS - 24 * SC);
+    if (!coverAt && edge >= Wd + 20) { coverAt = t; T_OUT0 = t + 820; }
+    let px = 0;
+    if (t > T_OUT0) { const k = Math.min(1, (t - T_OUT0) / T_OUT); px = ease(k) * (Wd + 60); edge = Wd + 20; }
+    const ph = now / 260;
+    Wv.setAttribute('d', trPond(edge, Hd, ph));
+    let fd = ''; for (let i = 0; i <= 14; i++) { const y = -20 + (Hd + 40) * i / 14; fd += `${i ? 'L' : 'M'}${(edge + 16 * Math.sin(i * 1.3 + ph) - 6).toFixed(1)},${y.toFixed(1)} `; } F.setAttribute('d', fd);
+    // decoration only shows inside the water
+    P.setAttribute('transform', `translate(${px.toFixed(1)},0)`);
+    P.querySelectorAll('g').forEach(gd => { const m2 = /translate\((\d+)/.exec(gd.getAttribute('transform')); if (m2) gd.style.opacity = +m2[1] < edge - 10 ? 1 : 0; });
+    // once the pond is in, the same family comes back and swims across it under the card
+    const back = coverAt && t > coverAt + 120, sx = -60 + (Wd + 60 + GAP * (KIDS + 1)) * Math.min(1, (t - coverAt - 120) / 1300);
+    ducks.forEach((e, k) => {
+      const x = back ? sx - k * GAP * 0.8 + px : lead - k * GAP, y = back ? Hd * 0.8 + Math.sin(k * 1.7) * 6 : Y + Math.sin(k * 1.7) * 6, wet = back || x < edge + px - 4;
+      e.classList.toggle('swim', wet);
+      if (wet) swim(e, now / 100 + k * 1.3, 1); else waddle(e, (x / (16 * SC)) * Math.PI + k * .9, 1, 8);
+      e.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${SC.toFixed(2)})`);
+    });
+    if (!quacked && t > 120) { quacked = true; SFX.quack(); }
+    if (!popped && coverAt && t > coverAt - 60) { popped = true; SFX.splash(); lab.animate([{ opacity: 0, transform: 'translateY(30px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'forwards' }); }
+    if (!started && coverAt && t > coverAt + 80) { started = true; startLevel(n, mode); }
+    if (t > T_OUT0 && !lab.dataset.out) { lab.dataset.out = 1; lab.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(60px) rotate(4deg)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }); }
+    if (t < T_OUT0 + T_OUT) requestAnimationFrame(step);
+    else { tr.hidden = true; delete lab.dataset.out; sv.innerHTML = ''; transBusy = false; if (G) G.t0 = performance.now(); }
+  }
+  requestAnimationFrame(step);
+}
+// ---------- play state ----------
+const svg = $('b'), W = COLS * S, H = ROWS * S;
+svg.setAttribute('viewBox', `-12 -16 ${W + 24} ${H + 28}`);
+let G = null; // current game
+const TIPS = {
+  t1: 'Chạm vào một <b>đàn vịt</b>: vịt mẹ đội nón dẫn cả đàn đi thẳng theo hướng mỏ. Đường phía trước phải trống tới mép bàn, <b>kể cả thân đàn mình</b>. Bị chặn thì mất 1 tim.',
+  t2: '<b>Bụi cỏ</b> làm đàn vịt rẽ theo <b>mũi tên</b> ở góc. Mỗi khi một đàn đi qua, bụi cỏ <b>xoay 90°</b>, nên thứ tự đi rất quan trọng.',
+  t3: '<b>Kênh nước</b>: vịt bước xuống là bơi theo chiều nước chảy và ra ở chỗ có <b>vệt nước</b>. Kênh không chặn và không xoay.',
+  t4: 'Từ giờ có thể <b>bị kẹt</b> nếu đi sai thứ tự. Kẹt thì dùng <b>Hoàn tác</b> (mất 1 tim) hoặc <b>Gợi ý</b>.',
+};
+function startLevel(n, mode) {
+  closeModal();
+  const lv = mode === 'daily' ? dailyLevel() : getLevel(n);
+  const th = THEMES[(mode === 'daily' ? 1 : Math.floor((n - 1) / CHAP)) % THEMES.length];
+  G = { n, mode, lv, th, lives: 3, hist: [], combo: 0, bestCombo: 0, lastOk: -9, done: false, hintCells: null, t0: performance.now() };
+  G.water = lv.water.slice();
+  G.mirrors = []; lv.mk.forEach((k, c) => { if (k >= 0) G.mirrors.push({ cell: c, kind: k, rot: k === 0 ? -45 : 45 }); });
+  G.groups = lv.fams.map((f, i) => ({ i, dir: f.dir, cells: f.cells.slice(), n: f.cells.length, state: 'idle', trav: 0, sx: 0, sy: 0, shake: 0, wet: false }));
+  colourFamilies(G.groups, COLS, ROWS);
+  G.groups.forEach(g => g.path = buildPath(g, null));
+  regrid();
+  const m = levelMeta(n);
+  $('pLvl').textContent = mode === 'daily' ? 'Thử thách ngày' : `Màn ${n}${m.tag === 'rest' ? ' · màn nghỉ' : m.tag === 'hard' ? ' · màn khó' : ''}`;
+  const tipKey = mode === 'daily' ? null : m.kind || (n === 4 ? 't4' : null);
+  if (tipKey) { $('tip').innerHTML = TIPS[tipKey]; $('tip').hidden = false; } else $('tip').hidden = true;
+  screen('play'); render(); hud();
+  if (m.kind === 't1' && mode !== 'daily') setTimeout(() => showHint(true), 400);
+}
+function regrid() { G.grid = new Array(N).fill(null); G.groups.forEach(g => { if (g.state === 'idle') g.cells.forEach(c => G.grid[c] = g); }); }
+function mirrorAt(c) { return G.mirrors.find(m => m.cell === c); }
+function occArr() { const o = new Int16Array(N).fill(-1); G.groups.forEach(g => { if (g.state === 'idle') g.cells.forEach(c => o[c] = g.i); }); return o; }
+function mkArr() { const mk = new Array(N).fill(-1); G.mirrors.forEach(m => mk[m.cell] = m.kind); return mk; }
+function traceG(g) { return GEN.trace(G.water, mkArr(), occArr(), g); }
+function buildPath(g, exit) {
+  const pts = g.cells.slice().reverse().map(c => ctr(...cxy(c)));
+  let [x, y] = cxy(g.cells[0]), d = g.dir;
+  if (exit) { exit.cells.forEach(c => pts.push(ctr(...cxy(c)))); if (exit.cells.length) [x, y] = cxy(exit.cells[exit.cells.length - 1]); d = exit.dir; }
+  for (let k = 1; k <= g.n + 1; k++) pts.push(ctr(x + DX[d] * k, y + DY[d] * k));
+  const p = smoothPath(pts);
+  g.s0 = g.cells.map((c, k) => p.mark[g.n - 1 - k]);
+  return p;
+}
+function ribbon(g) {
+  const pts = g.cells.slice().reverse().map(c => ctr(...cxy(c)));
+  if (pts.length < 2) return '';
+  const p = smoothPath(pts);
+  let d = ''; for (let i = 0; i < p.P.length; i += 2) d += (d ? 'L' : 'M') + p.P[i][0].toFixed(1) + ',' + p.P[i][1].toFixed(1);
+  const e = p.P[p.P.length - 1]; d += 'L' + e[0].toFixed(1) + ',' + e[1].toFixed(1);
+  return `<path d="${d}" stroke="${g.col}" stroke-opacity=".32" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+}
+function render() {
+  const th = G.th;
+  svg.innerHTML = defsArt() +
+    `<rect x="-12" y="-6" width="${W + 24}" height="${H + 18}" rx="14" fill="${th.base}"/><rect x="-12" y="-12" width="${W + 24}" height="${H + 18}" rx="14" fill="${th.frame}"/>` +
+    [[-6, -6], [W + 6, -6], [-6, H + 2], [W + 6, H + 2]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${th.deco}"/>`).join('') +
+    `<rect width="${W}" height="${H}" fill="${th.grout}"/>` +
+    Array.from({ length: N }, (_, i) => { const x = i % COLS, y = (i / COLS) | 0, t = th.tiles[(x + y) % 2]; return `<rect x="${x * S + 1.5}" y="${y * S + 2.5}" width="${S - 3}" height="${S - 3}" rx="6" fill="${mixHex(t, '#000000', .14)}"/><rect x="${x * S + 1.5}" y="${y * S + 1}" width="${S - 3}" height="${S - 3.5}" rx="6" fill="${t}"/><rect x="${x * S + 3}" y="${y * S + 2}" width="${S - 6}" height="${S * 0.45}" rx="5" fill="url(#tileG)"/>`; }).join('') +
+    canalSvg(G.water, COLS, ROWS) + `<g id="beds"></g><g id="mir"></g><g id="hint"></g><g id="pieces"></g><g id="fx"></g><g id="pfx"></g>`;
+  const beds = svg.querySelector('#beds'), mir = svg.querySelector('#mir');
+  G.mirrors.forEach(m => { const [x, y] = ctr(...cxy(m.cell)); m.el = el('g', { transform: `translate(${x},${y})` }, bushSvg()); m.el.querySelector('.blade').setAttribute('transform', `rotate(${m.rot})`); mir.appendChild(m.el); });
+  G.groups.forEach(g => {
+    if (g.state === 'gone') return;
+    if (g.state === 'idle') { g.bedEl = el('g', {}, ribbon(g)); beds.appendChild(g.bedEl); }
+    g.els = g.cells.map(() => el('g', {})); g.keys = [];
+  });
+  orderPieces(); G.groups.forEach(g => g.state !== 'gone' && place(g, performance.now() / 1000));
+  drawHintRing();
+}
+function orderPieces() { const pcs = svg.querySelector('#pieces'); if (!pcs) return; const all = []; G.groups.forEach(g => g.state !== 'gone' && g.els.forEach((e, k) => all.push({ e, y: g.y ? g.y[k] : 0 }))); all.sort((a, b) => a.y - b.y).forEach(o => pcs.appendChild(o.e)); }
+function place(g, time) {
+  g.y = g.y || [];
+  g.els.forEach((e, k) => {
+    let p, ang;
+    if (g.state === 'idle') {
+      p = ctr(...cxy(g.cells[k]));
+      if (k === 0) ang = ANG[g.dir] * Math.PI / 180; else { const a = cxy(g.cells[k]), b = cxy(g.cells[k - 1]); ang = Math.atan2(b[1] - a[1], b[0] - a[0]); }
+    } else { const s = g.s0[k] + g.trav; p = at(g.path, s); const a = at(g.path, s - 3), b = at(g.path, s + 3); ang = Math.atan2(b[1] - a[1], b[0] - a[0]); }
+    const sp = duckSprite(g, k, ang);
+    if (g.keys[k] !== sp.key) { e.innerHTML = `<ellipse class="rp" cx="0" cy="${k ? 7 : 10}" rx="${k ? 10 : 14}" ry="${k ? 3.2 : 4.5}" fill="#bfe6ff" stroke="#fff" stroke-width="1.4"/>` + sp.html + `<path class="rp wl" d="M${k ? -10 : -14},${k ? 7 : 10} A${k ? 10 : 14},${k ? 3.2 : 4.5} 0 0 0 ${k ? 10 : 14},${k ? 7 : 10}" fill="#bfe6ff" fill-opacity=".85" stroke="#fff" stroke-width="1.4"/>`; g.keys[k] = sp.key; }
+    const cx = Math.floor(p[0] / S), cy = Math.floor(p[1] / S), wc = cx >= 0 && cy >= 0 && cx < COLS && cy < ROWS && G.water[cy * COLS + cx] >= 0;
+    e.classList.toggle('swim', wc);
+    if (k === 0 && g.state === 'leaving' && wc && !g.wet) { g.wet = true; splashAt(p[0], p[1]); }
+    if (k === 0 && !wc) g.wet = false;
+    const moving = g.state === 'leaving', ph = moving ? (g.trav / S) * Math.PI + k * 0.9 : time * 4 + k * 1.6 + g.i;
+    const still = reduced() ? 0 : 1;
+    if (wc) {
+      // in a canal the duck swims: tail wags, no more waddling
+      swim(e, time * (moving ? 9 : 4) + k * 1.3 + g.i, (moving ? 1 : 0.5) * still);
+      if (moving && k === 0 && still && (g.wake === undefined || g.trav - g.wake > S * 0.45)) { g.wake = g.trav; addPart({ x: p[0] - Math.cos(ang) * 10, y: p[1] + 8 - Math.sin(ang) * 10, vx: 0, vy: 0, life: 0.8, grow: 2.4, html: `<ellipse rx="6" ry="2.4" fill="none" stroke="#ffffff" stroke-width="1.6"/>` }); }
+    } else waddle(e, ph, (moving ? 1 : (k === 0 ? 0.45 : 0.2)) * still, 8);
+    let nudge = 0; if (k === 0 && g.state === 'idle' && !reduced()) nudge = Math.max(0, Math.sin(time * 3 + g.i)) * 2;
+    const x = p[0] + g.sx + (k === 0 && g.state === 'idle' ? DX[g.dir] * nudge : 0), y = p[1] + g.sy + (k === 0 && g.state === 'idle' ? DY[g.dir] * nudge : 0);
+    g.y[k] = y;
+    let pop = 1; if (g.state === 'idle' && !reduced()) { const t = (performance.now() - G.t0 - g.i * 55 - k * 35) / 260; pop = t <= 0 ? 0 : t >= 1 ? 1 : 1 + 0.25 * Math.sin(t * Math.PI) * (1 - t) * 2 - (1 - t) * (1 - t) * 0.0 ; if (t < 1) pop = Math.max(0, Math.min(1.15, t < .7 ? t / .7 * 1.12 : 1.12 - (t - .7) / .3 * .12)); }
+    e.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${sp.rot.toFixed(1)}) scale(${(sp.sx * pop).toFixed(3)},${pop.toFixed(3)})`);
+  });
+}
+function hud() {
+  $('pLives').innerHTML = [0, 1, 2].map(i => HEART(i < G.lives, 26)).join('');
+  const n = G.groups.filter(g => g.state === 'idle').length; $('pLeft').textContent = `${n} đàn`;
+  $('pProg').style.width = Math.round(100 * (1 - n / G.groups.length)) + '%';
+  $('pHintN').textContent = save.hints; $('pHint').disabled = G.done;
+  $('pUndo').disabled = !G.hist.length || G.lives <= 1 || G.done;
+}
+// ---------- effects ----------
+const parts = [];
+function addPart(o) { const p = svg.querySelector('#pfx'); if (!p) return; o.e = el('g', {}, o.html); p.appendChild(o.e); o.t = 0; parts.push(o); }
+function splashAt(x, y) {
+  SFX.splash(); if (reduced()) return;
+  addPart({ x, y, vx: 0, vy: 0, life: 0.5, html: `<circle r="10" fill="none" stroke="#fff" stroke-width="3"/>`, grow: 1.8 });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; addPart({ x, y, vx: Math.cos(a) * 55, vy: Math.sin(a) * 55 - 30, g: 160, life: 0.45, html: `<circle r="2.6" fill="#d8f0ff" stroke="#4aa3dc" stroke-width="1"/>` }); }
+}
+function heartsAt(x, y, combo) {
+  SFX.quack(1 + Math.min(0.5, (combo - 1) * 0.12));
+  if (reduced()) return;
+  for (let i = 0; i < 4; i++) addPart({ x: x + (i - 1.5) * 8, y, vx: (i - 1.5) * 14, vy: -70 - i * 6, life: 0.8, html: `<path d="M0,5 L-4.5,0 Q-6.5,-3 -3.6,-4.6 Q-1.3,-5.6 0,-3 Q1.3,-5.6 3.6,-4.6 Q6.5,-3 4.5,0 Z" fill="${['#ef4b5f', '#ffb3c6', '#ffd54a', '#7fd0ff'][i]}"/>` });
+}
+function floatText(x, y, t, col) { y = Math.max(14, y); x = clamp(x, 50, W - 50); addPart({ x, y, vx: 0, vy: -40, life: 1, html: `<text text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="17" fill="${col || '#ffffff'}" stroke="#1F4E5A" stroke-width="3.4" paint-order="stroke">${t}</text>` }); }
+function confetti() { if (reduced()) return; for (let i = 0; i < 26; i++) addPart({ x: Math.random() * W, y: -10, vx: (Math.random() - .5) * 60, vy: 60 + Math.random() * 90, spin: (Math.random() - .5) * 400, life: 1.8, html: `<path d="M0,-6 Q4,0 0,6 Q-4,0 0,-6 Z" fill="${PAL[i % PAL.length].c}" opacity=".85"/>` }); }
+function stepParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; if (p.t >= p.life || !p.e.isConnected) { p.e.remove(); parts.splice(i, 1); continue; }
+    p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = p.t / p.life, sc = p.grow ? 1 + k * (p.grow - 1) : 1;
+    p.e.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${((p.spin || 0) * p.t).toFixed(0)}) scale(${sc.toFixed(2)})`); p.e.setAttribute('opacity', (1 - k * k).toFixed(2)); }
+}
+// ---------- hint: the solver picks a family that keeps the board solvable ----------
+function solveNow() {
+  const lv = { fams: G.groups.map(g => ({ dir: g.dir, cells: g.cells })), mk: mkArr(), water: G.water };
+  const st = { mk: Int8Array.from(mkArr()), occ: occArr(), alive: G.groups.map(g => g.state === 'idle' ? 1 : 0), left: G.groups.filter(g => g.state === 'idle').length };
+  return GEN.solve(lv, st, 40000).order;
+}
+function showHint(free) {
+  if (G.done) return;
+  if (!free && save.hints <= 0) { noHints(); return; }
+  const o = solveNow();
+  if (!o || !o.length) { toast('Bàn này đã kẹt · hãy Hoàn tác'); return; }
+  const g = G.groups[o[0].i]; G.hintCells = g.cells.slice(); G.hintG = g;
+  if (!free) { save.hints--; persist(); }
+  drawHintRing(); hud(); SFX.pop();
+}
+function drawHintRing() {
+  const h = svg.querySelector('#hint'); if (!h) return;
+  if (!G.hintCells || !G.hintG || G.hintG.state !== 'idle') { h.innerHTML = ''; return; }
+  h.innerHTML = G.hintCells.map(c => { const [x, y] = cxy(c); return `<rect class="hintRing" x="${x * S + 1}" y="${y * S + 1}" width="${S - 2}" height="${S - 2}" rx="9" fill="#fff6a8" fill-opacity=".55" stroke="#ffffff" stroke-width="3.5"/>`; }).join('') +
+    (() => { const [x, y] = ctr(...cxy(G.hintCells[0])); return `<g class="hintRing" transform="translate(${x + 12},${y + 16})"><path d="M0,0 L-3,-14 Q-3,-18 0,-18 Q3,-18 3,-14 L3,-6 L9,-5 Q13,-4 12,1 L10,10 L-1,10 Z" fill="#fff" stroke="#2b3a1e" stroke-width="2" stroke-linejoin="round" transform="rotate(-20)"/></g>`; })();
+}
+// ---------- tapping ----------
+const BULB_ART = `<svg class="art" width="96" height="96" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="7" fill="#FFE3A3"/><path d="M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="#1F4E5A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function noHints() {
+  const dailyOpen = save.daily.done !== dayStr();
+  const ways = [`Thắng 3 hoặc 5 màn liền · +1`, `Về tới tổ sen cuối chương · +3`, `Xong thử thách ngày · +1${dailyOpen ? ' <b>(hôm nay còn)</b>' : ''}`, `Chơi lại lần thứ 3 · tặng 1 gợi ý`];
+  modal(`${BULB_ART}<h2>Hết gợi ý rồi</h2><ul class="ways">${ways.map(w => `<li>${w}</li>`).join('')}</ul>`,
+    [{ t: 'Chơi tiếp', cls: 'pink' }, dailyOpen && G && G.mode !== 'daily' ? { t: 'Chơi thử thách ngày', fn: () => goLevel(0, 'daily') } : null].filter(Boolean));
+}
+function tap(g) {
+  if (!G || G.done || !g || g.state !== 'idle' || !$('veil').hidden) return;
+  const t = traceG(g);
+  if (!t.clear) {
+    G.lives--; g.shake = 0.5; SFX.bump(); buzz(40);
+    const fx = svg.querySelector('#fx'); const [hx, hy] = ctr(...cxy(g.cells[0]));
+    if (t.block !== undefined) { const [x, y] = cxy(t.block); fx.innerHTML = `<rect x="${x * S + 2}" y="${y * S + 2}" width="${S - 4}" height="${S - 4}" rx="7" fill="#ff3b3b" opacity=".55"/>`; }
+    floatText(hx, hy - 22, t.loop ? 'Đi vòng mãi!' : 'Quác! Bị chặn', '#ffd1d1');
+    setTimeout(() => { const f = svg.querySelector('#fx'); if (f) f.innerHTML = ''; }, 650);
+    hud();
+    if (G.lives <= 0) { G.done = true; setTimeout(lose, 650); }
+    return;
+  }
+  G.hist.push({ alive: G.groups.map(g2 => g2.state === 'idle'), kinds: G.mirrors.map(m => m.kind), rots: G.mirrors.map(m => m.rot) });
+  if (G.hintG === g) G.hintCells = null;
+  [...new Set(t.cells)].forEach(c => { const m = mirrorAt(c); if (m) { m.kind ^= 1; m.rot += 90; const b = m.el.querySelector('.blade'); b.style.transition = reduced() ? '' : 'transform .3s'; b.setAttribute('transform', `rotate(${m.rot})`); } });
+  g.path = buildPath(g, t); g.state = 'leaving'; g.trav = 0; if (g.bedEl) g.bedEl.remove();
+  const now = performance.now() / 1000; G.combo = now - G.lastOk < 1.5 ? G.combo + 1 : 1; G.lastOk = now; g.combo = G.combo; G.bestCombo = Math.max(G.bestCombo, G.combo);
+  if (G.combo >= 2) { const [hx, hy] = ctr(...cxy(g.cells[0])); floatText(hx, hy - 20, `Liên hoàn x${G.combo}`, '#ffe066'); }
+  regrid(); drawHintRing(); hud();
+  // stuck check: families remain but none can leave
+  const idle = G.groups.filter(x => x.state === 'idle');
+  if (idle.length && !idle.some(x => traceG(x).clear)) setTimeout(stuck, 900);
+  // the last family is on its way: show the win card soon, the ducks keep walking behind it
+  if (!idle.length) { const gg = G; setTimeout(() => { if (G === gg && !G.done) win(); }, 1600); }
+}
+const LOTUS_ART = `<svg class="art" width="160" height="96" viewBox="0 0 160 96" aria-hidden="true"><ellipse cx="80" cy="86" rx="62" ry="10" fill="#6DBE6A"/><path d="M80,86 C58,62 60,24 80,4 C100,24 102,62 80,86 Z" fill="#F28DB2"/><path d="M80,86 C46,80 26,54 28,30 C54,36 74,60 80,86 Z M80,86 C114,80 134,54 132,30 C106,36 86,60 80,86 Z" fill="#E0628F"/></svg>`;
+const BUSH_ICON = `<svg width="52" height="44" viewBox="0 0 86 70" aria-hidden="true"><path d="M8,56 L16,22 L22,56 M20,56 L30,10 L36,56 M34,56 L44,6 L50,56 M48,56 L58,12 L64,56 M62,56 L72,24 L78,56" fill="#BFE8A8" stroke="#2E6E56" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const HEART = (on, w = 22) => `<svg width="${w}" height="${Math.round(w * .92)}" viewBox="-12 -11 24 22" aria-hidden="true"><path d="M0,9 L-8.5,0 Q-12,-5 -7,-8.5 Q-2.5,-10.5 0,-5.5 Q2.5,-10.5 7,-8.5 Q12,-5 8.5,0 Z" fill="${on ? '#E0628F' : '#CDE7DF'}"/></svg>`;
+function stuck() {
+  if (!G || G.done) return;
+  const canUndo = G.lives > 1;
+  modal(`<div class="sheetHead"><div class="ic">${BUSH_ICON}</div><div><h2>Kẹt rồi!</h2><p style="margin:0">Bụi cỏ đã xoay chặn hết lối ra. Lùi một bước hoặc thử thứ tự khác.</p></div></div>
+    <div class="note2">${[0, 1, 2].filter(i => i < G.lives).map(() => HEART(1)).join('')}<span>Còn ${G.lives} tim${canUndo ? ' · hoàn tác tốn 1 tim' : ''}</span></div>`,
+    [canUndo ? { t: 'Hoàn tác', cls: 'pink', fn: undo } : null, [{ t: 'Chơi lại', fn: retry }, { t: `Gợi ý (${save.hints})`, fn: () => { if (canUndo) { undo(); setTimeout(() => showHint(false), 200); } else retry(); } }]].filter(Boolean), { sheet: true });
+}
+function undo() {
+  if (!G.hist.length || G.lives <= 1 || G.done) return;
+  const h = G.hist.pop(); G.lives--;
+  G.groups.forEach((g, i) => { if (h.alive[i]) { g.state = 'idle'; g.trav = 0; g.path = buildPath(g, null); g.shake = 0; } });
+  G.mirrors.forEach((m, i) => { m.kind = h.kinds[i]; m.rot = h.rots[i]; });
+  regrid(); render(); hud(); toast('Đã hoàn tác · -1 tim');
+}
+function retry() { const n = G.n, mode = G.mode; if (mode === 'main') { save.tries[n] = (save.tries[n] || 0) + 1; persist(); } startLevel(n, mode); if (mode === 'main' && save.tries[n] === 3) { toast('Tặng 1 gợi ý miễn phí'); setTimeout(() => showHint(true), 500); } }
+function lose() {
+  if (G.mode === 'main') { save.r = clamp(save.r - 0.4, 0, 9); save.lossRow++; if (save.lossRow >= 2) save.r = clamp(save.r - 0.4, 0, 9); save.winRow = 0; persist(); }
+  buzz([60, 60, 60]);
+  const tryN = (save.tries[G.n] || 0) + 1, gift = G.mode === 'main' && tryN === 3;
+  modal(`<div class="hearts0">${HEART(0, 46)}${HEART(0, 58)}${HEART(0, 46)}</div><h2>Hết tim rồi!</h2><p>Đàn vịt vẫn đợi bạn. Bàn chơi giữ nguyên, thử thứ tự khác nhé.</p>${G.mode === 'main' ? `<span class="reward">${gift ? 'Lần này tặng 1 gợi ý miễn phí' : 'Các ao sau sẽ dễ hơn một chút'}</span>` : ''}`,
+    [{ t: 'Chơi lại', cls: 'pink', fn: retry }, [{ t: 'Bản đồ', fn: () => screen('map') }, { t: 'Trang chính', fn: () => screen('home') }]]);
+}
+function win() {
+  if (G.done) return; G.done = true; SFX.win(); confetti(); hud();
+  const stars = G.lives, rewards = [];
+  if (G.mode === 'daily') {
+    const today = dayStr();
+    if (save.daily.done !== today) { save.daily.streak++; save.daily.done = today; save.daily.hist = (save.daily.hist || []).concat(today).slice(-30); save.hints++; rewards.push('+1 gợi ý'); if (save.daily.streak % 7 === 0 && save.daily.freeze < 2) { save.daily.freeze++; rewards.push('+1 khăn giữ chuỗi'); } }
+    persist();
+    modal(`${LOTUS_ART}<h2>Xong thử thách ngày!</h2>${starsHtml(stars)}<p>Chuỗi ${save.daily.streak} ngày liền</p>${rewards.length ? `<span class="reward">${rewards.join(' · ')}</span>` : ''}`, [{ t: 'Xem chuỗi ngày', cls: 'pink', fn: () => screen('daily') }, { t: 'Về trang chính', fn: () => screen('home') }]);
+    return;
+  }
+  const n = G.n;
+  save.stars[n] = Math.max(save.stars[n] || 0, stars);
+  const tierBefore = tierOf(skill10());
+  const lost = 3 - stars; save.r = clamp(save.r + (lost === 0 ? 0.35 : lost === 1 ? 0.15 : 0), 0, 9); save.lossRow = 0; save.winRow++;
+  if (save.winRow === 3 || save.winRow === 5) { save.hints++; rewards.push(`Thắng ${save.winRow} màn liền · +1 gợi ý`); }
+  const nest = n % CHAP === 0 && save.lvl <= n;
+  save.lvl = Math.max(save.lvl, n + 1);
+  if (nest) { save.nests++; save.hints += 3; }
+  persist();
+  setTimeout(() => { try { getLevel(n + 1); } catch (e) {} }, 300); // prepare the next level while the win card is up
+  const next = () => goLevel(n + 1, 'main');
+  const tierAfter = tierOf(skill10());
+  if (tierAfter !== tierBefore) rewards.push(`Ao kế tiếp ${TIERS.indexOf(tierAfter) > TIERS.indexOf(tierBefore) ? 'khó hơn' : 'dễ hơn'} · ${tierAfter}`);
+  else if (levelMeta(n + 1).tag === 'rest') rewards.push('Ao kế tiếp là màn nghỉ');
+  const combo = G.bestCombo >= 2 ? ` · Liên hoàn x${G.bestCombo}` : '';
+  if (nest) { const nx = THEMES[(n / CHAP) % THEMES.length]; modal(`${LOTUS_ART}<h2>Về tới tổ sen!</h2><p>Hết chương ${n / CHAP}. Nhận <b>3 gợi ý</b>.</p><p>Chương tiếp theo: <b>${nx.name}</b></p>`, [{ t: 'Mở chương mới', cls: 'pink', fn: next }, { t: 'Xem bản đồ', fn: () => screen('map') }]); }
+  else modal(`${LOTUS_ART}<h2>Cả nhà về tổ!</h2>${starsHtml(stars)}<p>${stars === 3 ? 'Không mất tim nào' : 'Còn ' + stars + ' tim'}${combo}</p>${rewards.length ? `<span class="reward">${rewards.join('<br>')}</span>` : ''}`,
+    [{ t: `Màn ${n + 1}`, cls: 'pink', fn: next }, { t: 'Bản đồ', fn: () => screen('map') }]);
+}
+svg.addEventListener('pointerdown', e => {
+  if (!G) return; ac();
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const x = Math.floor(p.x / S), y = Math.floor(p.y / S);
+  if (x >= 0 && y >= 0 && x < COLS && y < ROWS) tap(G.grid[y * COLS + x]);
+});
+
+// ---------- loop ----------
+let last = performance.now(), frameN = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; frameN++;
+  if (!$('play').hidden && G) {
+    G.groups.forEach(g => {
+      if (g.state === 'gone') return;
+      if (g.state === 'leaving') {
+        g.trav += dt * S / STEP;
+        if (g.s0[g.n - 1] + g.trav > g.path.L[g.path.L.length - 1] - 4) {
+          g.state = 'gone'; g.els.forEach(e => e.remove());
+          const e = g.path.P[g.path.P.length - 1]; heartsAt(clamp(e[0], 10, W - 10), clamp(e[1], 10, H - 10), g.combo || 1);
+          hud(); if (!G.done && G.groups.every(x => x.state === 'gone')) setTimeout(win, 250);
+          return;
+        }
+      }
+      if (g.shake > 0) { g.shake -= dt; const s = Math.sin(g.shake * 60) * 6 * g.shake; g.sx = DX[g.dir] * s; g.sy = DY[g.dir] * s; } else g.sx = g.sy = 0;
+      place(g, now / 1000);
+    });
+    stepParts(dt);
+    if (frameN % 6 === 0) orderPieces();
+  }
+  if (!$('home').hidden) homeDucks.forEach(d => { waddle(d.e, now / 1000 * 6 + d.i * 0.9, reduced() ? 0 : 1, 8); const bob = reduced() ? 0 : Math.sin(now / 700 + d.i) * 3; d.w.setAttribute('transform', `translate(${d.x + (reduced() ? 0 : Math.sin(now / 1800) * 8)},${d.y + bob}) scale(${d.sc})`); });
+  requestAnimationFrame(frame);
+}
+
+// ---------- buttons, pause, settings, daily screen ----------
+function settings(back) {
+  modal(`<h2>Cài đặt</h2>
+    <label>Âm thanh <input type="checkbox" id="sSnd" ${save.sound ? 'checked' : ''}></label>
+    <label>Rung <input type="checkbox" id="sVib" ${save.vib ? 'checked' : ''}></label>
+    <label>Hiệu ứng chuyển động <input type="checkbox" id="sMot" ${save.motion ? 'checked' : ''}></label>
+    <div class="diff"><div class="dh"><b>Độ khó của bạn</b><span>${tierOf(skill10())} · ${skill10()}/10</span></div><div class="meter"><i style="width:${skill10() * 10}%"></i></div><small>Tự chỉnh theo cách bạn chơi: thắng gọn thì ao sau khó hơn, kẹt hay hết tim thì dễ hơn.</small></div>
+    <p style="font-size:13px">Tiến trình được lưu trên máy này.</p>`,
+    [{ t: 'Xong', cls: 'pink', fn: back || null }, { t: 'Xoá tiến trình…', fn: () => modal('<h2>Xoá tiến trình?</h2><p>Mất hết sao, tổ vịt và chuỗi ngày. Không lấy lại được.</p>', [{ t: 'Giữ lại', cls: 'pink' }, { t: 'Xoá hết', fn: () => { save = fresh(); persist(); screen('home'); } }]) }]);
+  $('sSnd').onchange = e => { save.sound = e.target.checked ? 1 : 0; persist(); };
+  $('sVib').onchange = e => { save.vib = e.target.checked ? 1 : 0; persist(); if (save.vib) buzz(30); };
+  $('sMot').onchange = e => { save.motion = e.target.checked ? 1 : 0; document.documentElement.classList.toggle('rm', !save.motion); persist(); };
+}
+function pause() {
+  if (!G || G.done) { screen('home'); return; }
+  modal(`<h2>Nghỉ chút nhé</h2><p>${G.mode === 'daily' ? 'Thử thách ngày' : 'Màn ' + G.n} · còn ${G.groups.filter(g => g.state === 'idle').length} đàn</p>`,
+    [{ t: 'Chơi tiếp', cls: 'pink' }, [{ t: 'Chơi lại', fn: retry }, { t: 'Cài đặt', fn: () => settings(pause) }], { t: 'Về trang chính', fn: () => screen('home') }]);
+}
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+function drawDaily() {
+  checkStreak();
+  $('dNum').textContent = save.daily.streak;
+  $('dFreeze').textContent = `Khăn giữ chuỗi: còn ${save.daily.freeze} cái`;
+  const today = dayStr(), now = new Date(); let h = '';
+  for (let k = -4; k <= 2; k++) {
+    const d = new Date(now.getTime() + k * 864e5), s = dayStr(d);
+    const cls = s === today ? (save.daily.done === today ? 'ok' : 'today') : (save.daily.hist || []).includes(s) ? 'ok' : (save.daily.frz || []).includes(s) ? 'frz' : '';
+    const icon = cls === 'ok' ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>' : cls === 'frz' ? '<svg width="20" height="16" viewBox="0 0 24 20"><path d="M2 6 Q12 2 22 6 L20 10 Q12 7 4 10 Z M14 9 L17 18 L13 17 L11 9 Z" fill="#E0628F"/></svg>' : '';
+    h += `<div class="day ${cls}${s === today ? ' today' : ''}"><i>${icon}</i>${s === today ? 'Nay' : DOW[d.getDay()]}</div>`;
+  }
+  $('dWeek').innerHTML = h;
+  const done = save.daily.done === today;
+  $('dPlay').innerHTML = `<b style="font-size:28px">${done ? 'Chơi lại bàn hôm nay' : 'Chơi bàn hôm nay'}</b>${done ? '<small>Hôm nay đã xong, giữ chuỗi rồi</small>' : ''}`;
+}
+$('hPlay').onclick = () => goLevel(save.lvl, 'main');
+$('hMap').onclick = () => screen('map');
+$('hDaily').onclick = () => screen('daily');
+$('dPlay').onclick = () => goLevel(0, 'daily');
+$('dBack').onclick = () => screen('home');
+$('hSet').onclick = () => settings();
+$('mBack').onclick = () => screen('home');
+$('pBack').onclick = pause;
+$('pRetry').onclick = retry;
+$('pUndo').onclick = undo;
+$('pHint').onclick = () => showHint(false);
+document.documentElement.classList.toggle('rm', !save.motion);
+screen('home'); requestAnimationFrame(frame);
+window.__lumi = { get G() { return G; }, get save() { return save; }, tap: i => tap(G.groups[i]), solve: solveNow, startLevel, screen, goLevel, lose, noHints, settings, win };</script></body></html>

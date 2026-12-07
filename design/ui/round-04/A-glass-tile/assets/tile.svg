@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+<defs>
+  <linearGradient id="water" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#e2f7f8"/><stop offset=".55" stop-color="#c3e9ee"/><stop offset="1" stop-color="#a9dde4"/></linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f1fbfc"/><stop offset="1" stop-color="#cfecf0"/></linearGradient>
+  <linearGradient id="cell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".62"/><stop offset="1" stop-color="#ffffff" stop-opacity=".28"/></linearGradient>
+  <radialGradient id="sheen" cx=".28" cy=".18" r=".7"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<!-- drop shadow -->
+<rect x="72" y="126" width="456" height="456" rx="62" fill="#0d7186" opacity=".2" filter="url(#soft)"/>
+<!-- outer rim line + white glass rim -->
+<rect x="66" y="116" width="468" height="468" rx="64" fill="#3f93a8"/>
+<rect x="69" y="119" width="462" height="462" rx="61" fill="url(#rim)"/>
+<!-- inner water -->
+<rect x="83" y="133" width="434" height="434" rx="48" fill="url(#water)" stroke="#3f93a8" stroke-opacity=".45" stroke-width="2"/>
+<rect x="83" y="133" width="434" height="434" rx="48" fill="url(#sheen)"/>
+<rect x="95" y="145" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="200" y="145" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="305" y="145" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="410" y="145" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="95" y="250" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="200" y="250" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="305" y="250" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="410" y="250" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="95" y="355" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="200" y="355" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="305" y="355" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="410" y="355" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="95" y="460" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="200" y="460" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="305" y="460" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/><rect x="410" y="460" width="95" height="95" rx="22" fill="url(#cell)" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/>
+<!-- grid joints -->
+<g fill="#3f93a8" opacity=".35"><circle cx="195" cy="245" r="3.5"/><circle cx="300" cy="245" r="3.5"/><circle cx="405" cy="245" r="3.5"/><circle cx="195" cy="350" r="3.5"/><circle cx="300" cy="350" r="3.5"/><circle cx="405" cy="350" r="3.5"/><circle cx="195" cy="455" r="3.5"/><circle cx="300" cy="455" r="3.5"/><circle cx="405" cy="455" r="3.5"/></g>
+<!-- rim glints -->
+<path d="M96 196 Q98 138 152 130" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+<path d="M90 236 L90 214" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+<path d="M506 520 Q502 560 462 566" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+</svg>

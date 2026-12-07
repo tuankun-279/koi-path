@@ -1,0 +1,222 @@
+using System;
+using KoiPath.Core;
+using KoiPath.Game;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace KoiPath.UI
+{
+    /// <summary>
+    /// Which screen is up (home or play) and the app-level sheets above both: daily challenge, settings and the reset
+    /// confirm. The game opens on the home screen (mockup flow: home -> play -> result -> next level or home).
+    /// </summary>
+    public sealed class AppFlow : MonoBehaviour
+    {
+        public PlayController Game;
+        public GameObject PlayScreen;
+        public HomeView Home;
+        public ModalView Sheet;
+        public ScreenWipe Wipe;
+
+        [Header("Sheet icons")]
+        public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon;
+
+        bool _wired;
+        Action _afterSettings;
+        float _now;
+        WinResult _win;
+        float _winAt;
+        float _holdIntroUntil = -10;
+        AdPacing _ads;
+        bool _languageWired;
+        bool _adDue;
+
+        // the clock of the last frame step (tools drive the game with their own clock)
+        double Clock => _now > 0 ? _now : Time.unscaledTimeAsDouble;
+
+        GameFlow Flow => Game.Flow;
+
+        void Start()
+        {
+            if (Game.Flow == null) Game.Boot(null);
+            Wire();
+            ShowHome();
+        }
+
+        /// <summary>Hook the screens together (Start calls it; tools that run without play mode call it too).</summary>
+        public void Wire()
+        {
+            if (_wired) return;
+            _wired = true;
+            Home.Init();
+            Home.PlayRequested += () => Navigate(() => StartMain(Flow.NextLevel), (RectTransform)Home.PlayButton.transform);
+            Home.DailyRequested += OpenDaily;
+            Home.SettingsRequested += () => OpenSettings(null);
+            Game.Modals.HomeRequested += () => Navigate(ShowHome);
+            Game.Modals.SettingsRequested += () => OpenSettings(null);
+            Game.Result.HomeRequested += ShowHome;
+            Game.Result.StreakRequested += () => { ShowHome(); OpenDaily(); };
+            // the level-clear interstitial shows when the player leaves the result screen, if the pacing says so
+            _ads = new AdPacing(Time.realtimeSinceStartupAsDouble, UnityEngine.Random.Range);
+            Game.Result.Navigate = a => AfterAd(() => Navigate(a));
+            Game.Result.NextLevel = n => AfterAd(() => NextLevel(n));
+            Game.Result.WinIntercept = OnWin;
+            Game.Event += OnEvent;
+            Game.Stepped += Tick;
+        }
+
+        void Tick(float now)
+        {
+            _now = now;
+            Home.Tick(now);
+            Sheet.Tick(now);
+            if (_win != null && now >= _winAt)
+            {
+                // M4 then M1: the result opens from the board centre
+                var win = _win;
+                _win = null;
+                Wipe.Ripple(Wipe.PointOf((RectTransform)Game.Board.transform), () => Game.Result.Show(win, _now),
+                    () => (RectTransform)Game.Result.transform, now);
+            }
+            if (Wipe != null) Wipe.Tick(now);
+        }
+
+        // ---------- transitions ----------
+
+        /// <summary>The player turned motion off in Settings: screens switch at once.</summary>
+        bool Animate => Wipe != null && Flow.Save.Motion != 0;
+
+        /// <summary>M1: run <paramref name="switchTo"/> under the ripple wipe opened from <paramref name="from"/> (the pressed button).</summary>
+        public void Navigate(Action switchTo, RectTransform from = null)
+        {
+            if (!Animate) { switchTo(); return; }
+            if (Wipe.Busy) return;
+            if (from == null && EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
+                from = EventSystem.current.currentSelectedGameObject.transform as RectTransform;
+            Wipe.Ripple(Wipe.PointOf(from), switchTo, CurrentScreen, _now);
+        }
+
+        RectTransform CurrentScreen()
+        {
+            if (Home.gameObject.activeSelf) return (RectTransform)Home.transform;
+            if (Game.Result.gameObject.activeSelf) return (RectTransform)Game.Result.transform;
+            return (RectTransform)PlayScreen.transform;
+        }
+
+        /// <summary>M2: the next main level arrives on the koi current; the board intro waits for the tide to drain.</summary>
+        public void NextLevel(int n)
+        {
+            if (!Animate) { Flow.StartMain(n, Clock); return; }
+            if (Wipe.Busy) return;
+            Wipe.Current(n, Levels.ChapterOf(n) + 1, () =>
+            {
+                _holdIntroUntil = _now + 1.0f;
+                Game.Result.gameObject.SetActive(false);
+                Flow.StartMain(n, Clock);
+            }, null, _now);
+        }
+
+        void OnWin(WinResult r, float now)
+        {
+            _ads.Rules = RemoteRules.Ads;
+            _adDue = _ads.OnWin(r, Time.realtimeSinceStartupAsDouble);
+            if (!Animate) { Game.Result.Show(r, now); return; }
+            // M4: light sweep, pearls pulse, bubbles; the result opens 560 ms later
+            Game.Board.ClearSweep(now);
+            if (Game.Hud != null) Game.Hud.PulsePearls(now);
+            _win = r;
+            _winAt = now + 0.56f;
+        }
+
+        void AfterAd(Action then)
+        {
+            if (!_adDue) { then(); return; }
+            _adDue = false;
+            if (InterstitialAds.TryShow(then)) _ads.AdShown(Time.realtimeSinceStartupAsDouble);
+        }
+
+        void OnEvent(GameEvent e)
+        {
+            if (e.Kind != GameEventKind.LevelStarted || _holdIntroUntil < _now) return;
+            Game.Board.DelayIntro(_holdIntroUntil);
+            if (Game.Hud != null) Game.Hud.DelayIntro(_holdIntroUntil);
+            _holdIntroUntil = -10;
+        }
+
+        public void ShowHome()
+        {
+            Sheet.Close();
+            PlayScreen.SetActive(false);
+            Home.SetSheet(false);
+            Home.Show();
+            Flow.OnHomeShown();
+        }
+
+        public void StartMain(int n)
+        {
+            Sheet.Close();
+            Home.gameObject.SetActive(false);
+            PlayScreen.SetActive(true);
+            Flow.StartMain(n, Clock);
+        }
+
+        public void StartDaily()
+        {
+            Sheet.Close();
+            Home.gameObject.SetActive(false);
+            PlayScreen.SetActive(true);
+            Flow.StartDaily(Clock);
+        }
+
+        // ---------- sheets ----------
+
+        public void OpenDaily()
+        {
+            bool done = Flow.DailyDoneToday;
+            var s = Flow.Save;
+            Sheet.Begin(Loc.T(GameText.DailyTitle), done ? Loc.T(GameText.TodayKept) : null, Loc.F(GameText.Freezes, s.Daily.Freeze),
+                DailyIcon, UiRole.Accent, _now);
+            Sheet.Week.gameObject.SetActive(true);
+            Sheet.Week.Fill(s, DateTime.Now);
+            Sheet.Primary.Set(Loc.T(done ? GameText.PlayAgain : GameText.PlayToday), PlayIcon,
+                () => Navigate(StartDaily, (RectTransform)Sheet.Primary.transform));
+            Sheet.Link.Set(Loc.T(GameText.Close), null, Sheet.Close);
+            Sheet.Done();
+        }
+
+        /// <summary>Settings; when opened from the pause sheet that sheet stays below and shows again on Done.</summary>
+        public void OpenSettings(Action after)
+        {
+            if (!_languageWired)
+            {
+                _languageWired = true;
+                // re-open so the sheet's own texts follow; the home screen below refreshes too
+                Sheet.Settings.LanguageChanged += () =>
+                {
+                    if (Home.gameObject.activeSelf) Home.Refresh();
+                    if (Game.Modals != null) Game.Modals.Relabel();
+                    OpenSettings(_afterSettings);
+                };
+            }
+            _afterSettings = after;
+            Sheet.Begin(Loc.T(GameText.Settings), null, null, null, UiRole.Accent, _now);
+            Sheet.Settings.gameObject.SetActive(true);
+            Sheet.Settings.Fill(Flow);
+            Sheet.Primary.Set(Loc.T(GameText.Done), null, () => { Sheet.Close(); _afterSettings?.Invoke(); });
+            Sheet.Link.Set(Loc.T(GameText.ResetProgress), null, OpenReset);
+            Sheet.Done();
+        }
+
+        void OpenReset()
+        {
+            Sheet.Begin(Loc.T(GameText.ResetTitle), Loc.T(GameText.ResetText), null, ResetIcon, UiRole.Negative, _now);
+            Sheet.Primary.Set(Loc.T(GameText.Keep), null, () => OpenSettings(_afterSettings));
+            Sheet.Wide.Set(Loc.T(GameText.ResetAll), null, () =>
+            {
+                Flow.ResetProgress();
+                ShowHome();
+            });
+            Sheet.Done();
+        }
+    }
+}

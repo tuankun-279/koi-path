@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs><filter id="ps" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#0d7186" flood-opacity=".18"/></filter></defs>
+<g filter="url(#ps)">
+<path d="M135 501 V391 H245 V281 H355 V150" fill="none" stroke="#f6bb5c" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path d="M135 501 V391 H245 V281 H355 V150" fill="none" stroke="#ffe2ad" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><circle cx="135" cy="501" r="12" fill="#f6bb5c"/><circle cx="135" cy="501" r="6" fill="#fffaf0"/>
+<path d="M355 391 V501 H486" fill="none" stroke="#8cc0ee" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/><path d="M355 391 V501 H486" fill="none" stroke="#d3e8fb" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><circle cx="355" cy="391" r="12" fill="#8cc0ee"/><circle cx="355" cy="391" r="6" fill="#fffaf0"/>
+</g>
+</svg>

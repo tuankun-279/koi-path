@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - B Clay Canal</title>
+<meta name="viewport" content="width=600">
+<style>
+  /* Direction B "Clay Canal": a red school rides a puffy clay channel that climbs in right-angle steps
+     and leaps through a clay Dragon Gate on a cliff. Stage is 600x600, logo fills ~560 px. */
+  html, body { margin: 0; width: 600px; height: 600px; background: transparent; overflow: hidden; }
+  html.bg, html.bg body { background: #eaf8f8; }
+  .stage { position: relative; width: 600px; height: 600px; transform: translateX(-20px); }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* turntable pucks at the four corners */
+  .puck { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+          animation: spin 3.6s cubic-bezier(.3,1.4,.5,1) infinite; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } 100% { transform: rotate(180deg); } }
+  .puck img { width: 120px; height: 120px; display: block; }
+
+  /* fish ride the channel centre line */
+  .fish { position: absolute; left: 0; top: 0; width: 0; height: 0;
+          offset-path: path('M150 525 V473 A28 28 0 0 1 178 445 H257 A28 28 0 0 0 285 417 V348 A28 28 0 0 1 313 320 H392 A28 28 0 0 0 420 292 V20');
+          offset-rotate: auto 90deg; offset-distance: var(--d);
+          animation: glide 1.8s infinite; }
+  @keyframes glide {
+    0%   { offset-distance: calc(var(--d) - 24px); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    62%  { offset-distance: var(--d); animation-timing-function: ease-in-out; }
+    100% { offset-distance: calc(var(--d) - 24px); }
+  }
+  .fish .s { position: absolute; left: 0; top: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+  .pic { position: absolute; display: block; }
+  .tint { filter: url(#t); }
+  .glow { filter: drop-shadow(0 0 .8px rgba(140,34,20,.9)) drop-shadow(0 0 2.5px #ffffff) drop-shadow(0 0 1px #ffffff) drop-shadow(2px 6px 4px rgba(13,113,134,.35)); }
+
+  /* fry: box 52x78 at left -26, top -28 (100 px cell) */
+  .fry .pic { left: -26px; top: -28px; width: 52px; height: 78px; }
+
+  /* leader: wrapper translate(0,-26px); body 84x119 at -42,-52; tail 72x66 at -36,58 */
+  .lead { animation-name: leap; }
+  @keyframes leap {
+    0%   { offset-distance: calc(var(--d) - 26px); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    62%  { offset-distance: var(--d); animation-timing-function: ease-in-out; }
+    100% { offset-distance: calc(var(--d) - 26px); }
+  }
+  .lead .w { position: absolute; left: 0; top: 0; transform: translateY(-26px); }
+  .lead .body { left: -42px; top: -52px; width: 84px; height: 119px; }
+  .lead .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px;
+                transform-origin: 50% 4px; animation: swing .9s ease-in-out infinite alternate; transform: rotate(-8deg); }
+  .lead .tail .pic { left: 0; top: 0; width: 72px; height: 66px; }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+  .airborne { filter: drop-shadow(0 0 .8px rgba(140,34,20,.9)) drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 1px #ffffff) drop-shadow(8px 20px 7px rgba(13,113,134,.35)); }
+
+  /* chevron cue just in front of the leader's nose */
+  .cue { position: absolute; left: 0; top: 0; width: 0; height: 0;
+         offset-path: path('M150 525 V473 A28 28 0 0 1 178 445 H257 A28 28 0 0 0 285 417 V348 A28 28 0 0 1 313 320 H392 A28 28 0 0 0 420 292 V0');
+         offset-rotate: auto 90deg; offset-distance: var(--d); animation: cue 1.8s infinite; }
+  .cue img { position: absolute; left: -24px; top: -16px; width: 48px; height: 32px; }
+  @keyframes cue {
+    0%   { offset-distance: calc(var(--d) - 26px); opacity: .55; animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    62%  { offset-distance: calc(var(--d) + 4px); opacity: 1; animation-timing-function: ease-in-out; }
+    100% { offset-distance: calc(var(--d) - 26px); opacity: .55; }
+  }
+
+  .drops { animation: pop 1.8s cubic-bezier(.3,1.4,.5,1) infinite; transform-origin: 424px 200px; }
+  @keyframes pop { 0% { transform: scale(.85); opacity: .5; } 62% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(.85); opacity: .5; } }
+
+  /* still frame: the key pose (school fully forward, leader at the top of its leap) */
+  html.still * { animation: none !important; }
+  html.still .tail { transform: rotate(-8deg); }
+</style>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.documentElement.classList.add('bg');
+  if (q.get('still') === '1') document.documentElement.classList.add('still');
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#ef5338"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+<div class="stage">
+  <img class="layer" src="assets/deco.svg" alt="">
+  <img class="layer" src="assets/cliff.svg" alt="">
+  <img class="layer" src="assets/gate.svg" alt="">
+  <img class="layer" src="assets/channel.svg" alt="">
+  <div class="puck" style="left:150px;top:445px"><img src="assets/puck.svg" alt=""></div>
+  <div class="puck" style="left:285px;top:445px;animation-delay:-.45s"><img src="assets/puck.svg" alt=""></div>
+  <div class="puck" style="left:285px;top:320px;animation-delay:-.9s"><img src="assets/puck.svg" alt=""></div>
+  <div class="puck" style="left:420px;top:320px;animation-delay:-1.35s"><img src="assets/puck.svg" alt=""></div>
+  <img class="layer" src="assets/water.svg" alt="">
+
+  <!-- school: three fry behind, each facing along its own segment -->
+  <div class="fish fry" style="--d:368px;--k:.74;animation-delay:-.24s"><div class="s glow"><img class="pic tint" src="assets/d2-fry.svg" alt=""><img class="pic" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish fry" style="--d:446px;--k:.74;animation-delay:-.16s"><div class="s glow"><img class="pic tint" src="assets/d2-fry.svg" alt=""><img class="pic" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish fry" style="--d:526px;--k:.74;animation-delay:-.08s"><div class="s glow"><img class="pic tint" src="assets/d2-fry.svg" alt=""><img class="pic" src="assets/d2-fry-detail.svg" alt=""></div></div>
+
+  <img class="layer drops" src="assets/drops.svg" alt="">
+
+  <!-- leader leaping out of the channel end through the gate -->
+  <div class="fish lead" style="--d:634px;--k:.82"><div class="s airborne"><div class="w">
+    <div class="tail"><img class="pic tint" src="assets/d2-koi-tail.svg" alt=""><img class="pic" src="assets/d2-koi-tail-detail.svg" alt=""></div>
+    <img class="pic body tint" src="assets/d2-koi-body.svg" alt=""><img class="pic body" src="assets/d2-koi-body-detail.svg" alt="">
+  </div></div></div>
+  <div class="cue" style="--d:712px"><img src="assets/chevron.svg" alt=""></div>
+</div>
+</body>
+</html>

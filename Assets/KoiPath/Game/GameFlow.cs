@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+using KoiPath.Core;
+
+namespace KoiPath.Game
+{
+    public enum StuckChoice { Undo, Retry, Hint }
+
+    /// <summary>
+    /// The game state machine above one board: level and daily starts, retry, hints, win/lose progression, daily
+    /// streak, first-time tips, settings and saving (reference <c>startLevel</c>, <c>retry</c>, <c>showHint</c>,
+    /// <c>noHints</c>, <c>stuck</c>, <c>lose</c>, <c>win</c>, <c>pause</c>, <c>settings</c>). No visuals: the view reads
+    /// <see cref="Session"/> and the events from <see cref="TryDequeue"/>, and reports taps, swims and choices back.
+    /// Undo, restart and pause wait until every school has finished swimming (Glass Koi lock).
+    /// </summary>
+    public sealed class GameFlow
+    {
+        enum Pending { None, Undo, UndoThenHint, Restart, Pause }
+
+        public SaveData Save { get; private set; }
+        public RulesPolicy Policy { get; }
+        public PlaySession Session { get; private set; }
+
+        readonly Func<DateTime> _localNow;
+        readonly Action<SaveData> _persist;
+        readonly Queue<GameEvent> _out = new Queue<GameEvent>();
+        Pending _pending;
+
+        public GameFlow(SaveData save, RulesPolicy policy, Func<DateTime> localNow, Action<SaveData> persist)
+        {
+            Save = save ?? new SaveData();
+            Policy = policy ?? RulesPolicy.Reference();
+            _localNow = localNow ?? (() => DateTime.Now);
+            _persist = persist ?? (_ => { });
+        }
+
+        void Persist() => _persist(Save);
+
+        void Emit(GameEvent e)
+        {
+            if (e.Kind == GameEventKind.Haptic && Save.Vib == 0) return;
+            _out.Enqueue(e);
+        }
+
+        public bool TryDequeue(out GameEvent e)
+        {
+            if (_out.Count > 0) { e = _out.Dequeue(); return true; }
+            e = null;
+            return false;
+        }
+
+        // ---------- home ----------
+
+        /// <summary>Call when the home or daily screen opens (reference <c>drawHome</c>/<c>drawDaily</c> call checkStreak).</summary>
+        public void OnHomeShown()
+        {
+            int used = DailyStreak.Check(Save, _localNow());
+            Persist();
+            if (used > 0) Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_freeze_used", Count = used });
+        }
+
+        public bool DailyDoneToday => DailyStreak.DoneToday(Save, _localNow());
+
+        /// <summary>Main level the Play button starts.</summary>
+        public int NextLevel => Save.Lvl;
+
+        // ---------- starting boards ----------
+
+        public void StartMain(int n, double now) => Start(Progression.GetLevel(Save, n), n, PlayMode.Main, now);
+
+        public void StartDaily(double now) => Start(DailyStreak.Level(Save, _localNow()), 0, PlayMode.Daily, now);
+
+        void Start(LevelData lv, int n, PlayMode mode, double now)
+        {
+            Persist();
+            _pending = Pending.None;
+            Session = new PlaySession(lv, n, mode, Policy);
+            Emit(new GameEvent { Kind = GameEventKind.LevelStarted });
+            var m = Levels.Meta(n);
+            string tipKey = mode == PlayMode.Daily ? null : m.Kind ?? (n == 4 ? "t4" : null);
+            // Owner 2026-12-07: with in-game tips off, the tutorial card (and the level 1 auto hint) stays only on
+            // tutorial levels the player has not finished yet.
+            bool teach = Save.TipsOn != 0 || n >= Save.Lvl;
+            if (tipKey != null && teach) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = tipKey });
+            ScheduleFirstTimeTip(lv, "tile", lv.Mk, Timing.TileTipAt, now);
+            ScheduleFirstTimeTip(lv, "canal", lv.Water, Timing.CanalTipAt, now);
+            if (m.Kind == "t1" && mode == PlayMode.Main && teach) Session.After(now, Timing.TutorialAutoHint, () => ShowHint(true));
+        }
+
+        /// <summary>How many times the tip of a mechanic has shown by itself.</summary>
+        public int TipShows(string key) => Save.Tips.TryGetValue(key, out int c) ? c : 0;
+
+        void ScheduleFirstTimeTip(LevelData lv, string key, int[] cells, double at, double now)
+        {
+            if (Save.TipsOn == 0 || TipShows(key) >= Timing.TipAutoShows) return;
+            int first = -1;
+            for (int i = 0; i < cells.Length; i++) if (cells[i] >= 0) { first = i; break; }
+            if (first < 0) return;
+            var s = Session;
+            s.After(now, at, () =>
+            {
+                // Counted only when it really shows, so a quick retry does not use up a showing.
+                if (Session != s || s.Done || Save.TipsOn == 0 || TipShows(key) >= Timing.TipAutoShows) return;
+                Save.Tips[key] = TipShows(key) + 1;
+                Persist();
+                Emit(new GameEvent { Kind = GameEventKind.Tip, Text = key, Cell = first });
+            });
+        }
+
+        /// <summary>Same board again from the start (reference <c>retry</c>): counts tries; the 3rd try of a main level gets a free hint.</summary>
+        public void Retry(double now)
+        {
+            if (Session == null) return;
+            int n = Session.N;
+            var mode = Session.Mode;
+            int tries = 0;
+            if (mode == PlayMode.Main)
+            {
+                tries = (Save.Tries.TryGetValue(n, out int t) ? t : 0) + 1;
+                Save.Tries[n] = tries;
+            }
+            Start(mode == PlayMode.Daily ? DailyStreak.Level(Save, _localNow()) : Progression.GetLevel(Save, n), n, mode, now);
+            if (mode == PlayMode.Main && tries == 3)
+            {
+                Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_free_hint" });
+                Session.After(now, Timing.RetryGiftHint, () => ShowHint(true));
+            }
+        }
+
+        // ---------- input ----------
+
+        /// <summary>
+        /// Tap on a board cell: a group swims. A tap on a turntable or canal no longer shows its tip (owner 2026-12-07:
+        /// the bubble got in the way); holding the cell does, see <see cref="HoldCell"/>.
+        /// </summary>
+        public void TapCell(int cell, double now)
+        {
+            if (Session == null) return;
+            int g = Session.GroupAt(cell);
+            if (g >= 0) TapGroup(g, now);
+        }
+
+        /// <summary>The player held a cell for <see cref="Timing.TipHold"/>: a turntable or canal shows its tip (unless tips are off).</summary>
+        public void HoldCell(int cell)
+        {
+            if (Session == null || Session.Done || Session.ModalOpen || Save.TipsOn == 0) return;
+            if (cell < 0 || cell >= Session.Level.Water.Length || Session.GroupAt(cell) >= 0) return;
+            if (Session.MirrorKind(cell) >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "tile", Cell = cell });
+            else if (Session.Level.Water[cell] >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "canal", Cell = cell });
+        }
+
+        public void TapGroup(int g, double now)
+        {
+            if (Session == null) return;
+            Session.Tap(g, now);
+            Pump(now);
+        }
+
+        public void SwimFinished(int g, double now)
+        {
+            if (Session == null) return;
+            Session.SwimFinished(g, now);
+            RunPendingIfCalm(now);
+            Pump(now);
+        }
+
+        /// <summary>Advance timers; call every frame with unscaled time.</summary>
+        public void Update(double now)
+        {
+            if (Session == null) return;
+            Session.Update(now);
+            Pump(now);
+        }
+
+        /// <summary>A sheet or popup was closed by the player.</summary>
+        public void CloseModal()
+        {
+            if (Session != null) Session.ModalOpen = false;
+        }
+
+        // ---------- tools ----------
+
+        public void RequestUndo(double now) => Queue(Pending.Undo, now);
+
+        public void RequestRestart(double now) => Queue(Pending.Restart, now);
+
+        public void RequestPause(double now) => Queue(Pending.Pause, now);
+
+        public void RequestHint(double now)
+        {
+            ShowHint(false);
+            Pump(now);
+        }
+
+        /// <summary>
+        /// The Hint button works: a board is up and no hint is showing. Owner 2026-12-07: after a hint the player must
+        /// make a move before the next one, so a second hint is never spent on the same board.
+        /// </summary>
+        public bool CanHint => Session != null && !Session.Done && Session.HintGroup < 0;
+
+        public bool HasPending => _pending != Pending.None;
+
+        void Queue(Pending p, double now)
+        {
+            if (Session == null) return;
+            _pending = p;
+            RunPendingIfCalm(now);
+            Pump(now);
+        }
+
+        void RunPendingIfCalm(double now)
+        {
+            if (_pending == Pending.None || Session.AnySwimming) return;
+            var p = _pending;
+            _pending = Pending.None;
+            switch (p)
+            {
+                case Pending.Undo:
+                    Session.Undo(now);
+                    break;
+                case Pending.UndoThenHint:
+                    if (Session.Undo(now)) Session.After(now, Timing.UndoThenHint, () => ShowHint(false));
+                    break;
+                case Pending.Restart:
+                    Retry(now);
+                    break;
+                case Pending.Pause:
+                    if (Session.Done) return;
+                    Session.ModalOpen = true;
+                    Emit(new GameEvent { Kind = GameEventKind.Paused, Count = Session.IdleCount });
+                    break;
+            }
+        }
+
+        public void ChooseOnStuck(StuckChoice choice, double now)
+        {
+            if (Session == null) return;
+            CloseModal();
+            switch (choice)
+            {
+                case StuckChoice.Undo: Queue(Pending.Undo, now); break;
+                case StuckChoice.Retry: Retry(now); break;
+                case StuckChoice.Hint:
+                    if (Session.UndoAllowedByRules) Queue(Pending.UndoThenHint, now);
+                    else Retry(now);
+                    break;
+            }
+        }
+
+        /// <summary>Hint from the real solver; free hints (tutorial, 3rd try) do not use the counter.</summary>
+        void ShowHint(bool free)
+        {
+            var s = Session;
+            if (s == null || s.Done || s.HintGroup >= 0) return;
+            if (!free && Save.Hints <= 0)
+            {
+                bool open = !DailyDoneToday;
+                s.ModalOpen = true;
+                Emit(new GameEvent { Kind = GameEventKind.NoHints, DailyOpen = open, DailyButton = open && s.Mode != PlayMode.Daily });
+                return;
+            }
+            int g = s.SolveFirstMove();
+            if (g < 0) { Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_board_stuck_undo" }); return; }
+            if (!free) { Save.Hints--; Persist(); }
+            s.SetHint(g, free);
+        }
+
+        // ---------- session events -> progression ----------
+
+        void Pump(double now)
+        {
+            if (Session == null) return;
+            while (Session.TryDequeue(out var e))
+            {
+                switch (e.Kind)
+                {
+                    case GameEventKind.Stuck:
+                    case GameEventKind.Paused:
+                        Session.ModalOpen = true;
+                        break;
+                    case GameEventKind.Lost:
+                        OnLost(e, now);
+                        break;
+                    case GameEventKind.Won:
+                        OnWon(e, now);
+                        break;
+                }
+                Emit(e);
+            }
+        }
+
+        void OnLost(GameEvent e, double now)
+        {
+            var s = Session;
+            s.ModalOpen = true;
+            if (s.Mode == PlayMode.Main)
+            {
+                Progression.ApplyMainLoss(Save);
+                Persist();
+                int tryN = (Save.Tries.TryGetValue(s.N, out int t) ? t : 0) + 1;
+                e.GiftHint = tryN == 3;
+            }
+            Emit(new GameEvent { Kind = GameEventKind.Haptic, Pattern = Timing.HapticLose });
+        }
+
+        void OnWon(GameEvent e, double now)
+        {
+            var s = Session;
+            s.ModalOpen = true;
+            var r = new WinResult { Mode = s.Mode, N = s.N, LivesLeft = s.Lives, BestCombo = s.BestCombo };
+            if (s.Mode == PlayMode.Daily) DailyStreak.ApplyWin(Save, _localNow(), r);
+            else
+            {
+                r.Main = Progression.ApplyMainWin(Save, s.N, s.Lives);
+                int next = s.N + 1;
+                // Prepare the next level while the result card is up.
+                s.After(now, Timing.PrefetchNext, () => { Progression.GetLevel(Save, next); Persist(); });
+            }
+            Persist();
+            e.Win = r;
+        }
+
+        // ---------- settings ----------
+
+        public void SetSound(bool on) { Save.Sound = on ? 1 : 0; Persist(); }
+
+        public void SetMotion(bool on) { Save.Motion = on ? 1 : 0; Persist(); }
+
+        public void SetTips(bool on) { Save.TipsOn = on ? 1 : 0; Persist(); }
+
+        public void SetVibration(bool on)
+        {
+            Save.Vib = on ? 1 : 0;
+            Persist();
+            if (on) Emit(new GameEvent { Kind = GameEventKind.Haptic, Pattern = Timing.HapticVibOn });
+        }
+
+        /// <summary>Settings difficulty meter: tier key and skill out of 10.</summary>
+        public string TierKey => Adaptive.TierKeys[Adaptive.TierIndex(Adaptive.Skill10(Save.R))];
+        public int Skill10 => Adaptive.Skill10(Save.R);
+
+        /// <summary>"Reset progress" after the confirm: a fresh save.</summary>
+        public void ResetProgress()
+        {
+            Save = new SaveData();
+            Session = null;
+            _pending = Pending.None;
+            Persist();
+        }
+    }
+}

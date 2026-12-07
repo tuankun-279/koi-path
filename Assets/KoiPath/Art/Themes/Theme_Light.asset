@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6fd3160e5827c343843d4ae38b6b825, type: 3}
+  m_Name: Theme_Light
+  m_EditorClassIdentifier: 
+  Dark: 0
+  Ui:
+  - Role: 1
+    Color: {r: 0.8392157, g: 0.93333334, b: 0.93333334, a: 1}
+  - Role: 60
+    Color: {r: 0.91764706, g: 0.972549, b: 0.972549, a: 1}
+  - Role: 61
+    Color: {r: 0.7490196, g: 0.8901961, b: 0.89411765, a: 1}
+  - Role: 2
+    Color: {r: 1, g: 1, b: 1, a: 0.62}
+  - Role: 3
+    Color: {r: 0.08627451, g: 0.14901961, b: 0.18039216, a: 1}
+  - Role: 4
+    Color: {r: 0.27450982, g: 0.3764706, b: 0.42352942, a: 1}
+  - Role: 5
+    Color: {r: 0.050980393, g: 0.44313726, b: 0.5254902, a: 1}
+  - Role: 59
+    Color: {r: 0.16470589, g: 0.6627451, b: 0.7607843, a: 1}
+  - Role: 7
+    Color: {r: 0.76862746, g: 0.18431373, b: 0.30980393, a: 1}
+  - Role: 6
+    Color: {r: 0.12156863, g: 0.5411765, b: 0.3882353, a: 1}
+  - Role: 12
+    Color: {r: 1, g: 0.6392157, b: 0.39607844, a: 1}
+  - Role: 13
+    Color: {r: 1, g: 0.8156863, b: 0.54901963, a: 1}
+  - Role: 15
+    Color: {r: 0.22745098, g: 0.13333334, b: 0.3764706, a: 1}
+  - Role: 14
+    Color: {r: 0.78431374, g: 0.4117647, b: 0.22745098, a: 1}
+  - Role: 16
+    Color: {r: 1, g: 0.98039216, b: 0.9882353, a: 1}
+  - Role: 17
+    Color: {r: 1, g: 1, b: 1, a: 0.7}
+  - Role: 18
+    Color: {r: 0.9647059, g: 0.93333334, b: 1, a: 1}
+  - Role: 19
+    Color: {r: 0.8862745, g: 0.827451, b: 1, a: 1}
+  - Role: 20
+    Color: {r: 0.79607844, g: 0.7137255, b: 0.9607843, a: 1}
+  - Role: 21
+    Color: {r: 0.17254902, g: 0.11372549, b: 0.33333334, a: 1}
+  - Role: 22
+    Color: {r: 1, g: 0.43529412, b: 0.38039216, a: 1}
+  - Role: 23
+    Color: {r: 1, g: 0.7254902, b: 0.6509804, a: 1}
+  - Role: 24
+    Color: {r: 0.18431373, g: 0.38431373, b: 0.44705883, a: 1}
+  - Role: 25
+    Color: {r: 1, g: 1, b: 1, a: 0.45}
+  - Role: 26
+    Color: {r: 0.9490196, g: 0.627451, b: 0.12156863, a: 1}
+  - Role: 27
+    Color: {r: 0.93333334, g: 0.36078432, b: 0.5411765, a: 1}
+  - Role: 28
+    Color: {r: 0.18431373, g: 0.7490196, b: 0.54901963, a: 1}
+  - Role: 29
+    Color: {r: 0.23137255, g: 0.62352943, b: 0.9019608, a: 1}
+  - Role: 30
+    Color: {r: 0.5411765, g: 0.4, b: 0.93333334, a: 1}
+  - Role: 31
+    Color: {r: 0.41960785, g: 0.4862745, b: 0.57254905, a: 1}
+  - Role: 32
+    Color: {r: 0.9372549, g: 0.3254902, b: 0.21960784, a: 1}
+  - Role: 33
+    Color: {r: 0.8509804, g: 0.9529412, b: 0.9607843, a: 1}
+  - Role: 34
+    Color: {r: 0.6627451, g: 0.8666667, b: 0.89411765, a: 1}
+  - Role: 35
+    Color: {r: 0.27450982, g: 0.54901963, b: 0.60784316, a: 0.5}
+  - Role: 36
+    Color: {r: 1, g: 1, b: 1, a: 0.26}
+  - Role: 37
+    Color: {r: 1, g: 1, b: 1, a: 0.1}
+  - Role: 38
+    Color: {r: 0.19607843, g: 0.50980395, b: 0.5882353, a: 0.1}
+  - Role: 39
+    Color: {r: 0.9843137, g: 1, b: 1, a: 1}
+  - Role: 40
+    Color: {r: 0.6627451, g: 0.83137256, b: 0.85882354, a: 1}
+  - Role: 41
+    Color: {r: 0.24705882, g: 0.5764706, b: 0.65882355, a: 1}
+  - Role: 42
+    Color: {r: 0.37254903, g: 0.6627451, b: 0.7294118, a: 1}
+  - Role: 43
+    Color: {r: 0.05882353, g: 0.3137255, b: 0.39215687, a: 0.45}
+  - Role: 44
+    Color: {r: 1, g: 1, b: 1, a: 0.78}
+  - Role: 45
+    Color: {r: 1, g: 1, b: 1, a: 0.42}
+  - Role: 46
+    Color: {r: 0.27450982, g: 0.54901963, b: 0.60784316, a: 0.38}
+  - Role: 47
+    Color: {r: 1, g: 1, b: 1, a: 0.95}
+  - Role: 48
+    Color: {r: 0.49803922, g: 0.827451, b: 0.8745098, a: 1}
+  - Role: 49
+    Color: {r: 0.24705882, g: 0.654902, b: 0.7411765, a: 1}
+  - Role: 50
+    Color: {r: 1, g: 1, b: 1, a: 0.95}
+  - Role: 51
+    Color: {r: 1, g: 1, b: 1, a: 0.28}
+  - Role: 52
+    Color: {r: 0.11764706, g: 0.3529412, b: 0.4117647, a: 0.26}
+  - Role: 9
+    Color: {r: 0.07058824, g: 0.19607843, b: 0.23529412, a: 0.5}
+  - Role: 53
+    Color: {r: 1, g: 1, b: 1, a: 0.85}
+  - Role: 54
+    Color: {r: 1, g: 1, b: 1, a: 1}
+  - Role: 55
+    Color: {r: 0.08627451, g: 0.14901961, b: 0.18039216, a: 1}
+  - Role: 56
+    Color: {r: 0.039215688, g: 0.23529412, b: 0.29411766, a: 0.35}
+  - Role: 57
+    Color: {r: 1, g: 1, b: 1, a: 0.95}
+  - Role: 58
+    Color: {r: 0.15686275, g: 0.50980395, b: 0.5882353, a: 0.5}
+  - Role: 62
+    Color: {r: 1, g: 1, b: 1, a: 0.7}
+  - Role: 8
+    Color: {r: 1, g: 1, b: 1, a: 1}
+  - Role: 10
+    Color: {r: 0.27450982, g: 0.54901963, b: 0.60784316, a: 0.38}
+  CausticOpacity: 0.3
+  PebbleOpacity: 1
+  RayOpacity: 0.55
+  BurstOpacity: 0.75
+  GlowOpacity: 0
+  CameraBackground: {r: 0.8392157, g: 0.93333334, b: 0.93333334, a: 1}
+  Backdrop: {fileID: 0}

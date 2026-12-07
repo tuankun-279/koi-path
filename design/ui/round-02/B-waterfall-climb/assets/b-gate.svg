@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<filter id="gt" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="29" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="49" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 .04  0 0 0 0 .2  0 0 0 0 .24  .45 0 0 0 -.19" result="ga"/>
+<feComposite in="ga" in2="torn" operator="in" result="gi"/>
+<feComposite in="gi" in2="torn" operator="over" result="paper"/>
+<feGaussianBlur in="torn" stdDeviation="4" result="b"/>
+<feOffset in="b" dx="2" dy="6" result="bo"/>
+<feFlood flood-color="#0b4552" flood-opacity="0.35"/>
+<feComposite in2="bo" operator="in" result="sh"/>
+<feMerge><feMergeNode in="sh"/><feMergeNode in="paper"/></feMerge>
+</filter><filter id="gs" x="-15%" y="-15%" width="130%" height="135%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="31" result="n"/>
+<feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="51" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 .04  0 0 0 0 .2  0 0 0 0 .24  .45 0 0 0 -.19" result="ga"/>
+<feComposite in="ga" in2="torn" operator="in" result="gi"/>
+<feComposite in="gi" in2="torn" operator="over" result="paper"/>
+<feGaussianBlur in="torn" stdDeviation="2" result="b"/>
+<feOffset in="b" dx="2" dy="2" result="bo"/>
+<feFlood flood-color="#0b4552" flood-opacity="0.2"/>
+<feComposite in2="bo" operator="in" result="sh"/>
+<feMerge><feMergeNode in="sh"/><feMergeNode in="paper"/></feMerge>
+</filter>
+</defs>
+<g filter="url(#gt)" fill="#ffc23d"><path d="M436 244 L440 132 L456 132 L462 244Z"/><path d="M504 244 L506 132 L522 132 L528 244Z"/><path d="M424 146 L540 146 L538 160 L426 160Z"/><path d="M398 104 C430 116 500 116 566 102 C562 113 558 122 551 129 C500 134 438 134 410 128 C404 121 400 113 398 104Z"/></g><g filter="url(#gs)" fill="#e8861a"><path d="M410 128 C440 134 500 134 551 129 L549 136 C500 140 440 140 412 135Z"/><path d="M456 162 L462 244 L455 244 L451 162Z"/><path d="M522 162 L528 244 L521 244 L516 162Z"/></g>
+</svg>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - A Grid Steps</title>
+<style>
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  body.bg { background: #eaf8f8; }
+  #stage { position: relative; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* One staircase path shared by every fish (cell = 120 px, starts at the lower-left cell centre). */
+  .fish {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    offset-path: path('M120 510 H240 V390 H360 V270 H480 V-400');
+    offset-rotate: auto 90deg;          /* sprites point up; path angle 0 = right */
+    offset-distance: var(--d);
+    animation: step 2s infinite;
+  }
+  /* Advance exactly one cell in 0.25 s, hold, fade, loop. */
+  @keyframes step {
+    0%    { offset-distance: calc(var(--d) - 120px); opacity: 0; animation-timing-function: linear; }
+    6%    { offset-distance: calc(var(--d) - 120px); opacity: 1; animation-timing-function: cubic-bezier(.22,.8,.3,1); }
+    18.5% { offset-distance: var(--d); opacity: 1; }
+    88%   { offset-distance: var(--d); opacity: 1; }
+    100%  { offset-distance: var(--d); opacity: 0; }
+  }
+  .fish > .s { position: absolute; left: 0; top: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+  .glow { filter: drop-shadow(0 0 1px #9a4d06) drop-shadow(0 0 1px #9a4d06) drop-shadow(0 3px 3px rgba(13,113,134,.35)); }
+  .tint { filter: url(#t); }
+  img { position: absolute; display: block; }
+
+  /* Locked assembly for a 100 px cell (do not change these numbers). */
+  .lead { position: absolute; left: 0; top: 0; transform: translate(0,-26px); }
+  .lead .body { left: -42px; top: -52px; width: 84px; height: 119px; }
+  .lead .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px; transform-origin: 50% 4px; animation: swing .5s ease-in-out infinite alternate; }
+  .lead .tail img { left: 0; top: 0; width: 72px; height: 66px; }
+  .lead .cue { left: -20px; top: -80px; width: 40px; height: 28px; }
+  .fry  { left: -26px; top: -28px; width: 52px; height: 78px; }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+
+  /* Still key frame */
+  body.still .fish { animation: none; }
+  body.still .lead .tail { animation: none; transform: rotate(7deg); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="t" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#f2a01f"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+<div id="stage">
+  <img class="layer" src="assets/tile.svg" alt="">
+  <img class="layer" src="assets/gate.svg" alt="">
+
+  <!-- school of group-1: 4 fry + leader, spaced one cell apart along the staircase -->
+  <div class="fish" style="--d:252px; --k:1.08"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:372px; --k:1.08"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:492px; --k:1.08"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:612px; --k:1.08"><div class="s glow">
+    <img class="fry tint" src="assets/d2-fry.svg" alt=""><img class="fry" src="assets/d2-fry-detail.svg" alt=""></div></div>
+  <div class="fish" style="--d:744px; --k:1.06"><div class="s glow">
+    <div class="lead">
+      <div class="tail"><img class="tint" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+      <img class="body tint" src="assets/d2-koi-body.svg" alt=""><img class="body" src="assets/d2-koi-body-detail.svg" alt="">
+      <img class="cue" src="assets/cue.svg" alt="">
+    </div></div></div>
+
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.body.classList.add('bg');
+  if (q.get('still') === '1') document.body.classList.add('still');
+</script>
+</body>
+</html>

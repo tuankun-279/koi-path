@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <!-- Grid Steps tile: rounded square, 4x4 cells, faint intersection dots, staircase track -->
+  <defs>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9f3f5"/>
+      <stop offset="1" stop-color="#bfe7ec"/>
+    </linearGradient>
+  </defs>
+  <rect x="40" y="70" width="520" height="520" rx="58" fill="url(#w)" stroke="#3f93a8" stroke-opacity=".45" stroke-width="4"/>
+  <g fill="#ffffff" fill-opacity=".38">
+    <rect x="68" y="98" width="104" height="104" rx="18"/><rect x="188" y="98" width="104" height="104" rx="18"/><rect x="308" y="98" width="104" height="104" rx="18"/><rect x="428" y="98" width="104" height="104" rx="18"/>
+    <rect x="68" y="218" width="104" height="104" rx="18"/><rect x="188" y="218" width="104" height="104" rx="18"/><rect x="308" y="218" width="104" height="104" rx="18"/><rect x="428" y="218" width="104" height="104" rx="18"/>
+    <rect x="68" y="338" width="104" height="104" rx="18"/><rect x="188" y="338" width="104" height="104" rx="18"/><rect x="308" y="338" width="104" height="104" rx="18"/><rect x="428" y="338" width="104" height="104" rx="18"/>
+    <rect x="68" y="458" width="104" height="104" rx="18"/><rect x="188" y="458" width="104" height="104" rx="18"/><rect x="308" y="458" width="104" height="104" rx="18"/><rect x="428" y="458" width="104" height="104" rx="18"/>
+  </g>
+  <g fill="#3f93a8" fill-opacity=".35">
+    <circle cx="180" cy="210" r="4"/><circle cx="300" cy="210" r="4"/><circle cx="420" cy="210" r="4"/>
+    <circle cx="180" cy="330" r="4"/><circle cx="300" cy="330" r="4"/><circle cx="420" cy="330" r="4"/>
+    <circle cx="180" cy="450" r="4"/><circle cx="300" cy="450" r="4"/><circle cx="420" cy="450" r="4"/>
+  </g>
+  <!-- staircase track: right-up-right-up with rounded right angles -->
+  <path d="M120 510 H240 V390 H360 V270 H480 V120"
+        fill="none" stroke="#2aa9c2" stroke-opacity=".55" stroke-width="56" stroke-linejoin="round"/>
+  <path d="M120 510 H240 V390 H360 V270 H480 V120"
+        fill="none" stroke="#8fd3de" stroke-opacity="1" stroke-width="44" stroke-linejoin="round"/>
+  <!-- start pad -->
+  <rect x="88" y="478" width="64" height="64" rx="16" fill="#ffffff" stroke="#2aa9c2" stroke-width="5"/>
+  <rect x="110" y="500" width="20" height="20" rx="5" fill="#2aa9c2"/>
+</svg>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Koi Path logo - B Waterfall Climb</title>
+<style>
+  /* Direction B: layered paper-cut waterfall, koi hops up the steps toward the gate. */
+  html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; background: transparent; }
+  html.bg, html.bg body { background: #eaf8f8; }
+  .stage { position: relative; width: 600px; height: 600px; }
+  .layer { position: absolute; left: 0; top: 0; width: 600px; height: 600px; }
+
+  /* Fish rigs: origin = cell centre, sprites point up (100 px cell sizes). */
+  .fish { position: absolute; width: 0; height: 0; }
+  .fish .w { position: absolute; left: 0; top: 0; transform: translateY(-26px); }
+  .fish img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .koi .body { position: absolute; left: -42px; top: -52px; width: 84px; height: 119px; }
+  .koi .tail { position: absolute; left: -36px; top: 58px; width: 72px; height: 66px;
+               transform-origin: 50% 4px; transform: rotate(-7deg); }
+  .fry .body { position: absolute; left: -26px; top: -28px; width: 52px; height: 78px; }
+  .tint7 { filter: url(#t7); }
+  .tint1 { filter: url(#t1); }
+
+  /* Paper-cut outline + soft cast shadow around each fish (filters around, not on, the art). */
+  .paper { filter:
+      drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+      drop-shadow(3px 7px 5px rgba(11, 69, 82, .38)); }
+
+  /* Key frame (also the still pose). */
+  .koi  { left: 410px; top: 272px; transform: rotate(40deg) scale(1.42); }
+  .fry1 { left: 254px; top: 378px; transform: rotate(38deg) scale(1.05); }
+  .fry2 { left: 146px; top: 466px; transform: rotate(36deg) scale(.95); }
+
+  /* Motion: bouncy hops, 0.6 s each, cubic-bezier(.3,1.4,.5,1), loop 3 s. */
+  .koi  { animation: hopKoi 3s infinite; }
+  .fry1 { animation: hopFry1 3s infinite; }
+  .fry2 { animation: hopFry2 3s infinite; }
+  .koi .tail { animation: swing .6s ease-in-out infinite alternate; }
+  .splash { transform-origin: 318px 320px; animation: splash 3s infinite; }
+
+  @keyframes hopKoi {
+    0%   { transform: translate(-46px, 52px) rotate(30deg) scale(1.42); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    20%  { transform: rotate(40deg) scale(1.42); }
+    86%  { transform: rotate(40deg) scale(1.42); animation-timing-function: ease-in; }
+    100% { transform: translate(-46px, 52px) rotate(30deg) scale(1.42); }
+  }
+  @keyframes hopFry1 {
+    0%, 20% { transform: translate(-40px, 44px) rotate(30deg) scale(1.05); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    40%, 86% { transform: rotate(38deg) scale(1.05); animation-timing-function: ease-in; }
+    100% { transform: translate(-40px, 44px) rotate(30deg) scale(1.05); }
+  }
+  @keyframes hopFry2 {
+    0%, 40% { transform: translate(-36px, 40px) rotate(28deg) scale(.95); animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    60%, 86% { transform: rotate(36deg) scale(.95); animation-timing-function: ease-in; }
+    100% { transform: translate(-36px, 40px) rotate(28deg) scale(.95); }
+  }
+  @keyframes swing { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+  @keyframes splash {
+    0%   { transform: scale(.4); opacity: 0; animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    20%  { transform: scale(1); opacity: 1; }
+    60%  { transform: scale(1.06); opacity: 0; }
+    100% { transform: scale(.4); opacity: 0; }
+  }
+
+  html.still * { animation: none !important; }
+</style>
+<script>
+  // ?bg=1 -> light backdrop, ?still=1 -> freeze on the key frame.
+  var q = new URLSearchParams(location.search);
+  if (q.get('bg') === '1') document.documentElement.classList.add('bg');
+  if (q.get('still') === '1') document.documentElement.classList.add('still');
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="t7" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#ef5338"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <filter id="t1" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feFlood flood-color="#f2a01f"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
+<div class="stage">
+  <img class="layer" src="assets/b-backdrop.svg" alt="">
+  <img class="layer" src="assets/b-cliffs.svg" alt="">
+  <img class="layer" src="assets/b-water.svg" alt="">
+  <img class="layer" src="assets/b-gate.svg" alt="">
+
+  <div class="fish fry fry2"><div class="paper"><div class="w">
+    <div class="body"><img class="tint1" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div>
+  </div></div></div>
+  <div class="fish fry fry1"><div class="paper"><div class="w">
+    <div class="body"><img class="tint1" src="assets/d2-fry.svg" alt=""><img src="assets/d2-fry-detail.svg" alt=""></div>
+  </div></div></div>
+
+  <img class="layer splash" src="assets/b-splash.svg" alt="">
+
+  <div class="fish koi"><div class="paper"><div class="w">
+    <div class="tail"><img class="tint7" src="assets/d2-koi-tail.svg" alt=""><img src="assets/d2-koi-tail-detail.svg" alt=""></div>
+    <div class="body"><img class="tint7" src="assets/d2-koi-body.svg" alt=""><img src="assets/d2-koi-body-detail.svg" alt=""></div>
+  </div></div></div>
+</div>
+</body>
+</html>

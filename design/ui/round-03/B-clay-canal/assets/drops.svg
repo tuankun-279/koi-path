@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <!-- Clay droplets splashing out where the leader leaps from the channel end. -->
+  <defs>
+    <radialGradient id="dr" cx="38%" cy="40%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#bfeaf0"/><stop offset="1" stop-color="#4fb7cb"/></radialGradient>
+  </defs>
+  <g fill="url(#dr)">
+    <!-- teardrops: round bottom, point trailing back toward the splash -->
+    <path d="M0 -14 C5 -6 9 -1 9 4 A9 9 0 0 1 -9 4 C-9 -1 -5 -6 0 -14 Z" transform="translate(366 182) rotate(30)"/>
+    <path d="M0 -14 C5 -6 9 -1 9 4 A9 9 0 0 1 -9 4 C-9 -1 -5 -6 0 -14 Z" transform="translate(482 182) rotate(-30)"/>
+    <path d="M0 -14 C5 -6 9 -1 9 4 A9 9 0 0 1 -9 4 C-9 -1 -5 -6 0 -14 Z" transform="translate(350 146) rotate(40) scale(.7)"/>
+    <path d="M0 -14 C5 -6 9 -1 9 4 A9 9 0 0 1 -9 4 C-9 -1 -5 -6 0 -14 Z" transform="translate(498 146) rotate(-40) scale(.7)"/>
+    <circle cx="372" cy="120" r="5"/><circle cx="478" cy="116" r="4.5"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<!-- V-shaped wake trailing the leader where it crosses the rim (apex hidden under the fish) -->
+<g fill="none" stroke-linecap="round">
+ <path d="M326 96 L254 196 M374 96 L446 196" stroke="#3f93a8" stroke-width="7" opacity=".22" transform="translate(0 3)"/>
+ <path d="M326 96 L254 196 M374 96 L446 196" stroke="#ffffff" stroke-width="5" opacity=".95"/>
+ <path d="M318 132 L272 196 M382 132 L428 196" stroke="#ffffff" stroke-width="3" opacity=".6"/>
+</g>
+</svg>

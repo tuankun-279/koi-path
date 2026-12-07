@@ -1,0 +1,40 @@
+/* Glass Koi role tokens (light and dark). Locked 2026-12-05. */
+:root,[data-theme="light"]{
+ --bg-top:#eaf8f8; --bg:#d6eeee; --bg-bottom:#bfe3e4;
+ --card:rgba(255,255,255,.62); --text:#16262e; --text-muted:#46606c;
+ --accent:#0d7186; --accent-soft:#2aa9c2; --danger:#c42f4f; --ok:#1f8a63;
+ --primary:#ffa365; --primary-hi:#ffd08c; --on-primary:#3a2260; --primary-sh:#c8693a; --btn-rim:#fffafc; --sheen:rgba(255,255,255,.7);
+ --lilac-a:#f6eeff; --lilac-b:#e2d3ff; --lilac-line:#cbb6f5; --on-lilac:#2c1d55;
+ --heart:#ff6f61; --heart-hi:#ffb9a6; --vial-line:#2f6272; --vial-bg:rgba(255,255,255,.45);
+ --group-1:#f2a01f; --group-2:#ee5c8a; --group-3:#2fbf8c; --group-4:#3b9fe6; --group-5:#8a66ee; --group-6:#6b7c92; --group-7:#ef5338;
+ --water-top:#d9f3f5; --water-bot:#a9dde4; --tank-line:rgba(70,140,155,.5);
+ --tile-a:rgba(255,255,255,.26); --tile-b:rgba(255,255,255,.1); --tile-line:rgba(50,130,150,.1);
+ --rim-a:#fbffff; --rim-b:#a9d4db; --rim-line:#3f93a8; --rim-in:#5fa9ba; --board-in:rgba(15,80,100,.45);
+ --lane-fill:rgba(255,255,255,.18); --lane-op:0;
+ --glass-a:rgba(255,255,255,.78); --glass-b:rgba(255,255,255,.42); --glass-line:rgba(70,140,155,.38); --glass-hi:rgba(255,255,255,.95); --glass-glint:rgba(255,255,255,.6);
+ --canal-a:#7fd3df; --canal-b:#3fa7bd; --canal-wall:rgba(255,255,255,.95); --stripe:rgba(255,255,255,.28);
+ --shadow:rgba(30,90,105,.26); --scrim:rgba(18,50,60,.5); --spot:rgba(255,255,255,.85);
+ --badge-bg:#ffffff; --badge-text:#16262e; --fish-shadow:rgba(10,60,75,.35);
+ --caustic-op:.5; --pebble-op:1; --tube:rgba(255,255,255,.7); --ray-op:.55; --burst-op:.75; --glow-op:0;
+ --ripple:rgba(255,255,255,.95); --ripple-edge:rgba(40,130,150,.5);
+ --ease-out:cubic-bezier(.22,.8,.3,1); --ease-sine:cubic-bezier(.37,0,.63,1); --ease-pop:cubic-bezier(.3,1.4,.5,1);
+}
+[data-theme="dark"]{
+ --bg-top:#02101a; --bg:#06202d; --bg-bottom:#01080e;
+ --card:rgba(120,210,230,.12); --text:#e7f5f7; --text-muted:#a9c3cd;
+ --accent:#62d2e8; --accent-soft:#62d2e8; --danger:#ff8a9c; --ok:#6fe0b4;
+ --primary:#ffb07a; --primary-hi:#ffd69a; --on-primary:#2d1b4d; --primary-sh:#000000; --btn-rim:#3b3d78; --sheen:rgba(255,255,255,.5);
+ --lilac-a:#4a3f9a; --lilac-b:#352c7e; --lilac-line:#6f62c8; --on-lilac:#fbf3ff;
+ --heart:#ff7d8d; --heart-hi:#ffb6a6; --vial-line:#aee9f5; --vial-bg:rgba(150,225,240,.12);
+ --group-1:#ffb43b; --group-2:#ff6f9c; --group-3:#44e0a8; --group-4:#5cc6ff; --group-5:#b48cff; --group-6:#e9eef7; --group-7:#ff6a55;
+ --water-top:#0d3a4b; --water-bot:#06222f; --tank-line:rgba(150,225,240,.4);
+ --tile-a:rgba(150,225,240,.07); --tile-b:rgba(150,225,240,.02); --tile-line:rgba(150,225,240,.1);
+ --rim-a:#2f6479; --rim-b:#0f3344; --rim-line:#7fd3e6; --rim-in:#1d5468; --board-in:rgba(0,0,0,.6);
+ --lane-fill:rgba(150,225,240,.05); --lane-op:0;
+ --glass-a:rgba(150,225,240,.2); --glass-b:rgba(150,225,240,.07); --glass-line:rgba(170,232,245,.34); --glass-hi:rgba(255,255,255,.3); --glass-glint:rgba(255,255,255,.12);
+ --canal-a:#14566b; --canal-b:#0b3a4c; --canal-wall:rgba(170,232,245,.6); --stripe:rgba(160,230,245,.2);
+ --shadow:rgba(0,0,0,.55); --scrim:rgba(0,8,14,.68); --spot:rgba(90,200,220,.28);
+ --badge-bg:#06202c; --badge-text:#f2fbfc; --fish-shadow:rgba(0,0,0,.55);
+ --caustic-op:.16; --pebble-op:.8; --tube:rgba(150,225,240,.16); --ray-op:.22; --burst-op:.42; --glow-op:1;
+ --ripple:rgba(170,232,245,.85); --ripple-edge:rgba(170,232,245,.3);
+}

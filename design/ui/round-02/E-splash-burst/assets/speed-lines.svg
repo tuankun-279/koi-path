@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">
+  <!-- Speed lines trailing a rising object (object points up, centred at x=150, pivot at y=100) -->
+  <g stroke-linecap="round" fill="none">
+    <g stroke="#16262e" stroke-width="15">
+      <path d="M18 40 L18 108"/><path d="M40 4 L40 26"/><path d="M282 30 L282 96"/><path d="M262 0 L262 18"/>
+    </g>
+    <g stroke="#ffffff" stroke-width="6">
+      <path d="M18 40 L18 108"/><path d="M40 4 L40 26"/><path d="M282 30 L282 96"/><path d="M262 0 L262 18"/>
+    </g>
+  </g>
+</svg>
