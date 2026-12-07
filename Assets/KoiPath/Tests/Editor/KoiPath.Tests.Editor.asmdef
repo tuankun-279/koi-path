@@ -6,6 +6,8 @@
         "KoiPath.Game",
         "KoiPath",
         "KoiPath.Editor",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

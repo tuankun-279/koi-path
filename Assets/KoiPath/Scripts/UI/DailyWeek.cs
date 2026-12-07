@@ -8,8 +8,10 @@ using UnityEngine.UI;
 namespace KoiPath.UI
 {
     /// <summary>
-    /// The daily sheet's streak block (reference drawDaily): the streak number and seven days, four before today and
-    /// two after: cleared days are filled with a tick, days saved by a streak saver show the saver, today has a ring.
+    /// The daily sheet's streak block (reference drawDaily): the streak number and seven days. Owner 2026-12-07: the
+    /// days are the fixed calendar week, Monday to Sunday (the reference showed four days before today and two after).
+    /// Cleared days are filled teal with a white tick, days saved by a streak saver show the saver, today has an
+    /// orange ring (filled as well once cleared); missed and future days are empty glass circles.
     /// </summary>
     public sealed class DailyWeek : MonoBehaviour
     {
@@ -29,16 +31,15 @@ namespace KoiPath.UI
             var th = Themes.Current;
             Number.text = s.Daily.Streak.ToString();
             Caption.text = Loc.T(GameText.StreakDays);
-            string today = DailyStreak.DayStr(nowLocal);
             for (int i = 0; i < Days.Length; i++)
             {
-                var d = nowLocal.AddDays(i - 4);
-                string key = DailyStreak.DayStr(d);
-                bool isToday = key == today;
-                bool ok = isToday ? s.Daily.Done == today : s.Daily.Hist.Contains(key);
-                bool frz = !ok && s.Daily.Frz.Contains(key);
+                var d = DailyStreak.WeekDay(nowLocal, i);
+                bool isToday = d.Date == nowLocal.Date;
+                var mark = DailyStreak.Mark(s, d, nowLocal);
+                bool ok = mark == DailyStreak.DayMark.Done;
+                bool frz = mark == DailyStreak.DayMark.Saved;
                 var day = Days[i];
-                day.Label.text = isToday ? Loc.T(GameText.Today) : Loc.T(GameText.Weekday(d.DayOfWeek));
+                day.Label.text = Loc.T(GameText.Weekday(d.DayOfWeek));
                 if (th != null)
                 {
                     day.Disc.color = th.Get(ok ? UiRole.Accent : UiRole.Surface);
@@ -46,6 +47,9 @@ namespace KoiPath.UI
                     day.Icon.color = th.Get(ok ? UiRole.OnAccent : UiRole.Heart);
                     day.Label.color = th.Get(isToday ? UiRole.Text : UiRole.TextMuted);
                 }
+                // today: the ring stands a little outside the disc so it reads as a halo (owner reference, 2026-12-07)
+                float rs = isToday ? 1.16f : 1f;
+                day.Ring.rectTransform.localScale = new Vector3(rs, rs, 1);
                 day.Icon.gameObject.SetActive(ok || frz);
                 day.Icon.sprite = ok ? Tick : Saver;
             }

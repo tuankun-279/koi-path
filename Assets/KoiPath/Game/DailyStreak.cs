@@ -49,6 +49,31 @@ namespace KoiPath.Game
 
         public static bool DoneToday(SaveData s, DateTime nowLocal) => s.Daily.Done == DayStr(nowLocal);
 
+        /// <summary>How a day of the streak strip looks.</summary>
+        public enum DayMark { Empty, Done, Saved }
+
+        /// <summary>
+        /// Monday of the local calendar week holding <paramref name="nowLocal"/>. Owner 2026-12-07: the streak strip is a
+        /// fixed week Monday..Sunday (reference: four days before today and two after).
+        /// </summary>
+        public static DateTime WeekStart(DateTime nowLocal)
+        {
+            int back = ((int)nowLocal.DayOfWeek + 6) % 7;   // Monday 0 ... Sunday 6
+            return nowLocal.Date.AddDays(-back);
+        }
+
+        /// <summary>Day <paramref name="index"/> (0 = Monday ... 6 = Sunday) of the current week.</summary>
+        public static DateTime WeekDay(DateTime nowLocal, int index) => WeekStart(nowLocal).AddDays(index);
+
+        /// <summary>Cleared (tick), saved by a streak saver, or empty (missed, or not reached yet).</summary>
+        public static DayMark Mark(SaveData s, DateTime day, DateTime nowLocal)
+        {
+            string key = DayStr(day), today = DayStr(nowLocal);
+            if (string.CompareOrdinal(key, today) > 0) return DayMark.Empty;
+            if (key == today ? s.Daily.Done == today : s.Daily.Hist.Contains(key)) return DayMark.Done;
+            return s.Daily.Frz.Contains(key) ? DayMark.Saved : DayMark.Empty;
+        }
+
         /// <summary>Daily cleared. First clear of the day: streak +1, +1 hint, a freeze every 7 days (max 2).</summary>
         public static void ApplyWin(SaveData s, DateTime nowLocal, WinResult result)
         {

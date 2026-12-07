@@ -81,10 +81,10 @@ namespace KoiPath.UI
         // ----- daily -----
         public const string DailyTitle = "Daily challenge";
         public const string StreakDays = "days in a row";
-        public const string Freezes = "Streak savers left: {0}";
-        public const string PlayToday = "Play today's board";
-        public const string ReplayToday = "Play today's board again";
-        public const string TodayKept = "Done today, your streak is safe";
+        // Owner 2026-12-07: short daily texts; the old replay label ran past its button.
+        public const string Freezes = "Streak savers: {0}";
+        public const string PlayToday = "Play today";
+        public const string TodayKept = "Done today, streak safe";
         public const string Today = "Today";
         public const string Close = "Close";
         public const string Sun = "Sun";
@@ -194,10 +194,9 @@ namespace KoiPath.UI
             { DailyTileDone, "Hôm nay đã xong" },
             { DailyTitle, "Thử thách ngày" },
             { StreakDays, "ngày liền" },
-            { Freezes, "Lần giữ chuỗi còn: {0}" },
-            { PlayToday, "Chơi bàn hôm nay" },
-            { ReplayToday, "Chơi lại bàn hôm nay" },
-            { TodayKept, "Hôm nay đã xong, giữ chuỗi rồi" },
+            { Freezes, "Giữ chuỗi: {0}" },
+            { PlayToday, "Chơi hôm nay" },
+            { TodayKept, "Hôm nay đã xong" },
             { Today, "Nay" },
             { Close, "Đóng" },
             { Sun, "CN" },

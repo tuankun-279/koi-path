@@ -271,7 +271,11 @@ namespace KoiPath.EditorTools
             view.RewardIcon = Img(Box(Node("Icon", card), 44, 30, 150, 150), "Common/lotus");
             view.RewardIcon.preserveAspect = true;
             view.RewardTitle = Text(Box(Node("Title", card), 224, 46, 440, 56), "New golden lotus", Fonts.Display, 42, UiRole.Text, TextAlignmentOptions.Left);
-            view.RewardLine = Text(Box(Node("Line", card), 224, 104, 440, 56), "Golden lotus 17 → 18", Fonts.Body, 40, UiRole.TextMuted, TextAlignmentOptions.Left);
+            view.RewardLine = Text(Box(Node("Line", card), 224, 104, 440, 56), "Golden lotus 17 → 18", Fonts.Body, 36, UiRole.TextMuted, TextAlignmentOptions.Left);
+            // Three-digit lotus counts are wider than the slot at 40; auto-size is only the safety net below 36.
+            view.RewardLine.enableAutoSizing = true;
+            view.RewardLine.fontSizeMin = 28;
+            view.RewardLine.fontSizeMax = 36;
             view.RewardPlus = Text(Box(Node("Plus", card), 820 - 44 - 140, 50, 140, 110), "+1", Fonts.Display, 80, UiRole.Accent, TextAlignmentOptions.Right);
             view.LotusSprite = ArtPaths.Sprite("Common/lotus");
             view.HintsSprite = ArtPaths.Sprite("Common/gift_hints");

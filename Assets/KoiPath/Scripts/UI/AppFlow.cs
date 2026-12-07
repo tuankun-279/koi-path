@@ -178,7 +178,7 @@ namespace KoiPath.UI
                 DailyIcon, UiRole.Accent, _now);
             Sheet.Week.gameObject.SetActive(true);
             Sheet.Week.Fill(s, DateTime.Now);
-            Sheet.Primary.Set(Loc.T(done ? GameText.ReplayToday : GameText.PlayToday), PlayIcon,
+            Sheet.Primary.Set(Loc.T(done ? GameText.PlayAgain : GameText.PlayToday), PlayIcon,
                 () => Navigate(StartDaily, (RectTransform)Sheet.Primary.transform));
             Sheet.Link.Set(Loc.T(GameText.Close), null, Sheet.Close);
             Sheet.Done();

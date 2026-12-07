@@ -394,6 +394,37 @@ namespace KoiPath.Tests
             Assert.IsTrue(f.DailyDoneToday);
         }
 
+        /// <summary>Owner 2026-12-07: the streak strip is the calendar week, Monday first, in local time.</summary>
+        [Test]
+        public void StreakWeek_StartsOnMonday_AndRollsOverAfterSunday()
+        {
+            var sunday = new DateTime(2026, 12, 13, 23, 59, 0);   // a Sunday
+            var monday = sunday.AddMinutes(2);                     // the next Monday, 00:01
+            Assert.AreEqual(DayOfWeek.Sunday, sunday.DayOfWeek);
+            Assert.AreEqual(new DateTime(2026, 12, 7), DailyStreak.WeekStart(sunday));
+            Assert.AreEqual(new DateTime(2026, 12, 14), DailyStreak.WeekStart(monday), "a new week starts on Monday");
+            Assert.AreEqual(new DateTime(2026, 12, 7), DailyStreak.WeekStart(new DateTime(2026, 12, 7, 0, 0, 1)));
+            Assert.AreEqual(new DateTime(2026, 12, 9), DailyStreak.WeekStart(new DateTime(2026, 12, 9, 12, 0, 0)).AddDays(2));
+            for (int i = 0; i < 7; i++)
+                Assert.AreEqual((DayOfWeek)((i + 1) % 7), DailyStreak.WeekDay(sunday, i).DayOfWeek, "Mon..Sun order");
+        }
+
+        [Test]
+        public void StreakWeek_MarksDoneSavedAndEmptyDays()
+        {
+            var now = new DateTime(2026, 12, 10, 9, 0, 0);   // Thursday
+            var s = new SaveData();
+            s.Daily.Hist.AddRange(new[] { "2026-12-07", "2026-12-08", "2026-12-14" });
+            s.Daily.Frz.Add("2026-12-09");
+            Assert.AreEqual(DailyStreak.DayMark.Done, DailyStreak.Mark(s, DailyStreak.WeekDay(now, 0), now));
+            Assert.AreEqual(DailyStreak.DayMark.Done, DailyStreak.Mark(s, DailyStreak.WeekDay(now, 1), now));
+            Assert.AreEqual(DailyStreak.DayMark.Saved, DailyStreak.Mark(s, DailyStreak.WeekDay(now, 2), now));
+            Assert.AreEqual(DailyStreak.DayMark.Empty, DailyStreak.Mark(s, DailyStreak.WeekDay(now, 3), now), "today not played yet");
+            s.Daily.Done = "2026-12-10";
+            Assert.AreEqual(DailyStreak.DayMark.Done, DailyStreak.Mark(s, DailyStreak.WeekDay(now, 3), now), "today played");
+            Assert.AreEqual(DailyStreak.DayMark.Empty, DailyStreak.Mark(s, DailyStreak.WeekDay(now, 4), now), "future day");
+        }
+
         /// <summary>Owner 2026-12-07: no second hint before a move; a move or an undo ends the hint.</summary>
         [Test]
         public void Hint_WaitsForAMove_BeforeTheNextOne()
