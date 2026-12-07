@@ -1,0 +1,2 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();for(const l of ['en','vi']){const p=await b.newPage({viewport:{width:1024,height:500}});await p.goto('file://'+process.argv[2]+'/fg.html?lang='+l);await p.waitForTimeout(2500);await p.screenshot({path:process.argv[2]+'/feature-graphic-'+l+'.png',clip:{x:0,y:0,width:1024,height:500}});await p.close();}await b.close();})();
