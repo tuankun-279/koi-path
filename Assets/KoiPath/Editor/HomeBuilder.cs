@@ -427,6 +427,7 @@ namespace KoiPath.EditorTools
             panel.Sound = Switch(st, "Sound", GameText.Sound);
             panel.Vibration = Switch(st, "Vibration", GameText.Vibration);
             panel.Motion = Switch(st, "Motion", GameText.MotionFx);
+            panel.Tips = Switch(st, "Tips", GameText.TipsSetting);
             // owner 2026-12-07: no difficulty meter (logic only); a language row instead (Vietnamese / English)
             var lang = Node("Language", st);
             Prefer(lang, 740, 92);

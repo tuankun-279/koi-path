@@ -24,6 +24,8 @@ namespace KoiPath.UI
         }
 
         public Switch Sound, Vibration, Motion;
+        /// <summary>In-game tips (owner 2026-12-07): tip bubbles and the cards of finished tutorial levels.</summary>
+        public Switch Tips;
         public Button LanguageButton;
         public TMP_Text LanguageLabel, LanguageValue, Saved;
 
@@ -46,6 +48,7 @@ namespace KoiPath.UI
                 Sound.Button.onClick.AddListener(() => { _flow.SetSound(_flow.Save.Sound == 0); Refresh(); });
                 Vibration.Button.onClick.AddListener(() => { _flow.SetVibration(_flow.Save.Vib == 0); Refresh(); });
                 Motion.Button.onClick.AddListener(() => { _flow.SetMotion(_flow.Save.Motion == 0); Refresh(); });
+                Tips.Button.onClick.AddListener(() => { _flow.SetTips(_flow.Save.TipsOn == 0); Refresh(); });
                 LanguageButton.onClick.AddListener(() =>
                 {
                     int i = Array.IndexOf(Languages, Loc.Current);
@@ -56,6 +59,7 @@ namespace KoiPath.UI
             Sound.Label.text = Loc.T(GameText.Sound);
             Vibration.Label.text = Loc.T(GameText.Vibration);
             Motion.Label.text = Loc.T(GameText.MotionFx);
+            Tips.Label.text = Loc.T(GameText.TipsSetting);
             LanguageLabel.text = Loc.T(GameText.Language);
             LanguageValue.text = LanguageName(Loc.Current);
             Saved.text = Loc.T(GameText.SavedHere);
@@ -68,6 +72,7 @@ namespace KoiPath.UI
             Set(Sound, s.Sound != 0);
             Set(Vibration, s.Vib != 0);
             Set(Motion, s.Motion != 0);
+            Set(Tips, s.TipsOn != 0);
         }
 
         static void Set(Switch sw, bool on)

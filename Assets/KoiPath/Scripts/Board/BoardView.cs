@@ -16,7 +16,7 @@ namespace KoiPath.UI
     /// No GameObject per cell: tiles, canals, swim lines and chevrons are single <see cref="QuadBatch"/> meshes; only
     /// the koi, turntables and canal ends are objects.
     /// </summary>
-    public sealed class BoardView : MonoBehaviour, IPointerDownHandler, IPointerMoveHandler, IPointerExitHandler
+    public sealed class BoardView : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerMoveHandler, IPointerExitHandler
     {
         public const float Cell = 100f;
         /// <summary>The mockup draws the swim line in front of a pressed school for 1 s.</summary>
@@ -27,6 +27,10 @@ namespace KoiPath.UI
         public RectTransform Shake;
         public RawImage Caustics1, Caustics2;
         public QuadBatch Tiles, TileLines, CanalWall, CanalBody, Chevrons, LineGlow, LineDots;
+
+        [Header("Hint (owner 2026-12-07: clearer): glowing cells under the school and a tapping finger on its leader")]
+        public QuadBatch HintFill, HintLine;
+        public RectTransform HintHand;
         public RectTransform Marks, Tables, Pieces;
         public FxLayer Fx;
         public Image Vignette;
@@ -182,11 +186,14 @@ namespace KoiPath.UI
             ClearCanals();
             Fx.Clear();
             _active = -1;
+            _holdCell = -1;
             _shakeStart = -10;
             _introOn = false;
             _canalA = _lineA = 1;
             CanalWall.color = CanalBody.color = Color.white;
-            foreach (var q in new[] { Tiles, TileLines, CanalWall, CanalBody, Chevrons, LineGlow, LineDots }) { q.Clear(); q.Rebuild(); }
+            foreach (var q in new[] { Tiles, TileLines, CanalWall, CanalBody, Chevrons, LineGlow, LineDots, HintFill, HintLine }) { q.Clear(); q.Rebuild(); }
+            _hintShown = -1;
+            HintHand.gameObject.SetActive(false);
         }
 
         void BuildTiles()
@@ -333,6 +340,13 @@ namespace KoiPath.UI
                     }
                     RefreshLines();
                     break;
+                case GameEventKind.HintShown:
+                    _hintAt = _now;
+                    RefreshPreview();
+                    break;
+                case GameEventKind.HintCleared:
+                    RefreshPreview();
+                    break;
             }
         }
 
@@ -378,8 +392,11 @@ namespace KoiPath.UI
             if (cell < 0) return;
             int g = _s.GroupAt(cell);
             if (g >= 0) SetActive(g, PressPreview);
+            else { _holdCell = cell; _holdAt = _now; }
             _flow.TapCell(cell, now);
         }
+
+        public void OnPointerUp(PointerEventData e) => _holdCell = -1;
 
         public void OnPointerMove(PointerEventData e)
         {
@@ -392,6 +409,7 @@ namespace KoiPath.UI
 
         public void OnPointerExit(PointerEventData e)
         {
+            _holdCell = -1;
             if (!IsTouch(e)) SetActive(-1);
         }
 
@@ -414,9 +432,21 @@ namespace KoiPath.UI
         {
             _active = g;
             _activeUntil = seconds > 0 ? _now + seconds : float.MaxValue;
+            RefreshPreview();
+        }
+
+        /// <summary>Turntable ghosts on the path of the highlighted school and of the hinted school.</summary>
+        void RefreshPreview()
+        {
             _tmpTables.Clear();
-            if (g >= 0 && g < _schools.Count && _s.StateOf(g) == GroupState.Idle) _tmpTables.AddRange(_schools[g].LineTables);
+            AddTables(_active);
+            if (_s != null) AddTables(_s.HintGroup);
             foreach (var kv in _tables) kv.Value.SetPreview(_tmpTables.Contains(kv.Key), _now);
+        }
+
+        void AddTables(int g)
+        {
+            if (g >= 0 && g < _schools.Count && _s.StateOf(g) == GroupState.Idle) _tmpTables.AddRange(_schools[g].LineTables);
         }
 
         void RefreshLines()
@@ -452,6 +482,12 @@ namespace KoiPath.UI
             SetNow(now);
             if (_s == null) return;
             if (_active >= 0 && _now > _activeUntil) SetActive(-1);
+            if (_holdCell >= 0 && _now - _holdAt >= Timing.TipHold)
+            {
+                int cell = _holdCell;
+                _holdCell = -1;
+                _flow?.HoldCell(cell);
+            }
 
             for (int g = 0; g < _schools.Count; g++)
             {
@@ -464,6 +500,7 @@ namespace KoiPath.UI
             if (_introOn) TickIntro();
             TickCanals();
             DrawLines();
+            DrawHint();
             TickCaustics();
             TickShake();
             TickSweep();
@@ -709,6 +746,57 @@ namespace KoiPath.UI
             }
             LineGlow.Rebuild();
             LineDots.Rebuild();
+        }
+
+        // ---------- hint ----------
+
+        int _hintShown = -1;
+        float _hintAt = -10;
+        int _holdCell = -1;
+        float _holdAt;
+
+        /// <summary>
+        /// The hinted school (reference drawHintRing, made stronger on 2026-12-07): its cells glow pale gold and pulse,
+        /// and a finger taps the leader. It stays until the player moves. The swim line glows in <see cref="DrawLines"/>.
+        /// </summary>
+        void DrawHint()
+        {
+            int g = _s.HintGroup;
+            if (g < 0 || g >= _schools.Count || _s.StateOf(g) != GroupState.Idle) g = -1;
+            if (g < 0 && _hintShown < 0) return;
+            HintFill.Clear();
+            HintLine.Clear();
+            if (g < 0)
+            {
+                _hintShown = -1;
+                HintHand.gameObject.SetActive(false);
+                HintFill.Rebuild();
+                HintLine.Rebuild();
+                return;
+            }
+            _hintShown = g;
+            var cells = _s.Level.Fams[g].Cells;
+            float t = _now - _hintAt;
+            float wave = Reduced ? 1f : 0.5f - 0.5f * Mathf.Cos(t * Mathf.PI * 2f / 1.1f);
+            float appear = Mathf.Clamp01(t / 0.25f);
+            float size = (Cell - 8) * (1f + 0.05f * wave) * Mathf.LerpUnclamped(0.7f, 1f, Motion.EasePop(appear));
+            var fill = new Color(1f, 0.965f, 0.66f, Mathf.Lerp(0.35f, 0.7f, wave) * appear);
+            var line = new Color(1f, 1f, 1f, 0.95f * appear);
+            foreach (int c in cells)
+            {
+                HintFill.Add(CellPos(c), new Vector2(size, size), 0, fill);
+                HintLine.Add(CellPos(c), new Vector2(size, size), 0, line);
+            }
+            HintFill.Rebuild();
+            HintLine.Rebuild();
+
+            // finger below-right of the leader, tapping it every 1.1 s
+            var lead = CellPos(cells[0]);
+            float tap = Reduced ? 0f : Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 2f / 1.1f));
+            HintHand.gameObject.SetActive(true);
+            HintHand.anchoredPosition = lead + new Vector2(20, -26) - new Vector2(10, -14) * tap;
+            float hs = (1f - 0.08f * tap) * appear;
+            HintHand.localScale = new Vector3(hs, hs, 1);
         }
 
         void TickCaustics()

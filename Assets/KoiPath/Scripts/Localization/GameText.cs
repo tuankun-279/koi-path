@@ -104,6 +104,7 @@ namespace KoiPath.UI
         public const string Sound = "Sound";
         public const string Vibration = "Vibration";
         public const string MotionFx = "Motion effects";
+        public const string TipsSetting = "In-game tips";
         public const string Language = "Language";
         public const string SavedHere = "Progress is saved on this device.";
         public const string Done = "Done";
@@ -113,7 +114,7 @@ namespace KoiPath.UI
         public const string Keep = "Keep it";
         public const string ResetAll = "Reset all";
 
-        // ----- first-time tips (tap a turntable or the current to see them again) -----
+        // ----- mechanic tips: shown by themselves the first 2 times, then by holding a turntable or the current -----
         public const string TipTile = "<b>Turntable</b>: koi turn 90° along the glass blade. Each time a school swims through, it turns another 90°.";
         public const string TipCanal = "<b>Current</b>: koi that touch it are carried along the water and come out at the arrow. The current never blocks koi.";
 
@@ -209,6 +210,7 @@ namespace KoiPath.UI
             { Sound, "Âm thanh" },
             { Vibration, "Rung" },
             { MotionFx, "Hiệu ứng chuyển động" },
+            { TipsSetting, "Hướng dẫn trong màn" },
             { Language, "Ngôn ngữ" },
             { SavedHere, "Tiến trình được lưu trên máy này." },
             { Done, "Xong" },

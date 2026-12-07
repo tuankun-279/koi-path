@@ -92,7 +92,10 @@ namespace KoiPath.Core
         /// <summary>Chapters cleared (the reference's lotus nests); each gave the chapter gift of hints.</summary>
         public int Nests;
         public int Lotus;
+        /// <summary>How many times each mechanic tip ("tile", "canal") has shown by itself.</summary>
         public Dictionary<string, int> Tips = new Dictionary<string, int>();
+        /// <summary>Settings "In-game tips" (owner 2026-12-07): 0 turns off tip bubbles and the cards of finished tutorial levels.</summary>
+        public int TipsOn = 1;
         public Dictionary<int, int> Tries = new Dictionary<int, int>();
 
         public int TotalStars()

@@ -78,24 +78,30 @@ namespace KoiPath.Game
             Emit(new GameEvent { Kind = GameEventKind.LevelStarted });
             var m = Levels.Meta(n);
             string tipKey = mode == PlayMode.Daily ? null : m.Kind ?? (n == 4 ? "t4" : null);
-            if (tipKey != null) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = tipKey });
+            // Owner 2026-12-07: with in-game tips off, the tutorial card (and the level 1 auto hint) stays only on
+            // tutorial levels the player has not finished yet.
+            bool teach = Save.TipsOn != 0 || n >= Save.Lvl;
+            if (tipKey != null && teach) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = tipKey });
             ScheduleFirstTimeTip(lv, "tile", lv.Mk, Timing.TileTipAt, now);
             ScheduleFirstTimeTip(lv, "canal", lv.Water, Timing.CanalTipAt, now);
-            if (m.Kind == "t1" && mode == PlayMode.Main) Session.After(now, Timing.TutorialAutoHint, () => ShowHint(true));
+            if (m.Kind == "t1" && mode == PlayMode.Main && teach) Session.After(now, Timing.TutorialAutoHint, () => ShowHint(true));
         }
+
+        /// <summary>How many times the tip of a mechanic has shown by itself.</summary>
+        public int TipShows(string key) => Save.Tips.TryGetValue(key, out int c) ? c : 0;
 
         void ScheduleFirstTimeTip(LevelData lv, string key, int[] cells, double at, double now)
         {
-            if (Save.Tips.ContainsKey(key)) return;
+            if (Save.TipsOn == 0 || TipShows(key) >= Timing.TipAutoShows) return;
             int first = -1;
             for (int i = 0; i < cells.Length; i++) if (cells[i] >= 0) { first = i; break; }
             if (first < 0) return;
             var s = Session;
             s.After(now, at, () =>
             {
-                // Marked as seen only when it really shows, so a quick retry does not lose the tip.
-                if (Session != s || s.Done || Save.Tips.ContainsKey(key)) return;
-                Save.Tips[key] = 1;
+                // Counted only when it really shows, so a quick retry does not use up a showing.
+                if (Session != s || s.Done || Save.TipsOn == 0 || TipShows(key) >= Timing.TipAutoShows) return;
+                Save.Tips[key] = TipShows(key) + 1;
                 Persist();
                 Emit(new GameEvent { Kind = GameEventKind.Tip, Text = key, Cell = first });
             });
@@ -123,13 +129,22 @@ namespace KoiPath.Game
 
         // ---------- input ----------
 
-        /// <summary>Tap on a board cell: a group swims; a turntable or canal cell shows its tip again.</summary>
+        /// <summary>
+        /// Tap on a board cell: a group swims. A tap on a turntable or canal no longer shows its tip (owner 2026-12-07:
+        /// the bubble got in the way); holding the cell does, see <see cref="HoldCell"/>.
+        /// </summary>
         public void TapCell(int cell, double now)
         {
             if (Session == null) return;
             int g = Session.GroupAt(cell);
-            if (g >= 0) { TapGroup(g, now); return; }
-            if (Session.Done || Session.ModalOpen) return;
+            if (g >= 0) TapGroup(g, now);
+        }
+
+        /// <summary>The player held a cell for <see cref="Timing.TipHold"/>: a turntable or canal shows its tip (unless tips are off).</summary>
+        public void HoldCell(int cell)
+        {
+            if (Session == null || Session.Done || Session.ModalOpen || Save.TipsOn == 0) return;
+            if (cell < 0 || cell >= Session.Level.Water.Length || Session.GroupAt(cell) >= 0) return;
             if (Session.MirrorKind(cell) >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "tile", Cell = cell });
             else if (Session.Level.Water[cell] >= 0) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = "canal", Cell = cell });
         }
@@ -176,6 +191,12 @@ namespace KoiPath.Game
             ShowHint(false);
             Pump(now);
         }
+
+        /// <summary>
+        /// The Hint button works: a board is up and no hint is showing. Owner 2026-12-07: after a hint the player must
+        /// make a move before the next one, so a second hint is never spent on the same board.
+        /// </summary>
+        public bool CanHint => Session != null && !Session.Done && Session.HintGroup < 0;
 
         public bool HasPending => _pending != Pending.None;
 
@@ -230,7 +251,7 @@ namespace KoiPath.Game
         void ShowHint(bool free)
         {
             var s = Session;
-            if (s == null || s.Done) return;
+            if (s == null || s.Done || s.HintGroup >= 0) return;
             if (!free && Save.Hints <= 0)
             {
                 bool open = !DailyDoneToday;
@@ -304,6 +325,8 @@ namespace KoiPath.Game
         public void SetSound(bool on) { Save.Sound = on ? 1 : 0; Persist(); }
 
         public void SetMotion(bool on) { Save.Motion = on ? 1 : 0; Persist(); }
+
+        public void SetTips(bool on) { Save.TipsOn = on ? 1 : 0; Persist(); }
 
         public void SetVibration(bool on)
         {

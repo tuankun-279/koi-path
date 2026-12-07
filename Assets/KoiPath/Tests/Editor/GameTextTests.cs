@@ -75,6 +75,42 @@ namespace KoiPath.Tests
             foreach (var en in GameText.AllSources) Assert.That(Loc.T(en), Is.EqualTo(en));
         }
 
+        /// <summary>UTF-8 read as Latin-1 ("HÆ°á»›ng") or a lost character (U+FFFD) must never reach the player.</summary>
+        const string Mojibake = "Ã|Æ°|á»|áº|â€|�";
+
+        [Test]
+        public void Texts_AreNotDoubleEncoded()
+        {
+            foreach (var src in GameText.AllSources)
+            {
+                Assert.That(src, Does.Not.Match(Mojibake), "broken encoding: " + src);
+                string vi = Loc.T(src);
+                Assert.That(vi, Does.Not.Match(Mojibake), "broken encoding: " + vi);
+            }
+        }
+
+        /// <summary>The same check on every text component saved in the UI prefabs and the scene's prefabs.</summary>
+        [Test]
+        public void PrefabTexts_AreNotDoubleEncoded()
+        {
+            int checkedTexts = 0;
+            foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/KoiPath/Prefabs" }))
+            {
+                var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                var go = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(path);
+                foreach (var c in go.GetComponentsInChildren<UnityEngine.Component>(true))
+                {
+                    if (c == null || c.GetType().Namespace != "TMPro") continue;
+                    var prop = c.GetType().GetProperty("text");
+                    if (prop == null || prop.PropertyType != typeof(string)) continue;
+                    string text = (string)prop.GetValue(c) ?? "";
+                    checkedTexts++;
+                    Assert.That(text, Does.Not.Match(Mojibake), path + " / " + c.name);
+                }
+            }
+            Assert.That(checkedTexts, Is.GreaterThan(20));
+        }
+
         /// <summary>Owner 2026-12-07: difficulty is logic only, so no player text may talk about it.</summary>
         [Test]
         public void NoTextShowsDifficulty()

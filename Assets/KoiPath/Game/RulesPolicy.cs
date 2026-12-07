@@ -35,6 +35,10 @@ namespace KoiPath.Game
         public const double PrefetchNext = 0.3;
         /// <summary>First-time tips (Glass Koi): tile tip at 1.5 s, canal tip at 5.2 s, each shown 3.2 s.</summary>
         public const double TileTipAt = 1.5, CanalTipAt = 5.2, TipShown = 3.2;
+        /// <summary>Owner 2026-12-07: a mechanic's tip shows by itself only the first 2 times; after that, hold the cell.</summary>
+        public const int TipAutoShows = 2;
+        /// <summary>Hold a turntable or current cell this long to see its tip.</summary>
+        public const double TipHold = 0.5;
         public static readonly int[] HapticBlocked = { 40 };
         public static readonly int[] HapticLose = { 60, 60, 60 };
         public static readonly int[] HapticVibOn = { 30 };

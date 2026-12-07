@@ -136,10 +136,27 @@ namespace KoiPath.EditorTools
             fp.Group = fl.gameObject.AddComponent<CanvasGroup>();
             hud.FloatTemplate = fp;
 
-            // tip bubble (.mtip): 420 wide, padding 18 24, radius 28, badge-bg, 3 px accent-soft border, 30 px text, arrow
-            var tip = Node("Tip", ov);
-            tip.anchorMin = tip.anchorMax = new Vector2(0, 1);
-            tip.sizeDelta = new Vector2(420, 120);
+            // Tip bubble. Owner 2026-12-07: the mockup's 420 px bubble next to the cell covered the board, so it sits
+            // above the board (under the level chip, over the second HUD row) with a thin pointer line down to the cell.
+            // It lives on the play screen, outside the board's mask, drawn above the HUD chips.
+            var tipLayer = Stretch(Node("TipLayer", (RectTransform)hud.transform));
+            Ignore(tipLayer);
+            hud.Tip = tipLayer;
+            hud.TipGroup = tipLayer.gameObject.AddComponent<CanvasGroup>();
+            hud.TipGroup.blocksRaycasts = false;
+            hud.TipLine = Role(Img(Node("Line", tipLayer), null), UiRole.AccentSoft).rectTransform;
+            hud.TipLine.anchorMin = hud.TipLine.anchorMax = new Vector2(0.5f, 0.5f);
+            hud.TipLine.pivot = new Vector2(0.5f, 1f);
+            hud.TipLine.sizeDelta = new Vector2(5, 100);
+            Ignore(hud.TipLine);
+            hud.TipDot = Role(Img(Node("Dot", tipLayer), "Common/circle"), UiRole.Accent).rectTransform;
+            hud.TipDot.anchorMin = hud.TipDot.anchorMax = new Vector2(0.5f, 0.5f);
+            hud.TipDot.sizeDelta = new Vector2(22, 22);
+            Ignore(hud.TipDot);
+            var tip = Node("Bubble", tipLayer);
+            tip.anchorMin = tip.anchorMax = new Vector2(0.5f, 0.5f);
+            tip.pivot = new Vector2(0.5f, 0f);
+            tip.sizeDelta = new Vector2(840, 110);
             Shadow(tip, 28, 10, 26);
             var arrow = Node("Arrow", tip);
             arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0);
@@ -152,14 +169,12 @@ namespace KoiPath.EditorTools
             var aIn = Role(Img(At(Node("Fill", arrow), new Vector2(0, 4.5f), new Vector2(26, 26)), null), UiRole.BadgeBack);
             aIn.rectTransform.localEulerAngles = new Vector3(0, 0, 45);
             arrow.SetAsLastSibling();
-            Column(tip, 24, 24, 18, 18);
+            Column(tip, 30, 30, 16, 16);
             Fit(tip, false, true);
-            hud.TipText = Text(Node("Text", tip), GameText.TipTile, Fonts.Body, 30, UiRole.Text, TextAlignmentOptions.Left, true);
+            hud.TipText = Text(Node("Text", tip), GameText.TipTile, Fonts.Body, 29, UiRole.Text, TextAlignmentOptions.Left, true);
             hud.TipText.lineSpacing = -8;
             hud.TipArrow = arrow;
-            hud.Tip = tip;
-            hud.TipGroup = tip.gameObject.AddComponent<CanvasGroup>();
-            hud.TipGroup.blocksRaycasts = false;
+            hud.TipBubble = tip;
             // the combo pop and blocked text draw over the tip bubble
             combo.SetAsLastSibling();
             fl.SetAsLastSibling();

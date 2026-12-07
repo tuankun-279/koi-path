@@ -129,7 +129,8 @@ namespace KoiPath.Game
             var snap = new Snapshot { Idle = new bool[_state.Length], Mk = (int[])_mk.Clone() };
             for (int i = 0; i < _state.Length; i++) snap.Idle[i] = _state[i] == GroupState.Idle;
             _hist.Add(snap);
-            if (HintGroup == g) { HintGroup = -1; Emit(new GameEvent { Kind = GameEventKind.HintCleared, Group = g }); }
+            // Owner 2026-12-07: any move ends the hint (the next hint needs a move first).
+            ClearHint();
 
             var flips = Rules.FlipsOf(_mk, t);
             foreach (int c in flips) _mk[c] ^= 1;
@@ -201,6 +202,7 @@ namespace KoiPath.Game
             var h = _hist[_hist.Count - 1];
             _hist.RemoveAt(_hist.Count - 1);
             if (Policy.UndoCostsLife) Lives--;
+            ClearHint();
             for (int i = 0; i < _state.Length; i++) if (h.Idle[i]) _state[i] = GroupState.Idle;
             Array.Copy(h.Mk, _mk, _mk.Length);
             Emit(new GameEvent { Kind = GameEventKind.Undone, Lives = Lives });
@@ -216,6 +218,14 @@ namespace KoiPath.Game
             for (int i = 0; i < _state.Length; i++) if (_state[i] == GroupState.Idle) { st.Alive[i] = 1; st.Left++; }
             var o = Solver.Solve(board, st, Solver.HintBudget).Order;
             return o == null || o.Count == 0 ? -1 : o[0].I;
+        }
+
+        void ClearHint()
+        {
+            if (HintGroup < 0) return;
+            int h = HintGroup;
+            HintGroup = -1;
+            Emit(new GameEvent { Kind = GameEventKind.HintCleared, Group = h });
         }
 
         internal void SetHint(int g, bool free)

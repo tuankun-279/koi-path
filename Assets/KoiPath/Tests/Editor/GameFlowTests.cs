@@ -193,7 +193,10 @@ namespace KoiPath.Tests
             Drain(f);
             f.RequestHint(1);
             Assert.AreEqual(2, f.Save.Hints);
-            Assert.IsFalse(Drain(f).Single(e => e.Kind == GameEventKind.HintShown).Free);
+            var shown = Drain(f).Single(e => e.Kind == GameEventKind.HintShown);
+            Assert.IsFalse(shown.Free);
+            f.TapGroup(shown.Group, 1.5);
+            Drain(f);
             f.Save.Hints = 0;
             f.RequestHint(2);
             var nh = Drain(f).Single(e => e.Kind == GameEventKind.NoHints);
@@ -391,21 +394,122 @@ namespace KoiPath.Tests
             Assert.IsTrue(f.DailyDoneToday);
         }
 
+        /// <summary>Owner 2026-12-07: no second hint before a move; a move or an undo ends the hint.</summary>
         [Test]
-        public void FirstTimeTips_ShowOnce()
+        public void Hint_WaitsForAMove_BeforeTheNextOne()
         {
             var f = NewFlow();
-            f.StartMain(5, 0);
+            f.StartMain(8, 0);
             Drain(f);
-            bool hasMirror = Enumerable.Range(0, Board.N).Any(c => f.Session.MirrorKind(c) >= 0);
-            Assume.That(hasMirror);
-            Assert.IsTrue(Step(f, Timing.TileTipAt + 0.01).Any(e => e.Kind == GameEventKind.Tip && e.Text == "tile"));
-            f.StartMain(6, 10);
+            Assert.IsTrue(f.CanHint);
+            f.RequestHint(1);
+            var first = Drain(f).Single(e => e.Kind == GameEventKind.HintShown);
+            Assert.AreEqual(2, f.Save.Hints);
+            Assert.IsFalse(f.CanHint, "the button is off while the hint shows");
+            f.RequestHint(1.5);
+            Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.HintShown), "no second hint on the same board");
+            Assert.AreEqual(2, f.Save.Hints, "nothing spent");
+
+            f.TapGroup(first.Group, 2);
+            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.HintCleared));
+            Assert.IsTrue(f.CanHint);
+            f.RequestHint(2.1);
+            var second = Drain(f).Single(e => e.Kind == GameEventKind.HintShown);
+            Assert.AreEqual(1, f.Save.Hints);
+
+            // a different school moving also ends the hint
+            f.SwimFinished(first.Group, 2.5);
             Drain(f);
-            Assert.IsFalse(Step(f, 10 + Timing.CanalTipAt + 1).Any(e => e.Kind == GameEventKind.Tip && e.Text == "tile"));
-            int mirrorCell = Enumerable.Range(0, Board.N).First(c => f.Session.MirrorKind(c) >= 0 && f.Session.GroupAt(c) < 0);
-            f.TapCell(mirrorCell, 20);
-            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.Tip && e.Text == "tile"), "tapping a tile shows its tip again");
+            int other = Enumerable.Range(0, f.Session.GroupCount)
+                .Where(g => g != second.Group && f.Session.StateOf(g) == GroupState.Idle && f.Session.TraceOf(g).Clear)
+                .DefaultIfEmpty(-1).First();
+            if (other >= 0)
+            {
+                f.TapGroup(other, 3);
+                Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.HintCleared));
+                Assert.AreEqual(-1, f.Session.HintGroup);
+            }
+        }
+
+        [Test]
+        public void Hint_EndsOnUndo()
+        {
+            var f = NewFlow();
+            f.StartMain(8, 0);
+            Drain(f);
+            int g = SolutionOf(f.Session)[0];
+            f.TapGroup(g, 1);
+            f.SwimFinished(g, 3);
+            Drain(f);
+            f.RequestHint(4);
+            Assert.IsFalse(f.CanHint);
+            f.RequestUndo(5);
+            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.HintCleared));
+            Assert.IsTrue(f.CanHint);
+        }
+
+        static int FirstLevelWithTurntable(GameFlow f, int from)
+        {
+            for (int n = from; n < 60; n++)
+            {
+                f.StartMain(n, 0);
+                Drain(f);
+                if (Enumerable.Range(0, Board.N).Any(c => f.Session.MirrorKind(c) >= 0)) return n;
+            }
+            return -1;
+        }
+
+        static bool TileTipAfter(GameFlow f, int n, double at)
+        {
+            f.StartMain(n, at);
+            Drain(f);
+            return Step(f, at + Timing.CanalTipAt + 1).Any(e => e.Kind == GameEventKind.Tip && e.Text == "tile");
+        }
+
+        /// <summary>Owner 2026-12-07: a mechanic tip shows by itself the first 2 times only; then holding the cell shows it.</summary>
+        [Test]
+        public void MechanicTips_ShowTwice_ThenOnHoldOnly()
+        {
+            var f = NewFlow();
+            int n = FirstLevelWithTurntable(f, 4);
+            Assume.That(n > 0);
+            Assert.IsTrue(TileTipAfter(f, n, 10));
+            Assert.AreEqual(1, f.TipShows("tile"));
+            Assert.IsTrue(TileTipAfter(f, n, 30));
+            Assert.AreEqual(2, f.TipShows("tile"));
+            Assert.IsFalse(TileTipAfter(f, n, 50), "not a third time by itself");
+
+            int cell = Enumerable.Range(0, Board.N).First(c => f.Session.MirrorKind(c) >= 0 && f.Session.GroupAt(c) < 0);
+            f.TapCell(cell, 60);
+            Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Tip), "a plain tap shows nothing");
+            f.HoldCell(cell);
+            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.Tip && e.Text == "tile"), "holding the cell shows it");
+        }
+
+        [Test]
+        public void TipsOff_HidesTipsAndFinishedTutorialCards()
+        {
+            var f = NewFlow();
+            f.SetTips(false);
+            int n = FirstLevelWithTurntable(f, 4);
+            Assume.That(n > 0);
+            Assert.IsFalse(TileTipAfter(f, n, 10));
+            int cell = Enumerable.Range(0, Board.N).First(c => f.Session.MirrorKind(c) >= 0 && f.Session.GroupAt(c) < 0);
+            f.HoldCell(cell);
+            Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Tip));
+
+            // a tutorial level not finished yet keeps its card; a finished one does not
+            f.Save.Lvl = 2;
+            f.StartMain(2, 100);
+            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.Tip && e.Text == "t2"));
+            f.StartMain(1, 110);
+            var replay = Step(f, 111);
+            Assert.IsFalse(replay.Any(e => e.Kind == GameEventKind.Tip && e.Text == "t1"));
+            Assert.IsFalse(replay.Any(e => e.Kind == GameEventKind.HintShown), "no auto hint on a finished level 1");
+
+            f.SetTips(true);
+            f.StartMain(1, 120);
+            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.Tip && e.Text == "t1"));
         }
 
         [Test]

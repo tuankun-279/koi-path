@@ -42,7 +42,9 @@ namespace KoiPath.UI
         public RectTransform Overlay;
         public HudPop ComboTemplate;
         public HudPop FloatTemplate;
+        [Header("Tip: a layer over the play screen (bubble above the board, pointer line down to the cell)")]
         public RectTransform Tip;
+        public RectTransform TipBubble, TipLine, TipDot;
         public TMP_Text TipText;
         public RectTransform TipArrow;
         public CanvasGroup TipGroup;
@@ -52,7 +54,8 @@ namespace KoiPath.UI
         public TMP_Text TutorialText;
 
         const float BoardW = 900, BoardH = 1200;
-        const float TipShow = 3.2f, TipFade = 0.28f, TipPop = 0.26f;
+        // owner 2026-12-07: shorter (was 3.2 s) and any tap closes it
+        const float TipShow = 2.5f, TipFade = 0.28f, TipPop = 0.26f;
         const float ToastShow = 2.2f;
 
         readonly List<HudPop> _combos = new List<HudPop>();
@@ -60,7 +63,7 @@ namespace KoiPath.UI
         readonly Dictionary<int, int> _comboOf = new Dictionary<int, int>();
 
         PlaySession _session;
-        int _lives = -1, _idle = -1, _total = -1, _hints = -1;
+        int _lives = -1, _idle = -1, _total = -1, _hints = -1, _hintOn = -1;
         float _tipAt = -10, _toastAt = -10;
         bool _tutorialDimmed;
         string _accentHex;
@@ -112,7 +115,7 @@ namespace KoiPath.UI
         void OnLanguage()
         {
             _session = null;   // rebuild the level chip
-            _hints = _idle = -1;
+            _hints = _idle = _hintOn = -1;
         }
 
         void OnTheme() => _accentHex = null;
@@ -197,11 +200,15 @@ namespace KoiPath.UI
                 Groups.text = idle + "/" + _total;
             }
             int hints = flow.Save.Hints;
-            if (hints != _hints)
+            int hintOn = flow.CanHint ? 1 : 0;
+            if (hints != _hints || hintOn != _hintOn)
             {
+                if (hints != _hints) HintCount.text = hints.ToString();
                 _hints = hints;
-                HintCount.text = hints.ToString();
-                HintDim.alpha = hints > 0 ? 1f : 0.45f;
+                _hintOn = hintOn;
+                // Owner 2026-12-07: while a hint is showing the button is off until the player moves.
+                Hint.interactable = hintOn == 1;
+                HintDim.alpha = hints > 0 && hintOn == 1 ? 1f : 0.45f;
             }
 
             foreach (var p in Pearls) p.Tick(now);
@@ -274,7 +281,7 @@ namespace KoiPath.UI
                     string src = GameText.TipSource(e.Text);
                     if (src == null) break;
                     if (GameText.IsTutorial(e.Text)) ShowTutorial(Rich(Loc.T(src)));
-                    else if (e.Cell >= 0) ShowTip(Rich(Loc.T(src)), ToOverlay(BoardView.CellPos(e.Cell)), now);
+                    else if (e.Cell >= 0) ShowTip(Rich(Loc.T(src)), BoardView.CellPos(e.Cell), now);
                     break;
             }
         }
@@ -314,37 +321,53 @@ namespace KoiPath.UI
 
         // ---------- tip bubble (mockup tipAt) ----------
 
-        void ShowTip(string text, Vector2 at, float now)
+        /// <summary>Bubble centred above the board, arrow and pointer line at the cell's x, a dot just above the cell.</summary>
+        void ShowTip(string text, Vector2 cellContent, float now)
         {
-            float x = at.x, y = -at.y;
-            float tx = Mathf.Clamp(x, 220, BoardW - 220);
-            bool below = y < 300;
+            Vector2 top = Local(Overlay.TransformPoint(new Vector2(BoardW * 0.5f, 0)));
+            Vector2 cell = Local(Board.Content.TransformPoint(cellContent));
+            float half = TipBubble.rect.width * 0.5f;
+            float y = top.y + 20;
             TipText.text = text;
-            Tip.anchoredPosition = new Vector2(tx, -(below ? y + 70 : y - 70));
-            Tip.pivot = new Vector2(0.5f, below ? 1f : 0f);
-            TipArrow.anchorMin = TipArrow.anchorMax = new Vector2(0.5f, below ? 1f : 0f);
-            TipArrow.anchoredPosition = new Vector2(x - tx, 0);
-            TipArrow.localEulerAngles = new Vector3(0, 0, below ? 180 : 0);
+            TipBubble.anchoredPosition = new Vector2(top.x, y);
+            TipArrow.anchorMin = TipArrow.anchorMax = new Vector2(0.5f, 0f);
+            TipArrow.anchoredPosition = new Vector2(Mathf.Clamp(cell.x - top.x, -half + 50, half - 50), 0);
+            TipArrow.localEulerAngles = Vector3.zero;
+            float x = top.x + TipArrow.anchoredPosition.x;
+            float end = cell.y + 34;
+            TipLine.anchoredPosition = new Vector2(x, y - 14);
+            TipLine.sizeDelta = new Vector2(TipLine.sizeDelta.x, Mathf.Max(0, y - 14 - end));
+            TipDot.anchoredPosition = new Vector2(x, end);
             Tip.gameObject.SetActive(true);
             _tipAt = now;
             TickTip(now);
         }
 
+        Vector2 Local(Vector3 world) => Tip.InverseTransformPoint(world);
+
         void TickTip(float now)
         {
             if (_tipAt < 0) return;
             float t = now - _tipAt;
+            // any new tap closes the tip (owner 2026-12-07)
+            if (t > 0.15f && t < TipShow && AnyPress()) _tipAt = now - TipShow;
             if (t > TipShow + TipFade)
             {
                 _tipAt = -10;
                 Tip.gameObject.SetActive(false);
                 return;
             }
-            // tipin 260 ms ease-pop from opacity 0 scale .85; fades out after 3.2 s
+            // tipin 260 ms ease-pop from opacity 0 scale .85, then fades out
             float k = Mathf.Clamp01(t / TipPop);
             float sc = Mathf.LerpUnclamped(0.85f, 1f, Motion.EasePop(k));
-            Tip.localScale = new Vector3(sc, sc, 1);
+            TipBubble.localScale = new Vector3(sc, sc, 1);
             TipGroup.alpha = t < TipShow ? k : 1 - (t - TipShow) / TipFade;
+        }
+
+        static bool AnyPress()
+        {
+            var p = UnityEngine.InputSystem.Pointer.current;
+            return p != null && p.press.wasPressedThisFrame;
         }
 
         // ---------- toast ----------

@@ -295,9 +295,18 @@ namespace KoiPath.EditorTools
             view.Chevrons = Batch("Chevrons", content, "Board/canal_chevron");
             view.Marks = Layer(Node("CanalEnds", content));
             view.Tables = Layer(Node("Turntables", content));
+            // hinted school: pale gold cells with a white rim, under the line and the koi (owner 2026-12-07)
+            view.HintFill = Batch("HintFill", content, "Board/tile");
+            view.HintLine = Batch("HintLine", content, "Board/tile_line");
             view.LineGlow = Batch("LineGlow", content, "Common/circle");
             view.LineDots = Batch("LineDots", content, "Common/circle");
             view.Pieces = Layer(Node("Koi", content));
+            var hand = Img(At(Node("HintHand", content), Vector2.zero, new Vector2(120, 120)), "Fx/hint_hand");
+            hand.rectTransform.anchorMin = hand.rectTransform.anchorMax = new Vector2(0, 1);
+            hand.rectTransform.pivot = new Vector2(0.3f, 0.88f);   // the fingertip
+            hand.raycastTarget = false;
+            hand.gameObject.SetActive(false);
+            view.HintHand = hand.rectTransform;
             var fxRt = Layer(Node("Fx", content));
             var fx = fxRt.gameObject.AddComponent<FxLayer>();
             var tmpl = Img(At(Node("FxSprite", fxRt), Vector2.zero, new Vector2(64, 64)), "Fx/bubble");
