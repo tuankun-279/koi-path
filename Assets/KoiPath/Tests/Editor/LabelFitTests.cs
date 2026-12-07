@@ -35,7 +35,7 @@ namespace KoiPath.Tests
             ("Settings/Saved", "SavedHere"),
             ("StreakChip/Text", "Days"), ("HomeScreen/Tagline", "Tagline"), ("Chapter/Label", "Chapter"),
             ("Play/Content/Title/Label", "Play"), ("Play/Content/Sub", "Level,Daily"), ("Peek/More", "More"),
-            ("Sheet/Daily/Label", "DailyTile,DailyTileDone"), ("Sheet/Settings/Label", "Settings"),
+            ("Sheet/Daily/Label", "DailyTitle"), ("Sheet/Settings/Label", "Settings"),
             ("Combo/Text", "Combo"), ("Blocked/Text", "Blocked,Loop"),
             ("Toast/Text", "ToastUndoLife,ToastUndo,ToastFreeHint,ToastStuckUndo,ToastFreezeUsed"),
             ("LevelChip/Title", "Level,Daily"), ("LevelChip/Chapter", "Chapter,DailyStreak"),

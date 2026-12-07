@@ -75,8 +75,6 @@ namespace KoiPath.UI
         public const string Days = "{0} days";
         public const string DayOne = "{0} day";
         public const string More = "More";
-        public const string DailyTile = "Today's challenge";
-        public const string DailyTileDone = "Done today";
 
         // ----- daily -----
         public const string DailyTitle = "Daily challenge";
@@ -190,9 +188,7 @@ namespace KoiPath.UI
             { Days, "{0} ngày" },
             { DayOne, "{0} ngày" },
             { More, "Khám phá" },
-            { DailyTile, "Thử thách hôm nay" },
-            { DailyTileDone, "Hôm nay đã xong" },
-            { DailyTitle, "Thử thách ngày" },
+            { DailyTitle, "Thử thách hàng ngày" },
             { StreakDays, "ngày liền" },
             { Freezes, "Giữ chuỗi: {0}" },
             { PlayToday, "Chơi hôm nay" },

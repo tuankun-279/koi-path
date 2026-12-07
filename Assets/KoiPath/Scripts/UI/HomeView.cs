@@ -100,7 +100,8 @@ namespace KoiPath.UI
                 bool on = done >= (i + 1) * 5;
                 if (th != null) ChapterNodes[i].color = th.Get(on ? UiRole.Accent : UiRole.Surface);
             }
-            DailyLabel.text = Loc.T(flow.DailyDoneToday ? GameText.DailyTileDone : GameText.DailyTile);
+            // Owner 2026-12-07: the tile always names the mode; the done state shows in the daily sheet.
+            DailyLabel.text = Loc.T(GameText.DailyTitle);
         }
 
         public void Tick(float now)

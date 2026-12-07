@@ -367,7 +367,7 @@ namespace KoiPath.EditorTools
             Role(Img(Stretch(Node("Edge", rg)), "Common/circle"), UiRole.LilacLine);
             Role(Img(Stretch(Node("Disc", rg), 2), "Common/circle"), UiRole.Surface);
             Role(Img(At(Node("Icon", rg), Vector2.zero, new Vector2(60, 60)), icon), UiRole.Accent);
-            label = Text(Box(Node("Label", t), 30 + 104 + 24, 20, 445 - 158 - 24, 200), GameText.DailyTile, Fonts.Display, 44, UiRole.OnLilac, TextAlignmentOptions.Left, true);
+            label = Text(Box(Node("Label", t), 30 + 104 + 24, 20, 445 - 158 - 24, 200), GameText.DailyTitle, Fonts.Display, 44, UiRole.OnLilac, TextAlignmentOptions.Left, true);
             return b;
         }
 
