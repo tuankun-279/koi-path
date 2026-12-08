@@ -18,6 +18,10 @@ namespace KoiPath.UI
         public RectTransform Card;
         public Image Icon;
         public TMP_Text Title, Body, Note;
+        [Tooltip("Icon + number row under the note (owner 2026-12-08: streak savers as the flame and a number, no words).")]
+        public GameObject Chip;
+        public Image ChipIcon;
+        public TMP_Text ChipText;
         public ModalButton Primary, Left, Right, Wide, Link;
         [Tooltip("Optional content blocks between the texts and the buttons (app sheets only).")]
         public DailyWeek Week;
@@ -39,6 +43,7 @@ namespace KoiPath.UI
             Icon.transform.parent.gameObject.SetActive(icon != null);
             if (Week != null) Week.gameObject.SetActive(false);
             if (Settings != null) Settings.gameObject.SetActive(false);
+            if (Chip != null) Chip.SetActive(false);
             Icon.sprite = icon;
             Icon.color = Themes.Current != null && iconRole != UiRole.None ? Themes.Current.Get(iconRole) : Color.white;
             foreach (var b in new[] { Primary, Left, Right, Wide, Link }) b.Hide();
@@ -59,6 +64,15 @@ namespace KoiPath.UI
         {
             _openAt = -10;
             gameObject.SetActive(false);
+        }
+
+        /// <summary>Show the icon + number row (call between <see cref="Begin"/> and <see cref="Done"/>).</summary>
+        public void SetChip(Sprite icon, string text)
+        {
+            if (Chip == null) return;
+            ChipIcon.sprite = icon;
+            ChipText.text = text;
+            Chip.SetActive(true);
         }
 
         static void SetLine(TMP_Text t, string s)

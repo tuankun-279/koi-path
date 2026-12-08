@@ -387,6 +387,21 @@ namespace KoiPath.EditorTools
                 le.preferredWidth = 740;
             }
 
+            // icon + number row (daily sheet: streak savers = the flame used for saved days in the week strip)
+            var chip = Node("Chip", card);
+            var ch = chip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            ch.spacing = 14;
+            ch.childAlignment = TextAnchor.MiddleCenter;
+            ch.childControlWidth = ch.childControlHeight = true;
+            ch.childForceExpandWidth = ch.childForceExpandHeight = false;
+            Fit(chip, true, true);
+            view.Chip = chip.gameObject;
+            view.ChipIcon = Role(Img(Node("Icon", chip), "Icons/ic_streak"), UiRole.Accent);
+            view.ChipIcon.preserveAspect = true;
+            Prefer(view.ChipIcon.rectTransform, 60, 60);
+            view.ChipText = Text(Node("Count", chip), "2", Fonts.Display, 52, UiRole.Accent, TextAlignmentOptions.Left);
+            chip.gameObject.SetActive(false);
+
             view.Primary = SheetButton(card, "Primary", 740, 160, 58, true, "Icons/ic_play");
             var row = Node("Row", card);
             Prefer(row, 740, 140);

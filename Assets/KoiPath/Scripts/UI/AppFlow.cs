@@ -19,7 +19,7 @@ namespace KoiPath.UI
         public ScreenWipe Wipe;
 
         [Header("Sheet icons")]
-        public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon, AdIcon;
+        public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon, AdIcon, SaverIcon;
 
         bool _wired;
         Action _afterSettings;
@@ -204,8 +204,9 @@ namespace KoiPath.UI
             var s = Flow.Save;
             bool repair = Flow.CanRepairStreak;
             string body = repair ? Loc.F(GameText.StreakLost, Flow.LostStreak) : done ? Loc.T(GameText.TodayKept) : null;
-            Sheet.Begin(Loc.T(GameText.DailyTitle), body, Loc.F(GameText.Freezes, s.Daily.Freeze),
-                DailyIcon, UiRole.Accent, _now);
+            Sheet.Begin(Loc.T(GameText.DailyTitle), body, null, DailyIcon, UiRole.Accent, _now);
+            // owner 2026-12-08: streak savers as the flame and a number instead of "Streak savers: N"
+            Sheet.SetChip(SaverIcon, s.Daily.Freeze.ToString());
             Sheet.Week.gameObject.SetActive(true);
             Sheet.Week.Fill(s, DateTime.Now);
             Sheet.Primary.Set(Loc.T(done ? GameText.PlayAgain : GameText.PlayToday), PlayIcon,
