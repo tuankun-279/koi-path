@@ -30,6 +30,7 @@ namespace KoiPath.UI
         AdPacing _ads;
         bool _languageWired;
         bool _adDue;
+        int _adLevel;
 
         // the clock of the last frame step (tools drive the game with their own clock)
         double Clock => _now > 0 ? _now : Time.unscaledTimeAsDouble;
@@ -58,6 +59,7 @@ namespace KoiPath.UI
             Game.Result.StreakRequested += () => { ShowHome(); OpenDaily(); };
             // the level-clear interstitial shows when the player leaves the result screen, if the pacing says so
             _ads = new AdPacing(Time.realtimeSinceStartupAsDouble, UnityEngine.Random.Range);
+            RewardedAds.Closed += OnRewardedClosed;
             Game.Result.Navigate = a => AfterAd(() => Navigate(a));
             Game.Result.NextLevel = n => AfterAd(() => NextLevel(n));
             Game.Result.WinIntercept = OnWin;
@@ -120,6 +122,8 @@ namespace KoiPath.UI
         {
             _ads.Rules = RemoteRules.Ads;
             _adDue = _ads.OnWin(r, Time.realtimeSinceStartupAsDouble);
+            _adLevel = r.N;
+            if (_ads.LastSkip != null) GameAnalytics.LogEvent("ad_interstitial_skipped", ("level", r.N), ("reason", _ads.LastSkip));
             if (!Animate) { Game.Result.Show(r, now); return; }
             // M4: light sweep, pearls pulse, bubbles; the result opens 560 ms later
             Game.Board.ClearSweep(now);
@@ -132,8 +136,24 @@ namespace KoiPath.UI
         {
             if (!_adDue) { then(); return; }
             _adDue = false;
-            if (InterstitialAds.TryShow(then)) _ads.AdShown(Time.realtimeSinceStartupAsDouble);
+            double now = Time.realtimeSinceStartupAsDouble;
+            // checked again: a rewarded ad may have closed while the result screen was up
+            string why = _ads.BlockReason(now);
+            if (why != null)
+            {
+                GameAnalytics.LogEvent("ad_interstitial_skipped", ("level", _adLevel), ("reason", why));
+                then();
+                return;
+            }
+            if (InterstitialAds.TryShow(_adLevel, _ads.GapSeconds(now), then)) _ads.AdShown(now);
         }
+
+        void OnRewardedClosed()
+        {
+            if (_ads != null) _ads.RewardedShown(Time.realtimeSinceStartupAsDouble);
+        }
+
+        void OnDestroy() => RewardedAds.Closed -= OnRewardedClosed;
 
         void OnEvent(GameEvent e)
         {

@@ -26,6 +26,32 @@ namespace KoiPath.Game
         readonly Queue<GameEvent> _out = new Queue<GameEvent>();
         Pending _pending;
 
+        /// <summary>
+        /// Analytics sink (event name, parameters); the app points it at Firebase, tests capture it. This class has no
+        /// engine reference, so it does not call the SDK itself. Sends <c>tutorial_step</c> and <c>feature_unlocked</c>.
+        /// </summary>
+        public Action<string, (string key, object value)[]> Track;
+
+        /// <summary>
+        /// The step reveal of the first levels (tutorial cards t1..t4): the feature a level shows for the first time,
+        /// or null. Level 1 is the core tap; 2 turntable, 3 current, 4 boards that can get stuck (Undo / Hint matter).
+        /// </summary>
+        public static string FeatureAt(int level)
+        {
+            switch (level)
+            {
+                case 2: return "turntable";
+                case 3: return "current";
+                case 4: return "stuck";
+                default: return null;
+            }
+        }
+
+        /// <summary>Main levels that carry a tutorial card (t1..t4).</summary>
+        public const int TutorialLevels = 4;
+
+        void Log(string name, params (string key, object value)[] args) => Track?.Invoke(name, args);
+
         public GameFlow(SaveData save, RulesPolicy policy, Func<DateTime> localNow, Action<SaveData> persist)
         {
             Save = save ?? new SaveData();
@@ -82,6 +108,9 @@ namespace KoiPath.Game
             // tutorial levels the player has not finished yet.
             bool teach = Save.TipsOn != 0 || n >= Save.Lvl;
             if (tipKey != null && teach) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = tipKey });
+            // first time through a tutorial level (retries included; the funnel counts players, not rows)
+            if (tipKey != null && teach && mode == PlayMode.Main && n >= Save.Lvl)
+                Log("tutorial_step", ("step", "level" + n), ("action", "shown"));
             ScheduleFirstTimeTip(lv, "tile", lv.Mk, Timing.TileTipAt, now);
             ScheduleFirstTimeTip(lv, "canal", lv.Water, Timing.CanalTipAt, now);
             if (m.Kind == "t1" && mode == PlayMode.Main && teach) Session.After(now, Timing.TutorialAutoHint, () => ShowHint(true));
@@ -312,6 +341,13 @@ namespace KoiPath.Game
             else
             {
                 r.Main = Progression.ApplyMainWin(Save, s.N, s.Lives);
+                if (r.Main.FirstClear)
+                {
+                    if (s.N <= TutorialLevels) Log("tutorial_step", ("step", "level" + s.N), ("action", "done"));
+                    // clearing level n opens level n+1 and whatever it reveals
+                    string feature = FeatureAt(s.N + 1);
+                    if (feature != null) Log("feature_unlocked", ("feature", feature), ("level", s.N + 1));
+                }
                 int next = s.N + 1;
                 // Prepare the next level while the result card is up.
                 s.After(now, Timing.PrefetchNext, () => { Progression.GetLevel(Save, next); Persist(); });
