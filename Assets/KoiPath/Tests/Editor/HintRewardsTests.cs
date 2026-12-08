@@ -191,5 +191,21 @@ namespace KoiPath.Tests
             Assert.IsTrue(DailyPond.Schools(9).Skip(1).All(x => x.Small), "after the koi come the lone fry");
             Assert.IsFalse(DailyPond.Schools(9)[0].Small);
         }
+
+        [Test]
+        public void Pond_FishStayInsideTheWaterAndBelowTheChip()
+        {
+            // a koi is about 150 px long at the pond scale: keep its centre 85 px from the sides, the top 115 px
+            // clear for the streak chip, and above the pond floor
+            for (int streak = 1; streak <= 30; streak++)
+                foreach (var d in DailyPond.Schools(streak))
+                {
+                    float cx = DailyPond.PondW / 2 + d.Cx, cy = DailyPond.PondH / 2 + d.Cy;
+                    Assert.GreaterOrEqual(cx - d.Ax, 85f, "left, streak " + streak);
+                    Assert.LessOrEqual(cx + d.Ax, DailyPond.PondW - 85f, "right, streak " + streak);
+                    Assert.GreaterOrEqual(cy - d.Ay, 115f, "top, streak " + streak);
+                    Assert.LessOrEqual(cy + d.Ay, DailyPond.PondH - 70f, "bottom, streak " + streak);
+                }
+        }
     }
 }

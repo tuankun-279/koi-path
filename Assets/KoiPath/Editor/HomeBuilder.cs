@@ -357,7 +357,7 @@ namespace KoiPath.EditorTools
             sl.gameObject.AddComponent<LocText>();
         }
 
-        const float PondW = 760, PondTankH = 440, TubeW = 600, TubeH = 44;
+        const float PondW = DailyPond.PondW, PondTankH = DailyPond.PondH, TubeW = 600, TubeH = 44;
 
         /// <summary>
         /// The daily pond (mockup streak-month E): a small tank with the streak chip, one fry per day of the 30-day

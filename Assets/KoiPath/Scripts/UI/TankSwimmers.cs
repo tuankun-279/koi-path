@@ -78,7 +78,9 @@ namespace KoiPath.UI
         {
             foreach (var l in _live)
                 foreach (var p in l.Pieces)
-                    if (p != null) Destroy(p.gameObject);
+                    if (p == null) continue;
+                    else if (Application.isPlaying) Destroy(p.gameObject);
+                    else DestroyImmediate(p.gameObject);   // edit-mode tools (BoardCapture) refill the pond
             _live.Clear();
             _last = -1;
             Schools = schools ?? new School[0];

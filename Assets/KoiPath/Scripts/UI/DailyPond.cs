@@ -49,27 +49,43 @@ namespace KoiPath.UI
             for (int i = 0; i < MarkRings.Length; i++)
             {
                 int at = i < 4 ? (i + 1) * HintRules.WeekDays : HintRules.MonthDays;
-                if (th != null && MarkRings[i] != null) MarkRings[i].color = th.Get(day >= at ? UiRole.Positive : UiRole.GlassLine);
+                if (MarkRings[i] == null) continue;
+                var role = day >= at ? UiRole.Positive : UiRole.GlassLine;
+                // keep the ring's ThemeRole in step, or a theme change paints every ring grey again
+                var tr = MarkRings[i].GetComponent<ThemeRole>();
+                if (tr != null) { tr.Role = role; tr.Apply(); }
+                else if (th != null) MarkRings[i].color = th.Get(role);
             }
             if (Swim != null) Swim.SetSchools(Schools(streak));
         }
 
-        /// <summary>One school per koi and per lone fry, each on its own slow loop around the pond.</summary>
+        /// <summary>Pond size the swim loops are laid out for (HomeBuilder.Pond builds the tank at this size).</summary>
+        public const float PondW = 760, PondH = 440;
+
+        // one home spot per fish (offset from the pond centre), spread so the fish do not swim in pairs;
+        // with the loop sizes below every fish stays inside the water and under the streak chip
+        static readonly Vector2[] Spots =
+        {
+            new Vector2(-170, -30), new Vector2(150, 0), new Vector2(-20, 60), new Vector2(60, -45), new Vector2(-110, 85),
+            new Vector2(190, 80), new Vector2(-190, 40), new Vector2(100, 90), new Vector2(20, -10), new Vector2(-80, -50),
+        };
+
+        /// <summary>One school per koi and per lone fry, each on its own slow loop around its spot in the pond.</summary>
         public static TankSwimmers.School[] Schools(int streak)
         {
             Fish(streak, out int koi, out int fry);
             var list = new TankSwimmers.School[koi + fry];
             for (int i = 0; i < list.Length; i++)
             {
-                bool small = i >= koi;
+                var spot = Spots[i % Spots.Length];
                 list[i] = new TankSwimmers.School
                 {
                     Group = Colours[i % Colours.Length],
-                    Small = small,
-                    Ax = 150 + (i * 47) % 130, Ay = 70 + (i * 31) % 60,
+                    Small = i >= koi,
+                    Ax = 60 + (i * 23) % 40, Ay = 30 + (i * 17) % 25,
                     Fx = 0.35f + 0.06f * (i % 5), Fy = 0.5f + 0.07f * (i % 4),
                     Px = i * 1.7f, Py = i * 0.9f,
-                    Cx = ((i % 3) - 1) * 150, Cy = ((i / 3) % 2 == 0 ? -50 : 40),
+                    Cx = spot.x, Cy = spot.y,
                     Lag = 0.6f,
                 };
             }
