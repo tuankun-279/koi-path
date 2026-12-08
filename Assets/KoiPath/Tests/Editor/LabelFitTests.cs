@@ -29,7 +29,7 @@ namespace KoiPath.Tests
             ("Card/Row/Right/Content/Label", "Quit,HintCount"),
             ("Card/Wide/Content/Label", "ResetAll,PlayDaily,WatchAdStreak"),
             ("Card/Link/Label", "Close,ResetProgress,Settings,Home,KeepPlaying"),
-            ("Week/Caption", "StreakDays"),
+            ("Pond/Tank/Chip/Caption", "StreakDays"),
             ("Days/Day1/Label", "Mon,Tue,Wed,Thu,Fri,Sat,Sun"),
             ("Sound/Label", "Sound"), ("Vibration/Label", "Vibration"), ("Motion/Label", "MotionFx"),
             ("Tips/Label", "TipsSetting"), ("Language/Label", "Language"),

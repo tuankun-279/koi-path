@@ -44,7 +44,7 @@ namespace KoiPath.EditorTools
             var ring = Save(Sprite("CanalRing", "Board/canal_ring", 84, 84), BoardPrefabs + "/CanalRing.prefab").GetComponent<Image>();
             var play = Save(PlayScreen(leader, fry, table, exit, ring), UiPrefabs + "/PlayScreen.prefab");
             var home = Save(HomeBuilder.BuildHome(leader, fry), UiPrefabs + "/HomeScreen.prefab");
-            var sheet = Save(HomeBuilder.BuildAppSheet(), UiPrefabs + "/AppSheet.prefab");
+            var sheet = Save(HomeBuilder.BuildAppSheet(leader, fry), UiPrefabs + "/AppSheet.prefab");
             var wipe = Save(HomeBuilder.BuildWipe(leader, fry), UiPrefabs + "/Wipe.prefab");
             BuildScene(play, home, sheet, wipe);
             AssetDatabase.SaveAssets();

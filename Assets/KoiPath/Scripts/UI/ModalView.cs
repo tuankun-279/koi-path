@@ -25,6 +25,8 @@ namespace KoiPath.UI
         public ModalButton Primary, Left, Right, Wide, Link;
         [Tooltip("Optional content blocks between the texts and the buttons (app sheets only).")]
         public DailyWeek Week;
+        /// <summary>Daily sheet streak block, locked design E "Hồ đầy dần" (replaces the week strip).</summary>
+        public DailyPond Pond;
         public SettingsPanel Settings;
 
         float _openAt = -10;
@@ -42,6 +44,7 @@ namespace KoiPath.UI
             SetLine(Note, note);
             Icon.transform.parent.gameObject.SetActive(icon != null);
             if (Week != null) Week.gameObject.SetActive(false);
+            if (Pond != null) Pond.gameObject.SetActive(false);
             if (Settings != null) Settings.gameObject.SetActive(false);
             if (Chip != null) Chip.SetActive(false);
             Icon.sprite = icon;

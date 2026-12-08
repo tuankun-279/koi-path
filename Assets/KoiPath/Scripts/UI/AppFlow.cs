@@ -207,8 +207,17 @@ namespace KoiPath.UI
             Sheet.Begin(Loc.T(GameText.DailyTitle), body, null, DailyIcon, UiRole.Accent, _now);
             // owner 2026-12-08: streak savers as the flame and a number instead of "Streak savers: N"
             Sheet.SetChip(SaverIcon, s.Daily.Freeze.ToString());
-            Sheet.Week.gameObject.SetActive(true);
-            Sheet.Week.Fill(s, DateTime.Now);
+            // owner 2026-12-08: the month pond (locked E) replaces the Mon..Sun week strip
+            if (Sheet.Pond != null)
+            {
+                Sheet.Pond.gameObject.SetActive(true);
+                Sheet.Pond.Fill(s);
+            }
+            else
+            {
+                Sheet.Week.gameObject.SetActive(true);
+                Sheet.Week.Fill(s, DateTime.Now);
+            }
             Sheet.Primary.Set(Loc.T(done ? GameText.PlayAgain : GameText.PlayToday), PlayIcon,
                 () => Navigate(StartDaily, (RectTransform)Sheet.Primary.transform));
             if (repair) Sheet.Wide.Set(Loc.F(GameText.WatchAdStreak, Flow.LostStreak), AdIcon, WatchAdForStreak);

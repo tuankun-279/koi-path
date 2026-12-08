@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using KoiPath.Core;
 using KoiPath.Game;
+using KoiPath.UI;
 using NUnit.Framework;
 
 namespace KoiPath.Tests
@@ -166,6 +167,29 @@ namespace KoiPath.Tests
             f.Retry(4.5);
             Drain(f);
             Assert.IsFalse(AskHintAtZero(f, 5).AdHint);
+        }
+    
+
+        [Test]
+        public void Pond_OneFryPerDay_SevenMakeAKoi_NewMonthAfter30()
+        {
+            void Expect(int streak, int day, int koi, int fry)
+            {
+                Assert.AreEqual(day, DailyPond.MonthDay(streak), "month day for " + streak);
+                DailyPond.Fish(streak, out int k, out int f);
+                Assert.AreEqual(koi, k, "koi for " + streak);
+                Assert.AreEqual(fry, f, "fry for " + streak);
+                Assert.AreEqual(koi + fry, DailyPond.Schools(streak).Length);
+            }
+            Expect(0, 0, 0, 0);
+            Expect(6, 6, 0, 6);
+            Expect(7, 7, 1, 0);
+            Expect(15, 15, 2, 1);
+            Expect(30, 30, 4, 2);
+            Expect(31, 1, 0, 1);
+            Expect(60, 30, 4, 2);
+            Assert.IsTrue(DailyPond.Schools(9).Skip(1).All(x => x.Small), "after the koi come the lone fry");
+            Assert.IsFalse(DailyPond.Schools(9)[0].Small);
         }
     }
 }
