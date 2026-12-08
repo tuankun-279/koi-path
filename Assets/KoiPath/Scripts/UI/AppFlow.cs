@@ -30,6 +30,8 @@ namespace KoiPath.UI
         AdPacing _ads;
         bool _languageWired;
         bool _adDue;
+        int _adLevel;
+        Action<double> _onRewardedShown;
 
         // the clock of the last frame step (tools drive the game with their own clock)
         double Clock => _now > 0 ? _now : Time.unscaledTimeAsDouble;
@@ -58,6 +60,9 @@ namespace KoiPath.UI
             Game.Result.StreakRequested += () => { ShowHome(); OpenDaily(); };
             // the level-clear interstitial shows when the player leaves the result screen, if the pacing says so
             _ads = new AdPacing(Time.realtimeSinceStartupAsDouble, UnityEngine.Random.Range);
+            // a rewarded ad counts as an ad shown: no interstitial right after it
+            _onRewardedShown = t => _ads.RewardedShown(t);
+            RewardedAds.Shown += _onRewardedShown;
             Game.Result.Navigate = a => AfterAd(() => Navigate(a));
             Game.Result.NextLevel = n => AfterAd(() => NextLevel(n));
             Game.Result.WinIntercept = OnWin;
@@ -120,6 +125,10 @@ namespace KoiPath.UI
         {
             _ads.Rules = RemoteRules.Ads;
             _adDue = _ads.OnWin(r, Time.realtimeSinceStartupAsDouble);
+            _adLevel = r != null ? r.N : 0;
+            // an ad was due but the pacing held it back
+            if (!_adDue && _ads.SkipReason != null)
+                GameAnalytics.LogEvent("ad_interstitial_skipped", ("level", _adLevel), ("reason", _ads.SkipReason));
             if (!Animate) { Game.Result.Show(r, now); return; }
             // M4: light sweep, pearls pulse, bubbles; the result opens 560 ms later
             Game.Board.ClearSweep(now);
@@ -132,7 +141,13 @@ namespace KoiPath.UI
         {
             if (!_adDue) { then(); return; }
             _adDue = false;
-            if (InterstitialAds.TryShow(then)) _ads.AdShown(Time.realtimeSinceStartupAsDouble);
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (InterstitialAds.TryShow(then, _adLevel, _ads.GapSeconds(now))) _ads.AdShown(now);
+        }
+
+        void OnDestroy()
+        {
+            if (_onRewardedShown != null) RewardedAds.Shown -= _onRewardedShown;
         }
 
         void OnEvent(GameEvent e)

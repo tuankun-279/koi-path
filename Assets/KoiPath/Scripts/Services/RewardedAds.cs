@@ -19,6 +19,8 @@ namespace KoiPath.Game
         public static bool SkipAds;
         /// <summary>An ad is on screen.</summary>
         public static bool Showing { get; private set; }
+        /// <summary>A rewarded ad was on screen and has closed (watched or not); the argument is Time.realtimeSinceStartupAsDouble. The interstitial pacing listens so no interstitial follows it too soon.</summary>
+        public static event Action<double> Shown;
 
         static readonly List<string> Placements = new List<string>();
         static readonly Dictionary<string, RewardedAd> Loaded = new Dictionary<string, RewardedAd>();
@@ -110,6 +112,7 @@ namespace KoiPath.Game
                 AudioListener.pause = false;
                 ad.Destroy();
                 Load(name);
+                if (!failedToShow) Shown?.Invoke(Time.realtimeSinceStartupAsDouble);
                 if (earned || failedToShow)
                 {
                     if (earned) GameAnalytics.LogEvent("ad_rewarded", ("placement", name));

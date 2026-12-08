@@ -66,6 +66,7 @@ namespace KoiPath.UI
         int _lives = -1, _idle = -1, _total = -1, _hints = -1, _hintOn = -1;
         float _tipAt = -10, _toastAt = -10;
         bool _tutorialDimmed;
+        string _tutorialStep = "";   // tutorial_step name of the card on screen
         string _accentHex;
 
         bool _ready;
@@ -264,6 +265,7 @@ namespace KoiPath.UI
                     {
                         _tutorialDimmed = true;
                         Tutorial.alpha = 0.4f;
+                        GameAnalytics.LogEvent("tutorial_step", ("step", _tutorialStep), ("action", "done"));   // the player made the first move
                     }
                     break;
                 case GameEventKind.Blocked:
@@ -280,7 +282,12 @@ namespace KoiPath.UI
                 case GameEventKind.Tip:
                     string src = GameText.TipSource(e.Text);
                     if (src == null) break;
-                    if (GameText.IsTutorial(e.Text)) ShowTutorial(Rich(Loc.T(src)));
+                    if (GameText.IsTutorial(e.Text))
+                    {
+                        _tutorialStep = "level" + e.Text.Substring(1);   // t1..t4 -> level1..level4
+                        GameAnalytics.LogEvent("tutorial_step", ("step", _tutorialStep), ("action", "shown"));
+                        ShowTutorial(Rich(Loc.T(src)));
+                    }
                     else if (e.Cell >= 0) ShowTip(Rich(Loc.T(src)), BoardView.CellPos(e.Cell), now);
                     break;
             }

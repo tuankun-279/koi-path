@@ -61,5 +61,89 @@ namespace KoiPath.Tests
             var daily = new WinResult { Mode = PlayMode.Daily, N = 0 };
             for (int i = 0; i < 5; i++) Assert.That(p.OnWin(daily, 1000), Is.False);
         }
+
+        [Test]
+        public void RewardedAd_BlocksTheInterstitialInsideTheGap_ThenItShows()
+        {
+            var p = Make();
+            p.OnClear(10, true, 100);                          // 1 of 2
+            p.RewardedShown(200);                              // the player watched a hint ad
+            Assert.That(p.OnClear(11, true, 250), Is.False);   // 2 of 2, but 50 s after the rewarded ad
+            Assert.That(p.SkipReason, Is.EqualTo("after_rewarded"));
+            Assert.That(p.OnClear(12, true, 289), Is.False);   // 89 s: still inside the gap
+            Assert.That(p.OnClear(13, true, 290), Is.True);    // exactly 90 s: the ad that was due shows now
+            Assert.That(p.SkipReason, Is.Null);
+        }
+
+        [Test]
+        public void RewardedAd_DoesNotChangeCountersOrTheSessionCap()
+        {
+            var p = Make();
+            p.OnClear(10, true, 100);
+            p.RewardedShown(150);
+            p.RewardedShown(160);
+            Assert.That(p.Shown, Is.EqualTo(0));
+            Assert.That(p.OnClear(11, true, 300), Is.True);    // the count was kept (2 of 2) and the gap is over
+            p.AdShown(300);
+            Assert.That(p.Shown, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RewardedAd_BeforeTheCountIsReached_StillCountsNormally()
+        {
+            var p = Make();
+            p.RewardedShown(100);
+            Assert.That(p.OnClear(10, true, 110), Is.False);   // 1 of 2, not due: no skip reason
+            Assert.That(p.SkipReason, Is.Null);
+            Assert.That(p.OnClear(11, true, 400), Is.True);
+        }
+
+        [Test]
+        public void RewardedAd_DoesNotCountAsAnInterstitialShown()
+        {
+            var p = Make();
+            p.OnClear(10, true, 100);
+            p.RewardedShown(100);
+            p.OnClear(11, true, 150);                          // held back
+            p.OnClear(12, true, 200);                          // 100 s later: due, shown
+            p.AdShown(200);
+            p.OnClear(13, true, 230);
+            Assert.That(p.OnClear(14, true, 260), Is.False);   // 60 s after the interstitial
+            Assert.That(p.SkipReason, Is.EqualTo("gap"));
+        }
+
+        [Test]
+        public void SkipReasons_GapAndCap()
+        {
+            var p = Make();
+            p.OnClear(10, true, 30);
+            Assert.That(p.OnClear(11, true, 60), Is.False);
+            Assert.That(p.SkipReason, Is.EqualTo("gap"));      // 60 s into the session
+            p.Rules.MaxPerSession = 0;
+            Assert.That(p.OnClear(12, true, 500), Is.False);
+            Assert.That(p.SkipReason, Is.EqualTo("cap"));
+        }
+
+        [Test]
+        public void SkipReason_IsClearedByAWinThatIsNotCounted()
+        {
+            var p = Make();
+            p.OnClear(10, true, 30);
+            p.OnClear(11, true, 60);
+            Assert.That(p.SkipReason, Is.EqualTo("gap"));
+            p.OnWin(new WinResult { Mode = PlayMode.Daily, N = 0 }, 70);
+            Assert.That(p.SkipReason, Is.Null);
+        }
+
+        [Test]
+        public void GapSeconds_IsSinceTheLastAdOfAnyKind()
+        {
+            var p = Make();
+            Assert.That(p.GapSeconds(120), Is.EqualTo(120));   // none yet: from the session start
+            p.AdShown(150);
+            Assert.That(p.GapSeconds(200), Is.EqualTo(50));
+            p.RewardedShown(230);
+            Assert.That(p.GapSeconds(300), Is.EqualTo(70));
+        }
     }
 }
