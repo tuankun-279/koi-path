@@ -238,6 +238,75 @@ namespace KoiPath.EditorTools
             Debug.Log("[KoiPath] Board captures written to " + dir);
         }
 
+        /// <summary>
+        /// Hint rewards, light theme: the out-of-hints sheet after the ad hint was used in this level, and the daily
+        /// result on a 7-day streak. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchHintRewards -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchHintRewards()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureHintRewards(dir, 12); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureHintRewards(string dir, int level)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            Loc.Persist = false;
+            GameText.Register();
+            Loc.Set("vi");
+            foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Themes.Set(ctrl.Light);
+
+            // (a) out of hints, the ad hint already used in this level: no "watch an ad" button
+            ctrl.Boot(new SaveData { Lvl = level });
+            app.PlayScreen.SetActive(true);
+            app.Home.gameObject.SetActive(false);
+            var flow = ctrl.Flow;
+            double t = 0;
+            flow.StartMain(level, t);
+            Run(ctrl, ref t, 2.0);
+            flow.Save.Hints = 0;
+            flow.RequestHint(t);
+            Run(ctrl, ref t, 0.4);
+            ctrl.Modals.View.Close();   // what the ad callback does on the device
+            flow.GrantAdHint(t);
+            Run(ctrl, ref t, 1.0);
+            if (flow.Session.HintGroup >= 0) flow.TapGroup(flow.Session.HintGroup, t);   // play the hinted move
+            Run(ctrl, ref t, 2.5);
+            flow.Save.Hints = 0;
+            flow.RequestHint(t);
+            Run(ctrl, ref t, 0.4);
+            Shot(cam, dir, "sheet_light_nohints_adused");
+            ctrl.Modals.View.Close();
+
+            // (b) the daily cleared on day 7 of the streak: hint card "+2", "7-day streak · hints +1"
+            ctrl.Boot(new SaveData { Lvl = 28, Hints = 3 });
+            flow = ctrl.Flow;
+            flow.Save.Daily.Streak = 6;
+            flow.Save.Daily.Hist.Clear();
+            for (int k = 6; k >= 1; k--) flow.Save.Daily.Hist.Add(DailyStreak.DayStr(DateTime.Now.AddDays(-k)));
+            flow.Save.Daily.Done = DailyStreak.DayStr(DateTime.Now.AddDays(-1));
+            flow.StartDaily(t);
+            var s = flow.Session;
+            Run(ctrl, ref t, 1.0);
+            for (int k = 0; k < 60 && !s.Done; k++)
+            {
+                int g = s.SolveFirstMove();
+                if (g < 0) break;
+                flow.TapGroup(g, t);
+                Run(ctrl, ref t, 0.5);
+            }
+            for (int k = 0; k < 600 && !ctrl.Result.IsOpen; k++) Run(ctrl, ref t, 1.0 / 60);
+            Run(ctrl, ref t, 2.0);
+            Shot(cam, dir, "result_light_daily_streak7");
+            Debug.Log("[KoiPath] Hint reward captures written to " + dir);
+        }
+
         /// <summary>Advance the game by <paramref name="seconds"/> in 60 fps steps.</summary>
         static void Run(PlayController ctrl, ref double t, double seconds)
         {
