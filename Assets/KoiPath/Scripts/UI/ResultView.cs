@@ -121,8 +121,11 @@ namespace KoiPath.UI
                     Double.Set(DoubleLabel, LotusSprite, WatchAdForLotus);   // the ad badge is part of the button
                 }
             }
-            else if (daily && r.DailyFirstClear)
-                ShowReward(HintsSprite, Loc.T(GameText.HintsGift), Loc.T(GameText.DailyHint), "+1");
+            else if (daily && r.DailyFirstClear && r.DailyHints + r.StreakBonusHints > 0)
+            {
+                int got = r.DailyHints + r.StreakBonusHints;
+                ShowReward(HintsSprite, Loc.T(GameText.HintsGift), r.StreakBonusHints > 0 ? Loc.F(GameText.StreakBonus, r.DailyStreak, r.StreakBonusHints) : Loc.T(GameText.DailyHint), "+" + got);
+            }
             else Reward.SetActive(false);
 
             _sb.Clear();
@@ -131,6 +134,7 @@ namespace KoiPath.UI
                 if (m.ChapterGift) Add(Loc.F(GameText.ChapterGift, (r.N - 1) / KoiPath.Core.Levels.Chapter + 1));
                 if (m.StreakHints > 0) Add(Loc.F(GameText.RowHint, m.WinRow));
             }
+            if (daily && r.DailyFirstClear && r.DailyHints == 0) Add(Loc.F(GameText.HintsFull, KoiPath.Core.HintRules.Current.Max));
             if (daily && r.DailyFreezeEarned) Add(Loc.T(GameText.DailyFreeze));
             if (r.BestCombo >= 2) Add(Loc.F(GameText.Combo, r.BestCombo));
             Extras.text = _sb.ToString();

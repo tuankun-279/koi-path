@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KoiPath.Core;
 using UnityEngine;
 #if ST_REMOTECONFIG && !UNITY_EDITOR
 using Firebase;
@@ -10,7 +11,7 @@ using Firebase.RemoteConfig;
 namespace KoiPath.Game
 {
     /// <summary>
-    /// Firebase Remote Config: the six interstitial keys (published as version 1). The defaults below match the
+    /// Firebase Remote Config: the six interstitial keys (published as version 1) and the four hint keys (owner 2026-12-08). The defaults below match the
     /// published values, so ads stay off with no network, no Firebase config, in the editor and before the fetch.
     /// Built only with the Remote Config package (define ST_REMOTECONFIG from the asmdef version define).
     /// </summary>
@@ -27,6 +28,7 @@ namespace KoiPath.Game
         public static Dictionary<string, object> Defaults()
         {
             var d = new AdRules();
+            var h = new HintRules();
             return new Dictionary<string, object>
             {
                 { AdRules.KeyEnabled, d.Enabled },
@@ -35,6 +37,10 @@ namespace KoiPath.Game
                 { AdRules.KeyEveryMax, d.EveryMax },
                 { AdRules.KeyMinGap, d.MinGapSec },
                 { AdRules.KeyMaxPerSession, d.MaxPerSession },
+                { HintRules.KeyAdPerGame, h.AdPerGame },
+                { HintRules.KeyStreakWeek, h.StreakWeek },
+                { HintRules.KeyStreakMonth, h.StreakMonth },
+                { HintRules.KeyMax, h.Max },
             };
         }
 
@@ -76,6 +82,15 @@ namespace KoiPath.Game
                 Ads.MaxPerSession = (int)rc.GetValue(AdRules.KeyMaxPerSession).LongValue;
                 Debug.Log($"[RemoteConfig] ads enabled={Ads.Enabled} first={Ads.FirstLevel} every={Ads.EveryMin}-{Ads.EveryMax} gap={Ads.MinGapSec}s max={Ads.MaxPerSession}");
                 DebugOverrides.ApplyAdRules(Ads);
+                var hints = new HintRules
+                {
+                    AdPerGame = (int)rc.GetValue(HintRules.KeyAdPerGame).LongValue,
+                    StreakWeek = (int)rc.GetValue(HintRules.KeyStreakWeek).LongValue,
+                    StreakMonth = (int)rc.GetValue(HintRules.KeyStreakMonth).LongValue,
+                    Max = (int)rc.GetValue(HintRules.KeyMax).LongValue,
+                };
+                HintRules.Current.CopyFrom(hints);
+                Debug.Log($"[RemoteConfig] hints adPerGame={hints.AdPerGame} week={hints.StreakWeek} month={hints.StreakMonth} max={hints.Max}");
                 Changed?.Invoke();
             }
             catch (Exception e) { Debug.LogWarning("[RemoteConfig] bad values: " + e.Message); }

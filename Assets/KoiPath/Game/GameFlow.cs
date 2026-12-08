@@ -100,6 +100,9 @@ namespace KoiPath.Game
         {
             Persist();
             _pending = Pending.None;
+            // One game = one level: a retry of the same board keeps the rewarded-hint count, another level resets it.
+            string game = mode == PlayMode.Daily ? "d" + DailyStreak.DayStr(_localNow()) : "m" + n;
+            if (game != _adHintGame) { _adHintGame = game; _adHintsUsed = 0; }
             Session = new PlaySession(lv, n, mode, Policy);
             Emit(new GameEvent { Kind = GameEventKind.LevelStarted });
             var m = Levels.Meta(n);
@@ -276,6 +279,12 @@ namespace KoiPath.Game
             }
         }
 
+        string _adHintGame;
+        int _adHintsUsed;
+
+        /// <summary>The out-of-hints sheet may still offer the rewarded ad in this game (owner 2026-12-08: 1 per game).</summary>
+        public bool AdHintLeft => _adHintsUsed < HintRules.Current.AdPerGame;
+
         /// <summary>
         /// The player watched the rewarded ad on the out-of-hints sheet (or none could be shown and the reward is given
         /// anyway): +1 hint, the sheet closes and the hint is used at once, since that is what the player asked for.
@@ -283,6 +292,7 @@ namespace KoiPath.Game
         public void GrantAdHint(double now)
         {
             if (Session == null) return;
+            _adHintsUsed++;
             Save.Hints++;
             Persist();
             CloseModal();
@@ -329,7 +339,7 @@ namespace KoiPath.Game
             {
                 bool open = !DailyDoneToday;
                 s.ModalOpen = true;
-                Emit(new GameEvent { Kind = GameEventKind.NoHints, DailyOpen = open, DailyButton = open && s.Mode != PlayMode.Daily });
+                Emit(new GameEvent { Kind = GameEventKind.NoHints, DailyOpen = open, DailyButton = open && s.Mode != PlayMode.Daily, AdHint = AdHintLeft });
                 return;
             }
             int g = s.SolveFirstMove();
@@ -397,6 +407,7 @@ namespace KoiPath.Game
                 s.After(now, Timing.PrefetchNext, () => { Progression.GetLevel(Save, next); Persist(); });
             }
             Persist();
+            _adHintGame = null;   // a replay after the win is a new game
             e.Win = r;
         }
 

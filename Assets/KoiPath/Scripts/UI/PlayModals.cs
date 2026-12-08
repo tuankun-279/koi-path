@@ -118,12 +118,14 @@ namespace KoiPath.UI
         {
             _pauseOpen = false;
             _sb.Clear();
+            if (!e.AdHint) _sb.Append(Loc.T(GameText.AdHintUsed)).Append('\n');
             _sb.Append("• ").Append(Loc.T(GameText.WayWinRow)).Append('\n');
             _sb.Append("• ").Append(Loc.T(GameText.WayChapter)).Append('\n');
             _sb.Append("• ").Append(Loc.T(e.DailyOpen ? GameText.WayDailyOpen : GameText.WayDaily)).Append('\n');
             _sb.Append("• ").Append(Loc.T(GameText.WayRetry));
             View.Begin(Loc.T(GameText.NoHints), null, _sb.ToString(), Hint, UiRole.Accent, _now);
-            View.Primary.Set(Loc.T(GameText.WatchAdHint), Ad, WatchAdForHint);
+            // owner 2026-12-08: the rewarded ad gives +1 hint once per game (Remote Config hint_ad_per_game)
+            if (e.AdHint) View.Primary.Set(Loc.T(GameText.WatchAdHint), Ad, WatchAdForHint);
             if (e.DailyButton) View.Wide.Set(Loc.T(GameText.PlayDaily), Daily, () => { Close(); Flow.StartDaily(Clock); });
             View.Link.Set(Loc.T(GameText.KeepPlaying), null, Close);
             View.Done();

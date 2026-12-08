@@ -118,7 +118,7 @@ namespace KoiPath.Game
             return s.Daily.Frz.Contains(key) ? DayMark.Saved : DayMark.Empty;
         }
 
-        /// <summary>Daily cleared. First clear of the day: streak +1, +1 hint, a freeze every 7 days (max 2).</summary>
+        /// <summary>Daily cleared. First clear of the day: streak +1, +1 hint, week/month streak bonus hints, a freeze every 7 days (max 2).</summary>
         public static void ApplyWin(SaveData s, DateTime nowLocal, WinResult result)
         {
             string today = DayStr(nowLocal);
@@ -129,8 +129,10 @@ namespace KoiPath.Game
                 d.Done = today;
                 d.Hist.Add(today);
                 if (d.Hist.Count > HistoryDays) d.Hist.RemoveRange(0, d.Hist.Count - HistoryDays);
-                s.Hints++;
                 result.DailyFirstClear = true;
+                result.DailyHints = HintRules.Current.Add(s, 1);
+                // owner 2026-12-08: a 7-day streak pays +1 hint, a 30-day streak +3 (Remote Config, capped)
+                result.StreakBonusHints = HintRules.Current.Add(s, HintRules.Current.StreakBonus(d.Streak));
                 if (d.Streak % FreezeEvery == 0 && d.Freeze < FreezeMax)
                 {
                     d.Freeze++;

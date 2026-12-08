@@ -53,6 +53,8 @@ namespace KoiPath.Game
         public bool DailyOpen;
         /// <summary>NoHints: offer the "play the daily" button (daily still open and not playing it).</summary>
         public bool DailyButton;
+        /// <summary>NoHints: the rewarded ad for +1 hint is still allowed in this game.</summary>
+        public bool AdHint;
         public bool GiftHint;
         public string Text;
         public int Count;
@@ -78,5 +80,9 @@ namespace KoiPath.Game
         public bool DailyFirstClear;
         public bool DailyFreezeEarned;
         public int DailyStreak;
+        /// <summary>Daily only: the clear hint really added (0 when the hint cap is reached).</summary>
+        public int DailyHints;
+        /// <summary>Daily only: bonus hints for a 7-day / 30-day streak, after the cap.</summary>
+        public int StreakBonusHints;
     }
 }

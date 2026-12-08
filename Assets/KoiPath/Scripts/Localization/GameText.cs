@@ -71,6 +71,9 @@ namespace KoiPath.UI
         public const string RowHint = "{0} wins in a row · +1 hint";
         public const string DailyHint = "+1 hint";
         public const string DailyFreeze = "+1 streak saver";
+        public const string StreakBonus = "{0}-day streak · hints +{1}";
+        public const string HintsFull = "Hints are full ({0} max)";
+        public const string AdHintUsed = "Ad hint already used on this level";
         public const string Next = "Next level";
         public const string SeeStreak = "See my streak";
 
@@ -189,6 +192,9 @@ namespace KoiPath.UI
             { RowHint, "Thắng {0} màn liền · +1 gợi ý" },
             { DailyHint, "+1 gợi ý" },
             { DailyFreeze, "+1 lần giữ chuỗi" },
+            { StreakBonus, "Chuỗi {0} ngày · gợi ý +{1}" },
+            { HintsFull, "Gợi ý đã đầy (tối đa {0})" },
+            { AdHintUsed, "Màn này đã xem quảng cáo lấy gợi ý" },
             { Next, "Màn tiếp" },
             { SeeStreak, "Xem chuỗi ngày" },
             { Tagline, "Hồ cá yên tĩnh" },
