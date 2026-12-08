@@ -307,6 +307,59 @@ namespace KoiPath.EditorTools
             Debug.Log("[KoiPath] Hint reward captures written to " + dir);
         }
 
+        /// <summary>
+        /// The daily sheet with the month pond (locked design E), light theme, today not played yet: streaks 0, 6, 15
+        /// and 30 in Vietnamese and 15 in English, at 1080 x 1920 and 720 x 1600.
+        /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchDailyPond -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchDailyPond()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureDailyPond(dir); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureDailyPond(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Loc.Persist = false;
+            GameText.Register();
+            Themes.Set(ctrl.Light);
+            ctrl.Boot(new SaveData { Lvl = 28, Lotus = 17, Hints = 3 });
+            app.Wire();
+            double t = 0;
+            var runs = new[] { ("vi", 0), ("vi", 6), ("vi", 15), ("vi", 30), ("en", 15) };
+            foreach (var (lang, streak) in runs)
+            {
+                Loc.Set(lang);
+                foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+                ctrl.Boot(new SaveData { Lvl = 28, Lotus = 17, Hints = 3 });
+                var flow = ctrl.Flow;
+                flow.Save.Daily.Streak = streak;
+                flow.Save.Daily.Freeze = 1;
+                flow.Save.Daily.Hist.Clear();
+                for (int k = 1; k <= Math.Min(streak, 30); k++) flow.Save.Daily.Hist.Add(DailyStreak.DayStr(DateTime.Now.AddDays(-k)));
+                flow.Save.Daily.Done = streak > 0 ? DailyStreak.DayStr(DateTime.Now.AddDays(-1)) : "";
+                app.ShowHome();
+                Run(ctrl, ref t, 1.0);
+                app.OpenDaily();
+                var pond = app.Sheet.Pond;
+                for (int k = 0; k < 90; k++)
+                {
+                    Run(ctrl, ref t, 1.0 / 60);
+                    if (pond != null && pond.Swim != null) pond.Swim.Tick((float)t);
+                }
+                foreach (var (w, h) in new[] { (1080, 1920), (720, 1600) })
+                    Shot(cam, dir, $"pond_{lang}_{streak}_{w}x{h}", w, h);
+                app.Sheet.Close();
+            }
+            Debug.Log("[KoiPath] Daily pond captures written to " + dir);
+        }
+
         /// <summary>Advance the game by <paramref name="seconds"/> in 60 fps steps.</summary>
         static void Run(PlayController ctrl, ref double t, double seconds)
         {
@@ -318,19 +371,25 @@ namespace KoiPath.EditorTools
             }
         }
 
-        static void Shot(Camera cam, string dir, string name)
+        static void Shot(Camera cam, string dir, string name, int w = 1080, int h = 1920)
         {
             // ThemeRole recolours in OnEnable, which edit mode does not call for these objects
             foreach (var r in UnityEngine.Object.FindObjectsByType<ThemeRole>(FindObjectsInactive.Include, FindObjectsSortMode.None)) r.Apply();
             foreach (var g in UnityEngine.Object.FindObjectsByType<Graphic>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) g.SetVerticesDirty();
-            var rt = new RenderTexture(1080, 1920, 24, RenderTextureFormat.ARGB32);
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
+            // the canvas scaler runs in Update, which edit mode does not call: rescale for this target size
+            foreach (var sc in UnityEngine.Object.FindObjectsByType<CanvasScaler>(FindObjectsSortMode.None))
+                typeof(CanvasScaler).GetMethod("Handle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(sc, null);
+            Canvas.ForceUpdateCanvases();
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.isRootCanvas) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)c.transform);
             Canvas.ForceUpdateCanvases();
             cam.Render();
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
-            var tex = new Texture2D(1080, 1920, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, 1080, 1920), 0, 0);
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
             tex.Apply();
             RenderTexture.active = prev;
             cam.targetTexture = null;
