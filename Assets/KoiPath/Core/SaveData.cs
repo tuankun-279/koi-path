@@ -57,8 +57,16 @@ namespace KoiPath.Core
         public string Seen = "";
         /// <summary>Cleared days, newest 30.</summary>
         public List<string> Hist = new List<string>();
-        /// <summary>Days saved by a freeze.</summary>
+        /// <summary>Days saved by a freeze (or by watching an ad to repair the streak).</summary>
         public List<string> Frz = new List<string>();
+        /// <summary>
+        /// Owner 2026-12-08: a streak that broke over one missed day can be repaired by a rewarded ad, on the day it
+        /// broke only. <see cref="Lost"/> = the streak before the break (0: nothing to repair), <see cref="LostDay"/> =
+        /// the day it broke, <see cref="LostDone"/> = the last cleared day before the break.
+        /// </summary>
+        public int Lost;
+        public string LostDay = "";
+        public string LostDone = "";
     }
 
     public sealed class DailyLevelData

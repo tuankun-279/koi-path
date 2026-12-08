@@ -14,6 +14,8 @@ namespace KoiPath.Core
         public bool ChapterGift;
         public int ChapterGiftHints;
         public int LotusGained;
+        /// <summary>The golden lotus of this win was doubled by a rewarded ad (owner 2026-12-08), at most once.</summary>
+        public bool LotusDoubled;
         public int TierBefore, TierAfter;
         public bool NextIsRest;
     }

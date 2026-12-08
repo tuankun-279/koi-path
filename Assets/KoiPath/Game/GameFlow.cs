@@ -290,6 +290,36 @@ namespace KoiPath.Game
             Pump(now);
         }
 
+        /// <summary>
+        /// Result screen: the rewarded ad doubles the golden lotus of a first main clear, once per win. Returns the lotus
+        /// added (0 when there is nothing to double).
+        /// </summary>
+        public int DoubleLotus(WinResult r)
+        {
+            var m = r?.Main;
+            if (m == null || m.LotusGained <= 0 || m.LotusDoubled) return 0;
+            int add = m.LotusGained;
+            Save.Lotus += add;
+            m.LotusGained += add;
+            m.LotusDoubled = true;
+            Persist();
+            return add;
+        }
+
+        /// <summary>The broken daily streak can be repaired by a rewarded ad right now.</summary>
+        public bool CanRepairStreak => DailyStreak.CanRepair(Save, _localNow());
+
+        /// <summary>The streak that a repair would bring back.</summary>
+        public int LostStreak => Save.Daily.Lost;
+
+        /// <summary>The player watched the ad on the daily sheet: the streak comes back. Returns the streak after.</summary>
+        public int RepairStreak()
+        {
+            int s = DailyStreak.Repair(Save, _localNow());
+            Persist();
+            return s;
+        }
+
         /// <summary>Hint from the real solver; free hints (tutorial, 3rd try) do not use the counter.</summary>
         void ShowHint(bool free)
         {

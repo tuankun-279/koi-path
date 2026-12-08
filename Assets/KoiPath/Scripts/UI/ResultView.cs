@@ -37,6 +37,9 @@ namespace KoiPath.UI
         public Image RewardIcon;
         public TMP_Text RewardTitle, RewardLine, RewardPlus;
         public Sprite LotusSprite, HintsSprite;
+        [Tooltip("Rewarded ad that doubles the golden lotus of a first clear (owner 2026-12-08); sits on the +N slot.")]
+        public ModalButton Double;
+        public Sprite AdIcon;
 
         [Header("Buttons")]
         public ModalButton Next, Replay, Home;
@@ -59,6 +62,7 @@ namespace KoiPath.UI
 
         float _shownAt = -10;
         int _countFrom, _countTo;
+        WinResult _win;
         bool _counted;
         string _accent;
         readonly StringBuilder _sb = new StringBuilder();
@@ -100,13 +104,22 @@ namespace KoiPath.UI
             }
 
             var m = r.Main;
+            _win = r;
             _counted = true;
+            if (Double != null) Double.Hide();
+            RewardPlus.gameObject.SetActive(true);
             if (m != null && m.LotusGained > 0)
             {
                 _countTo = flow.Save.Lotus;
                 _countFrom = _countTo - m.LotusGained;
                 _counted = false;
                 ShowReward(LotusSprite, Loc.T(GameText.NewLotus), Loc.F(GameText.LotusCount, _countFrom, _countFrom, _accent), "+" + m.LotusGained);
+                if (Double != null && !m.LotusDoubled)
+                {
+                    // the ad button takes the +N slot; the number comes back, doubled, after the ad
+                    RewardPlus.gameObject.SetActive(false);
+                    Double.Set(DoubleLabel, AdIcon, WatchAdForLotus);
+                }
             }
             else if (daily && r.DailyFirstClear)
                 ShowReward(HintsSprite, Loc.T(GameText.HintsGift), Loc.T(GameText.DailyHint), "+1");
@@ -149,6 +162,26 @@ namespace KoiPath.UI
             gameObject.SetActive(true);
             _shownAt = now;
             Tick(now);
+        }
+
+        const string DoubleLabel = "x2";   // a number, the same in every language
+
+        void WatchAdForLotus()
+        {
+            if (RewardedAds.Showing || _win == null) return;
+            var win = _win;
+            RewardedAds.Show(AdsConfig.LotusPlacement, () =>
+            {
+                if (win != _win || !gameObject.activeSelf) return;
+                int add = Game.Flow.DoubleLotus(win);
+                Double.Hide();
+                RewardPlus.gameObject.SetActive(true);
+                if (add <= 0) return;
+                RewardPlus.text = "+" + win.Main.LotusGained;
+                _countFrom = Game.Flow.Save.Lotus - win.Main.LotusGained;
+                _countTo = Game.Flow.Save.Lotus;
+                RewardLine.text = Loc.F(GameText.LotusCount, _countFrom, _countTo, _accent);
+            }, null);
         }
 
         void Add(string s)

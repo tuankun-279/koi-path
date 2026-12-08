@@ -43,8 +43,52 @@ namespace KoiPath.Game
                 d.Done = DayStr(nowLocal.AddDays(-1));
                 return missed;
             }
+            // one missed day more than the savers can cover: the ad can repair it today (owner 2026-12-08)
+            if (missed - d.Freeze == 1)
+            {
+                d.Lost = d.Streak;
+                d.LostDay = today;
+                d.LostDone = d.Done;
+            }
+            else d.Lost = 0;
             d.Streak = 0;
             return 0;
+        }
+
+        /// <summary>
+        /// The streak broke today over one missed day (after the savers) and can still be repaired by a rewarded ad:
+        /// only on the day it broke, and only while the savers it needs are still there.
+        /// </summary>
+        public static bool CanRepair(SaveData s, DateTime nowLocal)
+        {
+            var d = s.Daily;
+            if (d.Lost <= 0 || d.LostDay != DayStr(nowLocal) || string.IsNullOrEmpty(d.LostDone)) return false;
+            return d.Freeze >= Missed(d) - 1;
+        }
+
+        static int Missed(DailyData d) => DayNum(d.LostDay) - DayNum(d.LostDone) - 1;
+
+        /// <summary>
+        /// The player watched the ad: the missed days are marked saved (the savers cover all but one, the ad the last
+        /// one) and the streak comes back, plus today if today's daily is already cleared. Returns the streak after.
+        /// </summary>
+        public static int Repair(SaveData s, DateTime nowLocal)
+        {
+            if (!CanRepair(s, nowLocal)) return s.Daily.Streak;
+            var d = s.Daily;
+            int missed = Missed(d);
+            d.Freeze -= missed - 1;
+            for (int i = 1; i <= missed; i++)
+            {
+                string day = DayStr(nowLocal.AddDays(-i));
+                if (!d.Frz.Contains(day)) d.Frz.Add(day);
+            }
+            bool today = d.Done == DayStr(nowLocal);
+            d.Streak = d.Lost + (today ? d.Streak : 0);
+            if (!today) d.Done = DayStr(nowLocal.AddDays(-1));
+            d.Lost = 0;
+            d.LostDay = d.LostDone = "";
+            return d.Streak;
         }
 
         public static bool DoneToday(SaveData s, DateTime nowLocal) => s.Daily.Done == DayStr(nowLocal);

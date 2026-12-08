@@ -53,6 +53,9 @@ namespace KoiPath.UI
         public const string KeepPlaying = "Keep playing";
         /// <summary>Out-of-hints sheet: a rewarded ad for one hint (owner 2026-12-08).</summary>
         public const string WatchAdHint = "Watch an ad · +1";
+        /// <summary>Daily sheet: the streak broke over one missed day; a rewarded ad repairs it today only.</summary>
+        public const string StreakLost = "You missed a day: your {0}-day streak broke";
+        public const string WatchAdStreak = "Watch an ad · keep {0} days";
         public const string PlayDaily = "Play the daily challenge";
 
         // ----- result screen -----
@@ -171,6 +174,8 @@ namespace KoiPath.UI
             { WayRetry, "Chơi lại lần thứ 3 · tặng 1 gợi ý" },
             { KeepPlaying, "Chơi tiếp" },
             { WatchAdHint, "Xem quảng cáo · +1" },
+            { StreakLost, "Bạn lỡ một ngày, chuỗi {0} ngày bị đứt" },
+            { WatchAdStreak, "Xem quảng cáo · giữ {0} ngày" },
             { PlayDaily, "Chơi thử thách ngày" },
             { Great, "Tuyệt vời!" },
             { LevelDone, "Màn {0} hoàn thành" },

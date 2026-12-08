@@ -19,7 +19,7 @@ namespace KoiPath.UI
         public ScreenWipe Wipe;
 
         [Header("Sheet icons")]
-        public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon;
+        public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon, AdIcon;
 
         bool _wired;
         Action _afterSettings;
@@ -30,6 +30,7 @@ namespace KoiPath.UI
         AdPacing _ads;
         bool _languageWired;
         bool _adDue;
+        string _repairOffered;
         int _adLevel;
 
         // the clock of the last frame step (tools drive the game with their own clock)
@@ -170,6 +171,13 @@ namespace KoiPath.UI
             Home.SetSheet(false);
             Home.Show();
             Flow.OnHomeShown();
+            // a streak that broke over one missed day: show the repair offer once, the day it broke
+            string today = DailyStreak.DayStr(DateTime.Now);
+            if (Flow.CanRepairStreak && _repairOffered != today)
+            {
+                _repairOffered = today;
+                OpenDaily();
+            }
         }
 
         public void StartMain(int n)
@@ -194,14 +202,28 @@ namespace KoiPath.UI
         {
             bool done = Flow.DailyDoneToday;
             var s = Flow.Save;
-            Sheet.Begin(Loc.T(GameText.DailyTitle), done ? Loc.T(GameText.TodayKept) : null, Loc.F(GameText.Freezes, s.Daily.Freeze),
+            bool repair = Flow.CanRepairStreak;
+            string body = repair ? Loc.F(GameText.StreakLost, Flow.LostStreak) : done ? Loc.T(GameText.TodayKept) : null;
+            Sheet.Begin(Loc.T(GameText.DailyTitle), body, Loc.F(GameText.Freezes, s.Daily.Freeze),
                 DailyIcon, UiRole.Accent, _now);
             Sheet.Week.gameObject.SetActive(true);
             Sheet.Week.Fill(s, DateTime.Now);
             Sheet.Primary.Set(Loc.T(done ? GameText.PlayAgain : GameText.PlayToday), PlayIcon,
                 () => Navigate(StartDaily, (RectTransform)Sheet.Primary.transform));
+            if (repair) Sheet.Wide.Set(Loc.F(GameText.WatchAdStreak, Flow.LostStreak), AdIcon, WatchAdForStreak);
             Sheet.Link.Set(Loc.T(GameText.Close), null, Sheet.Close);
             Sheet.Done();
+        }
+
+        void WatchAdForStreak()
+        {
+            if (RewardedAds.Showing) return;
+            RewardedAds.Show(AdsConfig.StreakPlacement, () =>
+            {
+                Flow.RepairStreak();
+                if (Home.gameObject.activeSelf) Home.Refresh();
+                OpenDaily();   // the strip now shows the saved day and the streak is back
+            }, null);
         }
 
         /// <summary>Settings; when opened from the pause sheet that sheet stays below and shows again on Done.</summary>

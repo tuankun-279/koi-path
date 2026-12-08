@@ -26,6 +26,8 @@ namespace KoiPath.EditorTools
             public string admobAppIdAndroid = "";
             public string interstitialAndroid = "";
             public string rewardedHintAndroid = "";
+            public string rewardedLotusAndroid = "";
+            public string rewardedStreakAndroid = "";
         }
 
         public int callbackOrder => -100;   // before the Google Mobile Ads build checks
@@ -61,6 +63,8 @@ namespace KoiPath.EditorTools
             config.UseTestAds = false;   // development builds still use the test units (AdsConfig)
             if (!string.IsNullOrWhiteSpace(ids.interstitialAndroid)) config.InterstitialAndroid = ids.interstitialAndroid.Trim();
             if (!string.IsNullOrWhiteSpace(ids.rewardedHintAndroid)) SetRewarded(config, AdsConfig.HintPlacement, ids.rewardedHintAndroid.Trim());
+            if (!string.IsNullOrWhiteSpace(ids.rewardedLotusAndroid)) SetRewarded(config, AdsConfig.LotusPlacement, ids.rewardedLotusAndroid.Trim());
+            if (!string.IsNullOrWhiteSpace(ids.rewardedStreakAndroid)) SetRewarded(config, AdsConfig.StreakPlacement, ids.rewardedStreakAndroid.Trim());
             EditorUtility.SetDirty(config);
 
             if (!string.IsNullOrWhiteSpace(ids.admobAppIdAndroid)) SetAppId(ids.admobAppIdAndroid.Trim());

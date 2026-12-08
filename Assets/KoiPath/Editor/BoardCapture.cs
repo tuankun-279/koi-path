@@ -191,6 +191,16 @@ namespace KoiPath.EditorTools
                 Shot(cam, dir, $"settings_{th}");
                 app.Sheet.Close();
 
+                // the daily streak broke over one missed day: the sheet offers the rewarded repair
+                flow.Save.Daily.Done = DailyStreak.DayStr(DateTime.Now.AddDays(-2));
+                flow.Save.Daily.Seen = "";
+                flow.Save.Daily.Freeze = 0;
+                flow.OnHomeShown();
+                app.OpenDaily();
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"daily_{th}_repair");
+                app.Sheet.Close();
+
                 // motion: M1 ripple wipe from the Play button, M3 board intro, M4 clear sweep, M2 koi current
                 Run(ctrl, ref t, 0.3);
                 app.Navigate(() => app.StartMain(12), (RectTransform)app.Home.PlayButton.transform);

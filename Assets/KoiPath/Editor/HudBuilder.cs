@@ -277,6 +277,10 @@ namespace KoiPath.EditorTools
             view.RewardLine.fontSizeMin = 28;
             view.RewardLine.fontSizeMax = 36;
             view.RewardPlus = Text(Box(Node("Plus", card), 820 - 44 - 140, 50, 140, 110), "+1", Fonts.Display, 80, UiRole.Accent, TextAlignmentOptions.Right);
+            // rewarded "x2" on the +N slot (owner 2026-12-08)
+            view.Double = SheetButton(card, "Double", 190, 110, 44, true, "Icons/ic_ad");
+            Box((RectTransform)view.Double.transform, 820 - 34 - 190, 50, 190, 110);
+            view.AdIcon = ArtPaths.Sprite("Icons/ic_ad");
             view.LotusSprite = ArtPaths.Sprite("Common/lotus");
             view.HintsSprite = ArtPaths.Sprite("Common/gift_hints");
 

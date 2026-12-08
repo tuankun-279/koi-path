@@ -393,6 +393,7 @@ namespace KoiPath.EditorTools
             app.SettingsIcon = ArtPaths.Sprite("Icons/ic_settings");
             app.ResetIcon = ArtPaths.Sprite("Icons/ic_restart");
             app.PlayIcon = ArtPaths.Sprite("Icons/ic_play");
+            app.AdIcon = ArtPaths.Sprite("Icons/ic_ad");
             play.SetActive(false);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

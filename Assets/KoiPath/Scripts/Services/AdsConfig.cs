@@ -35,8 +35,11 @@ namespace KoiPath.Game
         public const string TestInterstitialIos = "ca-app-pub-3940256099942544/4411468910";
         public const string InterstitialPlaceholder = "<ADMOB_INTERSTITIAL_UNIT_ID>";
 
-        /// <summary>Rewarded ad for one hint, offered on the out-of-hints sheet (owner 2026-12-08).</summary>
-        public const string HintPlacement = "hint";
+        /// <summary>Rewarded ad placements (owner 2026-12-08): one hint on the out-of-hints sheet, double golden lotus
+        /// on the result screen, repair a broken daily streak on the daily sheet.</summary>
+        public const string HintPlacement = "hint", LotusPlacement = "lotus", StreakPlacement = "streak";
+
+        public static readonly string[] GamePlacements = { HintPlacement, LotusPlacement, StreakPlacement };
 
         [Tooltip("Show Google's test ads. Turn off only after the real ad unit IDs below are filled in.")]
         public bool UseTestAds = true;
@@ -49,21 +52,18 @@ namespace KoiPath.Game
         public List<AdPlacementUnit> Placements = new List<AdPlacementUnit>();
 
         /// <summary>
-        /// The names of every placement: the configured ones, plus <see cref="HintPlacement"/> always (until a real unit
-        /// is set for it, <see cref="UnitFor"/> gives Google's test unit).
+        /// The names of every placement: the configured ones, plus the game's own (<see cref="GamePlacements"/>) always;
+        /// until a real unit is set for one, <see cref="UnitFor"/> gives Google's test unit.
         /// </summary>
         public IEnumerable<string> Names
         {
             get
             {
-                bool hint = false;
+                var seen = new HashSet<string>();
                 foreach (var p in Placements)
-                    if (p != null && !string.IsNullOrEmpty(p.Name))
-                    {
-                        hint |= p.Name == HintPlacement;
-                        yield return p.Name;
-                    }
-                if (!hint) yield return HintPlacement;
+                    if (p != null && !string.IsNullOrEmpty(p.Name) && seen.Add(p.Name)) yield return p.Name;
+                foreach (var n in GamePlacements)
+                    if (seen.Add(n)) yield return n;
             }
         }
 
