@@ -41,7 +41,7 @@ namespace KoiPath.Tests
             ("Toast/Text", "ToastUndoLife,ToastUndo,ToastFreeHint,ToastStuckUndo,ToastFreezeUsed"),
             ("LevelChip/Title", "Level,Daily"), ("LevelChip/Chapter", "Chapter,DailyStreak"),
             ("Tools/UndoLabel", "Undo"), ("Tools/HintLabel", "Hint"), ("Tools/RestartLabel", "Restart"),
-            ("Result/Title", "Great"), ("Result/Sub", "LevelDone,DailyDone,DailyStreakLong"),
+            ("Result/Title", "Great,DailyDone"), ("Result/Sub", "LevelDone,DailyDone,DailyStreakLong"),
             ("Reward/Title", "NewLotus,HintsGift"), ("Reward/Line", "LotusCount,DailyHint"),
             ("Result/Next/Content/Label", "Next,SeeStreak"), ("Result/Replay/Content/Label", "Restart"),
             ("Result/Home/Content/Label", "Home"),

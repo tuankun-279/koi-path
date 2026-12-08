@@ -61,7 +61,7 @@ namespace KoiPath.UI
         // ----- result screen -----
         public const string Great = "Great!";
         public const string LevelDone = "Level {0} complete";
-        public const string DailyDone = "Daily challenge done!";
+        public const string DailyDone = "Daily done!";
         public const string DailyStreakLong = "{0} days in a row";
         public const string DailyStreakLongOne = "{0} day in a row";
         public const string NewLotus = "New Golden Lotus";
@@ -73,7 +73,7 @@ namespace KoiPath.UI
         public const string DailyFreeze = "+1 streak saver";
         public const string StreakBonus = "{0}-day streak · hints +{1}";
         public const string HintsFull = "Hints are full ({0} max)";
-        public const string AdHintUsed = "Ad hint already used on this level";
+        public const string AdHintUsed = "Ad hint used on this level";
         public const string Next = "Next level";
         public const string SeeStreak = "See my streak";
 
@@ -182,7 +182,7 @@ namespace KoiPath.UI
             { PlayDaily, "Chơi thử thách ngày" },
             { Great, "Tuyệt vời!" },
             { LevelDone, "Màn {0} hoàn thành" },
-            { DailyDone, "Xong thử thách ngày!" },
+            { DailyDone, "Xong thử thách!" },
             { DailyStreakLong, "Chuỗi {0} ngày liền" },
             { DailyStreakLongOne, "Chuỗi {0} ngày liền" },
             { NewLotus, "Sen vàng mới" },
@@ -194,7 +194,7 @@ namespace KoiPath.UI
             { DailyFreeze, "+1 lần giữ chuỗi" },
             { StreakBonus, "Chuỗi {0} ngày · gợi ý +{1}" },
             { HintsFull, "Gợi ý đã đầy (tối đa {0})" },
-            { AdHintUsed, "Màn này đã xem quảng cáo lấy gợi ý" },
+            { AdHintUsed, "Đã xem quảng cáo ở màn này" },
             { Next, "Màn tiếp" },
             { SeeStreak, "Xem chuỗi ngày" },
             { Tagline, "Hồ cá yên tĩnh" },
