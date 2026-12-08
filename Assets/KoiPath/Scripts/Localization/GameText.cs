@@ -51,6 +51,8 @@ namespace KoiPath.UI
         public const string WayDailyOpen = "Clear the daily challenge · +1 (still open today)";
         public const string WayRetry = "Play a level for the 3rd time · 1 free hint";
         public const string KeepPlaying = "Keep playing";
+        /// <summary>Out-of-hints sheet: a rewarded ad for one hint (owner 2026-12-08).</summary>
+        public const string WatchAdHint = "Watch an ad · +1";
         public const string PlayDaily = "Play the daily challenge";
 
         // ----- result screen -----
@@ -168,6 +170,7 @@ namespace KoiPath.UI
             { WayDailyOpen, "Xong thử thách ngày · +1 (hôm nay còn)" },
             { WayRetry, "Chơi lại lần thứ 3 · tặng 1 gợi ý" },
             { KeepPlaying, "Chơi tiếp" },
+            { WatchAdHint, "Xem quảng cáo · +1" },
             { PlayDaily, "Chơi thử thách ngày" },
             { Great, "Tuyệt vời!" },
             { LevelDone, "Màn {0} hoàn thành" },

@@ -276,6 +276,20 @@ namespace KoiPath.Game
             }
         }
 
+        /// <summary>
+        /// The player watched the rewarded ad on the out-of-hints sheet (or none could be shown and the reward is given
+        /// anyway): +1 hint, the sheet closes and the hint is used at once, since that is what the player asked for.
+        /// </summary>
+        public void GrantAdHint(double now)
+        {
+            if (Session == null) return;
+            Save.Hints++;
+            Persist();
+            CloseModal();
+            if (CanHint) ShowHint(false);
+            Pump(now);
+        }
+
         /// <summary>Hint from the real solver; free hints (tutorial, 3rd try) do not use the counter.</summary>
         void ShowHint(bool free)
         {

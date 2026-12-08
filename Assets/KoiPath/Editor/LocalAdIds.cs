@@ -25,6 +25,7 @@ namespace KoiPath.EditorTools
         {
             public string admobAppIdAndroid = "";
             public string interstitialAndroid = "";
+            public string rewardedHintAndroid = "";
         }
 
         public int callbackOrder => -100;   // before the Google Mobile Ads build checks
@@ -59,12 +60,20 @@ namespace KoiPath.EditorTools
             }
             config.UseTestAds = false;   // development builds still use the test units (AdsConfig)
             if (!string.IsNullOrWhiteSpace(ids.interstitialAndroid)) config.InterstitialAndroid = ids.interstitialAndroid.Trim();
+            if (!string.IsNullOrWhiteSpace(ids.rewardedHintAndroid)) SetRewarded(config, AdsConfig.HintPlacement, ids.rewardedHintAndroid.Trim());
             EditorUtility.SetDirty(config);
 
             if (!string.IsNullOrWhiteSpace(ids.admobAppIdAndroid)) SetAppId(ids.admobAppIdAndroid.Trim());
             AssetDatabase.SaveAssets();
             if (log) Debug.Log("[KoiPath] local ad ids applied");
             return true;
+        }
+
+        static void SetRewarded(AdsConfig config, string placement, string unit)
+        {
+            foreach (var p in config.Placements)
+                if (p != null && p.Name == placement) { p.Android = unit; return; }
+            config.Placements.Add(new AdPlacementUnit { Name = placement, Android = unit });
         }
 
         // GoogleMobileAdsSettings is internal to the plugin: create it through its own loader, set the field by name.

@@ -206,6 +206,37 @@ namespace KoiPath.Tests
         }
 
         [Test]
+        public void AdHint_FromTheNoHintsSheet_GrantsAndUsesOneHint()
+        {
+            var f = NewFlow();
+            f.StartMain(5, 0);
+            Drain(f);
+            f.Save.Hints = 0;
+            f.RequestHint(1);
+            Assert.That(Drain(f).Any(e => e.Kind == GameEventKind.NoHints));
+            int before = _persists;
+            f.GrantAdHint(2);
+            var shown = Drain(f).Single(e => e.Kind == GameEventKind.HintShown);
+            Assert.IsFalse(shown.Free, "the granted hint is spent like a normal one");
+            Assert.AreEqual(0, f.Save.Hints, "+1 from the ad, -1 for the hint shown");
+            Assert.IsFalse(f.Session.ModalOpen, "the sheet is closed");
+            Assert.Greater(_persists, before);
+        }
+
+        [Test]
+        public void AdHint_KeepsTheHint_WhenOneIsAlreadyShowing()
+        {
+            var f = NewFlow();
+            f.StartMain(5, 0);
+            Drain(f);
+            f.RequestHint(1);
+            Drain(f);
+            int hints = f.Save.Hints;
+            f.GrantAdHint(2);
+            Assert.AreEqual(hints + 1, f.Save.Hints, "no second hint on the same move: the reward is kept");
+        }
+
+        [Test]
         public void Undo_CostsAPearl_WaitsForSwims_AndRestoresTurntables()
         {
             var f = NewFlow();

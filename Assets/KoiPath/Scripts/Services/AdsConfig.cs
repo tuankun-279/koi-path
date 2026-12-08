@@ -35,6 +35,9 @@ namespace KoiPath.Game
         public const string TestInterstitialIos = "ca-app-pub-3940256099942544/4411468910";
         public const string InterstitialPlaceholder = "<ADMOB_INTERSTITIAL_UNIT_ID>";
 
+        /// <summary>Rewarded ad for one hint, offered on the out-of-hints sheet (owner 2026-12-08).</summary>
+        public const string HintPlacement = "hint";
+
         [Tooltip("Show Google's test ads. Turn off only after the real ad unit IDs below are filled in.")]
         public bool UseTestAds = true;
 
@@ -45,10 +48,23 @@ namespace KoiPath.Game
         [Tooltip("One entry per place in the game that offers a rewarded ad.")]
         public List<AdPlacementUnit> Placements = new List<AdPlacementUnit>();
 
-        /// <summary>The names of every configured placement.</summary>
+        /// <summary>
+        /// The names of every placement: the configured ones, plus <see cref="HintPlacement"/> always (until a real unit
+        /// is set for it, <see cref="UnitFor"/> gives Google's test unit).
+        /// </summary>
         public IEnumerable<string> Names
         {
-            get { foreach (var p in Placements) if (p != null && !string.IsNullOrEmpty(p.Name)) yield return p.Name; }
+            get
+            {
+                bool hint = false;
+                foreach (var p in Placements)
+                    if (p != null && !string.IsNullOrEmpty(p.Name))
+                    {
+                        hint |= p.Name == HintPlacement;
+                        yield return p.Name;
+                    }
+                if (!hint) yield return HintPlacement;
+            }
         }
 
         /// <summary>The ad unit id to load for a placement on this platform (a test unit when test ads are on or no real id is set).</summary>

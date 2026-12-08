@@ -6747,6 +6747,7 @@ MonoBehaviour:
   Undo: {fileID: 21300000, guid: dbb619002c2a7134c83d97a21cb62a5f, type: 3}
   Daily: {fileID: 21300000, guid: 804fb8db13bceba49a096f2df481f810, type: 3}
   Settings: {fileID: 21300000, guid: 1570f9396ccc8af41aa09bdf2ff8b2ae, type: 3}
+  Ad: {fileID: 21300000, guid: f75fd54af766b78408920d5a7e971407, type: 3}
 --- !u!1 &2927360792955337306
 GameObject:
   m_ObjectHideFlags: 0

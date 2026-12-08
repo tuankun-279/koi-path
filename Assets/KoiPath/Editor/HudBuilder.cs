@@ -314,6 +314,7 @@ namespace KoiPath.EditorTools
             modals.Undo = ArtPaths.Sprite("Icons/ic_undo");
             modals.Daily = ArtPaths.Sprite("Icons/ic_daily");
             modals.Settings = ArtPaths.Sprite("Icons/ic_settings");
+            modals.Ad = ArtPaths.Sprite("Icons/ic_ad");
         }
 
         /// <summary>The sheet prefab part, shared by the play sheets and the app sheets (daily, settings).</summary>

@@ -8,7 +8,8 @@ namespace KoiPath.UI
     /// <summary>
     /// The play sheets, filled into the one <see cref="ModalView"/> prefab: pause (mockup "pause" card), out of pearls
     /// (owner rule X2: a free retry, no timer and no ad), stuck and out of hints (reference <c>stuck</c>, <c>noHints</c>,
-    /// koi wording). Every button closes the sheet through the game flow first.
+    /// koi wording). Every button closes the sheet through the game flow first. Out of hints offers a rewarded ad for
+    /// one hint (owner 2026-12-08).
     /// </summary>
     public sealed class PlayModals : MonoBehaviour
     {
@@ -18,7 +19,7 @@ namespace KoiPath.UI
         [Header("Icons (white sprites, tinted by role)")]
         public Sprite Pause, Pearl, Stuck, Hint;
         [Header("Button icons")]
-        public Sprite Play, Restart, Home, Undo, Daily, Settings;
+        public Sprite Play, Restart, Home, Undo, Daily, Settings, Ad;
 
         /// <summary>The player asked for the home screen (Quit, Home).</summary>
         public event Action HomeRequested;
@@ -122,9 +123,21 @@ namespace KoiPath.UI
             _sb.Append("• ").Append(Loc.T(e.DailyOpen ? GameText.WayDailyOpen : GameText.WayDaily)).Append('\n');
             _sb.Append("• ").Append(Loc.T(GameText.WayRetry));
             View.Begin(Loc.T(GameText.NoHints), null, _sb.ToString(), Hint, UiRole.Accent, _now);
-            View.Primary.Set(Loc.T(GameText.KeepPlaying), Play, Close);
+            View.Primary.Set(Loc.T(GameText.WatchAdHint), Ad, WatchAdForHint);
             if (e.DailyButton) View.Wide.Set(Loc.T(GameText.PlayDaily), Daily, () => { Close(); Flow.StartDaily(Clock); });
+            View.Link.Set(Loc.T(GameText.KeepPlaying), null, Close);
             View.Done();
+        }
+
+        void WatchAdForHint()
+        {
+            if (RewardedAds.Showing) return;
+            // declined (closed early): the sheet stays up, so the player can try again or keep playing
+            RewardedAds.Show(AdsConfig.HintPlacement, () =>
+            {
+                View.Close();
+                Flow.GrantAdHint(Clock);
+            }, null);
         }
     }
 }
