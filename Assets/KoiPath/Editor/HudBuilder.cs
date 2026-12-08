@@ -277,9 +277,17 @@ namespace KoiPath.EditorTools
             view.RewardLine.fontSizeMin = 28;
             view.RewardLine.fontSizeMax = 36;
             view.RewardPlus = Text(Box(Node("Plus", card), 820 - 44 - 140, 50, 140, 110), "+1", Fonts.Display, 80, UiRole.Accent, TextAlignmentOptions.Right);
-            // rewarded "x2" on the +N slot (owner 2026-12-08)
-            view.Double = SheetButton(card, "Double", 190, 110, 44, true, "Icons/ic_ad");
-            Box((RectTransform)view.Double.transform, 820 - 34 - 190, 50, 190, 110);
+            // rewarded "x2" on the +N slot (owner 2026-12-08): golden lotus + "x2", an ad badge on the corner
+            view.Double = SheetButton(card, "Double", 190, 110, 44, true, null);
+            var dbl = (RectTransform)view.Double.transform;
+            Box(dbl, 820 - 34 - 190, 50, 190, 110);
+            var lotusIcon = view.Double.Icon;
+            UnityEngine.Object.DestroyImmediate(lotusIcon.GetComponent<ThemeRole>());   // the lotus keeps its own gold
+            lotusIcon.color = Color.white;
+            Prefer(lotusIcon.rectTransform, 60, 60);
+            var badge = At(Node("AdBadge", dbl), new Vector2(190 / 2f - 10, 110 / 2f - 8), new Vector2(54, 54));
+            Role(Img(Stretch(Node("Disc", badge)), "Common/circle"), UiRole.OnPrimary);
+            Role(Img(At(Node("Icon", badge), Vector2.zero, new Vector2(34, 34)), "Icons/ic_ad"), UiRole.Primary);
             view.AdIcon = ArtPaths.Sprite("Icons/ic_ad");
             view.LotusSprite = ArtPaths.Sprite("Common/lotus");
             view.HintsSprite = ArtPaths.Sprite("Common/gift_hints");

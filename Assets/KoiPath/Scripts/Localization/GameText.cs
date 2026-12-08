@@ -48,13 +48,13 @@ namespace KoiPath.UI
         public const string WayWinRow = "Win 3 or 5 levels in a row · +1";
         public const string WayChapter = "Finish a chapter · +3";
         public const string WayDaily = "Clear the daily challenge · +1";
-        public const string WayDailyOpen = "Clear the daily challenge · +1 (still open today)";
+        public const string WayDailyOpen = "Clear today's daily challenge · +1";
         public const string WayRetry = "Play a level for the 3rd time · 1 free hint";
         public const string KeepPlaying = "Keep playing";
         /// <summary>Out-of-hints sheet: a rewarded ad for one hint (owner 2026-12-08).</summary>
         public const string WatchAdHint = "Watch an ad · +1";
         /// <summary>Daily sheet: the streak broke over one missed day; a rewarded ad repairs it today only.</summary>
-        public const string StreakLost = "You missed a day: your {0}-day streak broke";
+        public const string StreakLost = "Missed a day: {0}-day streak broke";
         public const string WatchAdStreak = "Watch an ad · keep {0} days";
         public const string PlayDaily = "Play the daily challenge";
 
@@ -170,11 +170,11 @@ namespace KoiPath.UI
             { WayWinRow, "Thắng 3 hoặc 5 màn liền · +1" },
             { WayChapter, "Xong một chương · +3" },
             { WayDaily, "Xong thử thách ngày · +1" },
-            { WayDailyOpen, "Xong thử thách ngày · +1 (hôm nay còn)" },
+            { WayDailyOpen, "Xong thử thách hôm nay · +1" },
             { WayRetry, "Chơi lại lần thứ 3 · tặng 1 gợi ý" },
             { KeepPlaying, "Chơi tiếp" },
             { WatchAdHint, "Xem quảng cáo · +1" },
-            { StreakLost, "Bạn lỡ một ngày, chuỗi {0} ngày bị đứt" },
+            { StreakLost, "Lỡ 1 ngày: chuỗi {0} ngày bị đứt" },
             { WatchAdStreak, "Xem quảng cáo · giữ {0} ngày" },
             { PlayDaily, "Chơi thử thách ngày" },
             { Great, "Tuyệt vời!" },

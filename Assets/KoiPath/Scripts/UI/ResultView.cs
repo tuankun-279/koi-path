@@ -118,7 +118,7 @@ namespace KoiPath.UI
                 {
                     // the ad button takes the +N slot; the number comes back, doubled, after the ad
                     RewardPlus.gameObject.SetActive(false);
-                    Double.Set(DoubleLabel, AdIcon, WatchAdForLotus);
+                    Double.Set(DoubleLabel, LotusSprite, WatchAdForLotus);   // the ad badge is part of the button
                 }
             }
             else if (daily && r.DailyFirstClear)

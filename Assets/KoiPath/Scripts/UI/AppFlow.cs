@@ -169,8 +169,8 @@ namespace KoiPath.UI
             Sheet.Close();
             PlayScreen.SetActive(false);
             Home.SetSheet(false);
+            Flow.OnHomeShown();   // the streak check first, so the home chip never shows a streak that just broke
             Home.Show();
-            Flow.OnHomeShown();
             // a streak that broke over one missed day: show the repair offer once, the day it broke
             string today = DailyStreak.DayStr(DateTime.Now);
             if (Flow.CanRepairStreak && _repairOffered != today)
