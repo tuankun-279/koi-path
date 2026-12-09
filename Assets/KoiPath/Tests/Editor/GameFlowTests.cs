@@ -380,6 +380,22 @@ namespace KoiPath.Tests
         }
 
         [Test]
+        public void StuckHint_WithNoUndoLeft_RestartsAndStillShowsTheHint()
+        {
+            // owner bug 2026-12-09: on the last pearl (no undo) the stuck sheet's Hint restarted the board with no hint
+            var f = NewFlow();
+            f.StartMain(5, 0);
+            Drain(f);
+            Assert.IsFalse(f.Session.UndoAllowedByRules, "nothing to undo yet");
+            int hints = f.Save.Hints;
+            f.ChooseOnStuck(StuckChoice.Hint, 1);
+            Assert.That(Drain(f).Any(e => e.Kind == GameEventKind.LevelStarted), "a fresh board");
+            var shown = Step(f, 1.21).Single(e => e.Kind == GameEventKind.HintShown);
+            Assert.IsFalse(shown.Free);
+            Assert.AreEqual(hints - 1, f.Save.Hints, "the hint the player asked for");
+        }
+
+        [Test]
         public void ChapterEnd_GivesThreeHintsOnce()
         {
             var save = new SaveData { Lvl = 20 };
