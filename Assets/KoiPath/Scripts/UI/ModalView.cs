@@ -23,6 +23,8 @@ namespace KoiPath.UI
         public Image ChipIcon;
         public TMP_Text ChipText;
         public ModalButton Primary, Left, Right, Wide, Link;
+        [Tooltip("Wide lilac slot under the primary button: the golden lotus trade on the out-of-hints sheet (owner 2026-12-09).")]
+        public ModalButton Trade;
         [Tooltip("Optional content blocks between the texts and the buttons (app sheets only).")]
         public DailyWeek Week;
         /// <summary>Daily sheet streak block, locked design E "Hồ đầy dần" (replaces the week strip).</summary>
@@ -56,7 +58,7 @@ namespace KoiPath.UI
             if (Hand != null) Hand.gameObject.SetActive(false);
             Icon.sprite = icon;
             Icon.color = Themes.Current != null && iconRole != UiRole.None ? Themes.Current.Get(iconRole) : Color.white;
-            foreach (var b in new[] { Primary, Left, Right, Wide, Link }) b.Hide();
+            foreach (var b in new[] { Primary, Left, Right, Wide, Link, Trade }) if (b != null) b.Hide();
             gameObject.SetActive(true);
             _openAt = now;
             Tick(now);

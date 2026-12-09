@@ -240,6 +240,54 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>
+        /// Golden lotus trade (owner 2026-12-09), light theme: the out-of-hints sheet with enough lotus (23) and not
+        /// enough (7), in Vietnamese and English, at 1080 x 1920 and 720 x 1600.
+        /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchLotusTrade -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchLotusTrade()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureLotusTrade(dir, 12); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureLotusTrade(string dir, int level)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Loc.Persist = false;
+            GameText.Register();
+            Themes.Set(ctrl.Light);
+            double t = 0;
+            foreach (var lang in new[] { "vi", "en" })
+            {
+                Loc.Set(lang);
+                foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+                foreach (int lotus in new[] { 23, 7 })
+                {
+                    ctrl.Boot(new SaveData { Lvl = level, Lotus = lotus });
+                    app.PlayScreen.SetActive(true);
+                    app.Home.gameObject.SetActive(false);
+                    var flow = ctrl.Flow;
+                    flow.StartMain(level, t);
+                    Run(ctrl, ref t, 2.0);
+                    flow.Save.Hints = 0;
+                    flow.RequestHint(t);
+                    Run(ctrl, ref t, 0.4);
+                    string state = lotus >= KoiPath.Core.HintRules.Current.LotusCost ? "enough" : "short";
+                    foreach (var (w, h) in new[] { (1080, 1920), (720, 1600) })
+                        Shot(cam, dir, $"nohints_lotus_{lang}_{state}_{w}x{h}", w, h);
+                    ctrl.Modals.View.Close();
+                    flow.CloseModal();
+                }
+            }
+            Debug.Log("[KoiPath] Lotus trade captures written to " + dir);
+        }
+
+        /// <summary>
         /// Hint rewards, light theme: the out-of-hints sheet after the ad hint was used in this level, and the daily
         /// result on a 7-day streak. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchHintRewards -captureOut &lt;dir&gt;</c>.
         /// </summary>

@@ -25,6 +25,7 @@ namespace KoiPath.Tests
         {
             ("Sheet/Card/Title", "Paused,OutOfPearls,Stuck,DailyTitle,Settings,ResetTitle,NoHints"),
             ("Card/Primary/Content/Label", "PlayToday,PlayAgain,Done,Keep,Resume,Undo,WatchAdHint"),
+            ("Card/Trade/Content/Label", "TradeLotus,TradeLotusShort"),
             ("Card/Row/Left/Content/Label", "Restart"),
             ("Card/Row/Right/Content/Label", "Quit,HintCount"),
             ("Card/Wide/Content/Label", "ResetAll,PlayDaily,WatchAdStreak"),
@@ -53,7 +54,8 @@ namespace KoiPath.Tests
             { "Chapter", new object[] { 99 } }, { "Level", new object[] { 9999 } }, { "LevelDone", new object[] { 9999 } },
             { "LotusCount", new object[] { 998, 999, "#fff" } }, { "Days", new object[] { 999 } },
             { "DailyStreak", new object[] { 999 } }, { "DailyStreakLong", new object[] { 999 } },
-            { "Combo", new object[] { 9 } }, { "WatchAdStreak", new object[] { 999 } }, { "HintCount", new object[] { 99 } }, { "ToastFreezeUsed", new object[] { 2 } },
+            { "Combo", new object[] { 9 } }, { "WatchAdStreak", new object[] { 999 } }, { "HintCount", new object[] { 99 } },
+            { "TradeLotus", new object[] { 99 } }, { "TradeLotusShort", new object[] { 999, 99 } }, { "ToastFreezeUsed", new object[] { 2 } },
         };
 
         [SetUp]

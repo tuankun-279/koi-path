@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using KoiPath.Core;
 using KoiPath.Game;
 using UnityEngine;
 
@@ -19,7 +20,7 @@ namespace KoiPath.UI
         [Header("Icons (white sprites, tinted by role)")]
         public Sprite Pause, Pearl, Stuck, Hint;
         [Header("Button icons")]
-        public Sprite Play, Restart, Home, Undo, Daily, Settings, Ad;
+        public Sprite Play, Restart, Home, Undo, Daily, Settings, Ad, Lotus;
 
         /// <summary>The player asked for the home screen (Quit, Home).</summary>
         public event Action HomeRequested;
@@ -128,9 +129,26 @@ namespace KoiPath.UI
             View.Begin(Loc.T(GameText.NoHints), null, _sb.ToString(), Hint, UiRole.Accent, _now);
             // owner 2026-12-08: the rewarded ad gives +1 hint once per game (Remote Config hint_ad_per_game)
             if (e.AdHint) View.Primary.Set(Loc.T(GameText.WatchAdHint), Ad, WatchAdForHint);
+            // owner 2026-12-09: trade golden lotus for one hint (Remote Config hint_lotus_cost, 0 = off); greyed with
+            // the player's count when there is not enough
+            var rules = HintRules.Current;
+            if (rules.TradeOn && View.Trade != null)
+            {
+                bool can = rules.CanTrade(Flow.Save);
+                string label = can ? Loc.F(GameText.TradeLotus, rules.LotusCost) : Loc.F(GameText.TradeLotusShort, Flow.Save.Lotus, rules.LotusCost);
+                View.Trade.Set(label, Lotus, TradeLotus);
+                View.Trade.SetEnabled(can);
+            }
             if (e.DailyButton) View.Wide.Set(Loc.T(GameText.PlayDaily), Daily, () => { Close(); Flow.StartDaily(Clock); });
             View.Link.Set(Loc.T(GameText.KeepPlaying), null, Close);
             View.Done();
+        }
+
+        void TradeLotus()
+        {
+            if (!HintRules.Current.CanTrade(Flow.Save)) return;
+            View.Close();
+            Flow.TradeLotusForHint(Clock);
         }
 
         void WatchAdForHint()

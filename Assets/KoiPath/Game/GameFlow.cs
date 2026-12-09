@@ -352,6 +352,25 @@ namespace KoiPath.Game
         }
 
         /// <summary>
+        /// Owner 2026-12-09: on the out-of-hints sheet the player trades <see cref="HintRules.LotusCost"/> golden lotus
+        /// for one hint; like the rewarded hint, the sheet closes and the hint is used at once. False when the save
+        /// cannot pay (nothing changes). Sends <c>hint_lotus_exchange</c>.
+        /// </summary>
+        public bool TradeLotusForHint(double now)
+        {
+            if (Session == null) return false;
+            int before = Save.Lotus;
+            int cost = HintRules.Current.LotusCost;
+            if (!HintRules.Current.Trade(Save)) return false;
+            Log("hint_lotus_exchange", ("level", Session.N), ("lotus_before", before), ("cost", cost));
+            Persist();
+            CloseModal();
+            if (CanHint) ShowHint(false);
+            Pump(now);
+            return true;
+        }
+
+        /// <summary>
         /// Result screen: the rewarded ad doubles the golden lotus of a first main clear, once per win. Returns the lotus
         /// added (0 when there is nothing to double).
         /// </summary>

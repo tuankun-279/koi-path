@@ -53,6 +53,10 @@ namespace KoiPath.UI
         public const string KeepPlaying = "Keep playing";
         /// <summary>Out-of-hints sheet: a rewarded ad for one hint (owner 2026-12-08).</summary>
         public const string WatchAdHint = "Watch an ad · +1";
+        /// <summary>Out-of-hints sheet: trade golden lotus for one hint (owner 2026-12-09); {0} = cost.</summary>
+        public const string TradeLotus = "Trade {0} · +1";
+        /// <summary>The trade button greyed out: {0} lotus the player has / {1} needed.</summary>
+        public const string TradeLotusShort = "Lotus {0}/{1}";
         /// <summary>Daily sheet: the streak broke over one missed day; a rewarded ad repairs it today only.</summary>
         public const string StreakLost = "Missed a day: {0}-day streak broke";
         public const string WatchAdStreak = "Watch an ad · keep {0} days";
@@ -177,6 +181,8 @@ namespace KoiPath.UI
             { WayRetry, "Chơi lại lần thứ 3 · tặng 1 gợi ý" },
             { KeepPlaying, "Chơi tiếp" },
             { WatchAdHint, "Xem quảng cáo · +1" },
+            { TradeLotus, "Đổi {0} sen · +1" },
+            { TradeLotusShort, "Sen {0}/{1}" },
             { StreakLost, "Lỡ 1 ngày: chuỗi {0} ngày bị đứt" },
             { WatchAdStreak, "Xem quảng cáo · giữ {0} ngày" },
             { PlayDaily, "Chơi thử thách ngày" },

@@ -327,6 +327,7 @@ namespace KoiPath.EditorTools
             modals.Daily = ArtPaths.Sprite("Icons/ic_daily");
             modals.Settings = ArtPaths.Sprite("Icons/ic_settings");
             modals.Ad = ArtPaths.Sprite("Icons/ic_ad");
+            modals.Lotus = ArtPaths.Sprite("Icons/ic_lotus");
         }
 
         /// <summary>The sheet prefab part, shared by the play sheets and the app sheets (daily, settings).</summary>
@@ -403,6 +404,9 @@ namespace KoiPath.EditorTools
             chip.gameObject.SetActive(false);
 
             view.Primary = SheetButton(card, "Primary", 740, 160, 58, true, "Icons/ic_play");
+            // golden lotus trade (out-of-hints sheet, owner 2026-12-09); the canvas group greys it when short of lotus
+            view.Trade = SheetButton(card, "Trade", 740, 140, 46, false, "Icons/ic_lotus");
+            view.Trade.Fade = view.Trade.gameObject.AddComponent<CanvasGroup>();
             var row = Node("Row", card);
             Prefer(row, 740, 140);
             var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();

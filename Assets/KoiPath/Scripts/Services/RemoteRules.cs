@@ -41,6 +41,7 @@ namespace KoiPath.Game
                 { HintRules.KeyStreakWeek, h.StreakWeek },
                 { HintRules.KeyStreakMonth, h.StreakMonth },
                 { HintRules.KeyMax, h.Max },
+                { HintRules.KeyLotusCost, h.LotusCost },
             };
         }
 
@@ -88,9 +89,10 @@ namespace KoiPath.Game
                     StreakWeek = (int)rc.GetValue(HintRules.KeyStreakWeek).LongValue,
                     StreakMonth = (int)rc.GetValue(HintRules.KeyStreakMonth).LongValue,
                     Max = (int)rc.GetValue(HintRules.KeyMax).LongValue,
+                    LotusCost = (int)rc.GetValue(HintRules.KeyLotusCost).LongValue,
                 };
                 HintRules.Current.CopyFrom(hints);
-                Debug.Log($"[RemoteConfig] hints adPerGame={hints.AdPerGame} week={hints.StreakWeek} month={hints.StreakMonth} max={hints.Max}");
+                Debug.Log($"[RemoteConfig] hints adPerGame={hints.AdPerGame} week={hints.StreakWeek} month={hints.StreakMonth} max={hints.Max} lotusCost={hints.LotusCost}");
                 Changed?.Invoke();
             }
             catch (Exception e) { Debug.LogWarning("[RemoteConfig] bad values: " + e.Message); }

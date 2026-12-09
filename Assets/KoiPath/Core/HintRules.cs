@@ -10,6 +10,7 @@ namespace KoiPath.Core
         public const string KeyStreakWeek = "hint_streak_week";
         public const string KeyStreakMonth = "hint_streak_month";
         public const string KeyMax = "hint_max";
+        public const string KeyLotusCost = "hint_lotus_cost";
 
         /// <summary>Daily streak lengths that pay the week and month bonus (every multiple counts).</summary>
         public const int WeekDays = 7, MonthDays = 30;
@@ -22,6 +23,8 @@ namespace KoiPath.Core
         public int StreakMonth = 3;
         /// <summary>Hints never go above this from rewards (0 or less = no cap).</summary>
         public int Max = 10;
+        /// <summary>Golden lotus traded for one hint on the out-of-hints sheet (owner 2026-12-09; 0 or less = no trade).</summary>
+        public int LotusCost = 10;
 
         /// <summary>The rules in use (replaced in place by Remote Config).</summary>
         public static readonly HintRules Current = new HintRules();
@@ -32,6 +35,22 @@ namespace KoiPath.Core
             StreakWeek = o.StreakWeek;
             StreakMonth = o.StreakMonth;
             Max = o.Max;
+            LotusCost = o.LotusCost;
+        }
+
+        /// <summary>The lotus trade is offered at all (Remote Config can turn it off with a cost of 0).</summary>
+        public bool TradeOn => LotusCost > 0;
+
+        /// <summary>The save has enough golden lotus for one hint and is below the hint cap.</summary>
+        public bool CanTrade(SaveData s) => TradeOn && s.Lotus >= LotusCost && (Max <= 0 || s.Hints < Max);
+
+        /// <summary>Spends <see cref="LotusCost"/> golden lotus for one hint. False (nothing changes) when it cannot.</summary>
+        public bool Trade(SaveData s)
+        {
+            if (!CanTrade(s)) return false;
+            s.Lotus -= LotusCost;
+            s.Hints++;
+            return true;
         }
 
         /// <summary>Bonus hints for reaching <paramref name="streak"/> days (0 on other days).</summary>
