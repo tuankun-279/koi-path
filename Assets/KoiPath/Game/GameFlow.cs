@@ -47,8 +47,8 @@ namespace KoiPath.Game
             }
         }
 
-        /// <summary>Main levels that carry a tutorial card (t1..t4).</summary>
-        public const int TutorialLevels = 4;
+        /// <summary>Main levels taught by the hand (t1..t3); level 4 has no card any more (owner 2026-12-08).</summary>
+        public const int TutorialLevels = 3;
 
         void Log(string name, params (string key, object value)[] args) => Track?.Invoke(name, args);
 
@@ -106,17 +106,60 @@ namespace KoiPath.Game
             Session = new PlaySession(lv, n, mode, Policy);
             Emit(new GameEvent { Kind = GameEventKind.LevelStarted });
             var m = Levels.Meta(n);
-            string tipKey = mode == PlayMode.Daily ? null : m.Kind ?? (n == 4 ? "t4" : null);
-            // Owner 2026-12-07: with in-game tips off, the tutorial card (and the level 1 auto hint) stays only on
-            // tutorial levels the player has not finished yet.
+            string tipKey = mode == PlayMode.Daily ? null : m.Kind;
+            // Owner 2026-12-07: with in-game tips off, the tutorial (the hand) stays only on tutorial levels the player
+            // has not finished yet.
             bool teach = Save.TipsOn != 0 || n >= Save.Lvl;
-            if (tipKey != null && teach) Emit(new GameEvent { Kind = GameEventKind.Tip, Text = tipKey });
+            _teaching = tipKey != null && teach && mode == PlayMode.Main;
+            _tutorialTaps = 0;
             // first time through a tutorial level (retries included; the funnel counts players, not rows)
-            if (tipKey != null && teach && mode == PlayMode.Main && n >= Save.Lvl)
+            if (_teaching && n >= Save.Lvl)
                 Log("tutorial_step", ("step", "level" + n), ("action", "shown"));
-            ScheduleFirstTimeTip(lv, "tile", lv.Mk, Timing.TileTipAt, now);
-            ScheduleFirstTimeTip(lv, "canal", lv.Water, Timing.CanalTipAt, now);
-            if (m.Kind == "t1" && mode == PlayMode.Main && teach) Session.After(now, Timing.TutorialAutoHint, () => ShowHint(true));
+            if (_teaching)
+            {
+                // Owner 2026-12-09, tutorial style A: no text on levels 1-3; a hand slides in and taps a school that
+                // can swim (a free hint), and comes back when the player waits.
+                Session.After(now, Timing.TutorialAutoHint, () => ShowHint(true));
+            }
+            else
+            {
+                ScheduleFirstTimeTip(lv, "tile", lv.Mk, Timing.TileTipAt, now);
+                ScheduleFirstTimeTip(lv, "canal", lv.Water, Timing.CanalTipAt, now);
+            }
+        }
+
+        bool _teaching;
+        int _tutorialTaps;
+
+        /// <summary>
+        /// Tutorial levels: after a tap, if the player then waits <see cref="Timing.TutorialIdleHint"/> seconds the hand
+        /// shows the next school that can swim.
+        /// </summary>
+        void ArmTutorialHand(double now)
+        {
+            if (!_teaching) return;
+            int taps = ++_tutorialTaps;
+            var s = Session;
+            s.After(now, Timing.TutorialIdleHint, () =>
+            {
+                if (Session != s || s.Done || s.ModalOpen || taps != _tutorialTaps || s.HintGroup >= 0) return;
+                ShowHint(true);
+            });
+        }
+
+        const string UndoHandKey = "undo_hand";
+
+        /// <summary>
+        /// The first stuck board ever: the stuck sheet shows the hand on its Undo button (owner 2026-12-08, no level-4
+        /// card). Returns true once; later calls return false.
+        /// </summary>
+        public bool TakeUndoHand()
+        {
+            if (Save.Tips.ContainsKey(UndoHandKey)) return false;
+            Save.Tips[UndoHandKey] = 1;
+            Persist();
+            Log("tutorial_step", ("step", "undo"), ("action", "shown"));
+            return true;
         }
 
         /// <summary>How many times the tip of a mechanic has shown by itself.</summary>
@@ -185,6 +228,7 @@ namespace KoiPath.Game
         {
             if (Session == null) return;
             Session.Tap(g, now);
+            ArmTutorialHand(now);
             Pump(now);
         }
 
@@ -270,7 +314,14 @@ namespace KoiPath.Game
             CloseModal();
             switch (choice)
             {
-                case StuckChoice.Undo: Queue(Pending.Undo, now); break;
+                case StuckChoice.Undo:
+                    if (Save.Tips.TryGetValue(UndoHandKey, out int uh) && uh == 1)
+                    {
+                        Save.Tips[UndoHandKey] = 2;
+                        Log("tutorial_step", ("step", "undo"), ("action", "done"));
+                    }
+                    Queue(Pending.Undo, now);
+                    break;
                 case StuckChoice.Retry: Retry(now); break;
                 case StuckChoice.Hint:
                     if (Session.UndoAllowedByRules) Queue(Pending.UndoThenHint, now);

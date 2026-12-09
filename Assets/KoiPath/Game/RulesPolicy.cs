@@ -30,6 +30,8 @@ namespace KoiPath.Game
         /// <summary>...or 0.25 s after every group has left, whichever is first.</summary>
         public const double WinAfterAllGone = 0.25;
         public const double TutorialAutoHint = 0.4;
+        /// <summary>Tutorial levels: the hand comes back after this many seconds without a tap.</summary>
+        public const double TutorialIdleHint = 4.0;
         public const double RetryGiftHint = 0.5;
         public const double UndoThenHint = 0.2;
         public const double PrefetchNext = 0.3;

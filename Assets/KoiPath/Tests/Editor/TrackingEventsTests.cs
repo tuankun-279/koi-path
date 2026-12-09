@@ -49,7 +49,7 @@ namespace KoiPath.Tests
         IEnumerable<(string name, Dictionary<string, object> args)> Named(string name) => _log.Where(e => e.name == name);
 
         [Test]
-        public void TutorialSteps_ShownAndDone_ForLevels1To4()
+        public void TutorialSteps_ShownAndDone_ForLevels1To3()
         {
             var f = NewFlow();
             double t = 0;
@@ -58,8 +58,8 @@ namespace KoiPath.Tests
             CollectionAssert.AreEqual(new[]
             {
                 "level1:shown", "level1:done", "level2:shown", "level2:done",
-                "level3:shown", "level3:done", "level4:shown", "level4:done",
-            }, steps, "level 5 has no tutorial card");
+                "level3:shown", "level3:done",
+            }, steps, "owner 2026-12-08: levels 4 and 5 teach nothing");
         }
 
         [Test]
@@ -111,6 +111,17 @@ namespace KoiPath.Tests
             Assert.That(GameFlow.FeatureAt(3), Is.EqualTo("current"));
             Assert.That(GameFlow.FeatureAt(4), Is.EqualTo("stuck"));
             Assert.That(GameFlow.FeatureAt(5), Is.Null);
+        }
+    
+
+        [Test]
+        public void UndoHand_OnlyOnTheFirstStuck_LogsShownThenDone()
+        {
+            var f = NewFlow();
+            Assert.IsTrue(f.TakeUndoHand());
+            Assert.IsFalse(f.TakeUndoHand(), "once per player");
+            var steps = Named("tutorial_step").Select(e => e.args["step"] + ":" + e.args["action"]).ToArray();
+            CollectionAssert.AreEqual(new[] { "undo:shown" }, steps);
         }
     }
 }

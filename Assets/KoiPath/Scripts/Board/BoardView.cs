@@ -794,8 +794,10 @@ namespace KoiPath.UI
             var lead = CellPos(cells[0]);
             float tap = Reduced ? 0f : Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 2f / 1.1f));
             HintHand.gameObject.SetActive(true);
-            HintHand.anchoredPosition = lead + new Vector2(20, -26) - new Vector2(10, -14) * tap;
-            float hs = (1f - 0.08f * tap) * appear;
+            // owner 2026-12-09 tutorial style A: the hand slides in from below-right before it starts tapping
+            float slide = Reduced ? 0f : 1f - Motion.EaseOut(Mathf.Clamp01(t / 0.6f));
+            HintHand.anchoredPosition = lead + new Vector2(20, -26) - new Vector2(10, -14) * tap + new Vector2(150, -190) * slide;
+            float hs = (1f - 0.08f * tap) * Mathf.Max(appear, 0.6f);
             HintHand.localScale = new Vector3(hs, hs, 1);
         }
 

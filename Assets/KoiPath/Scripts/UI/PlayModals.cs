@@ -112,6 +112,8 @@ namespace KoiPath.UI
             View.Left.Set(Loc.T(GameText.Restart), Restart, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Retry, Clock); });
             View.Right.Set(Loc.F(GameText.HintCount, Flow.Save.Hints), Hint, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Hint, Clock); });
             View.Done();
+            // owner 2026-12-08/09: the first stuck board ever shows the tutorial hand on Undo (no level-4 card)
+            if (e.CanUndo && Flow.TakeUndoHand()) View.PointAt((RectTransform)View.Primary.transform, _now);
         }
 
         void OpenNoHints(GameEvent e)

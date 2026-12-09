@@ -413,6 +413,12 @@ namespace KoiPath.EditorTools
             view.Left = SheetButton(row, "Left", 350, 140, 42, false, "Icons/ic_restart");
             view.Right = SheetButton(row, "Right", 350, 140, 42, false, "Icons/ic_home");
             view.Wide = SheetButton(card, "Wide", 740, 140, 46, false, "Icons/ic_daily");
+            // tutorial hand over the sheet (first stuck board: taps Undo); drawn above the card, positioned at runtime
+            var hand = Img(At(Node("Hand", m), Vector2.zero, new Vector2(130, 130)), "Fx/hint_hand");
+            hand.preserveAspect = true;
+            hand.raycastTarget = false;
+            hand.gameObject.SetActive(false);
+            view.Hand = hand.rectTransform;
 
             var link = Node("Link", card);
             Prefer(link, 740, 100);

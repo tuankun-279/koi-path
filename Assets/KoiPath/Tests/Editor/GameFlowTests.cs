@@ -177,12 +177,37 @@ namespace KoiPath.Tests
             var f = NewFlow();
             f.StartMain(1, 0);
             var start = Drain(f);
-            Assert.IsTrue(start.Any(e => e.Kind == GameEventKind.Tip && e.Text == "t1"));
+            Assert.IsFalse(start.Any(e => e.Kind == GameEventKind.Tip), "owner 2026-12-09 style A: no text card, the hand teaches");
             var hint = Step(f, 0.41).Single(e => e.Kind == GameEventKind.HintShown);
             Assert.IsTrue(hint.Free);
             Assert.AreEqual(3, f.Save.Hints);
             f.TapGroup(hint.Group, 1.0);
             Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.HintCleared));
+        }
+
+        [Test]
+        public void TutorialLevels_HandComesBackAfterFourIdleSeconds_NotOnLevel4()
+        {
+            var f = NewFlow();
+            f.StartMain(1, 0);
+            Drain(f);
+            var hint = Step(f, 0.41).Single(e => e.Kind == GameEventKind.HintShown);
+            f.TapGroup(hint.Group, 1.0);
+            Drain(f);
+            Assert.IsFalse(Step(f, 4.5).Any(e => e.Kind == GameEventKind.HintShown), "not before 4 s");
+            var again = Step(f, 5.1).Where(e => e.Kind == GameEventKind.HintShown).ToList();
+            if (!f.Session.Done) Assert.That(again.Count == 1 && again[0].Free, "the hand comes back");
+            Assert.AreEqual(3, f.Save.Hints, "tutorial hands are free");
+
+            for (int n = 2; n <= 3; n++)
+            {
+                f.StartMain(n, 10 * n);
+                Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Tip), "no text on level " + n);
+                Assert.That(Step(f, 10 * n + 0.41).Any(e => e.Kind == GameEventKind.HintShown && e.Free), "hand on level " + n);
+            }
+            f.StartMain(4, 50);
+            Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Tip), "no level-4 card");
+            Assert.IsFalse(Step(f, 50.5).Any(e => e.Kind == GameEventKind.HintShown));
         }
 
         [Test]
@@ -560,18 +585,19 @@ namespace KoiPath.Tests
             f.HoldCell(cell);
             Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Tip));
 
-            // a tutorial level not finished yet keeps its card; a finished one does not
+            // a tutorial level not finished yet keeps its hand; a finished one does not
             f.Save.Lvl = 2;
             f.StartMain(2, 100);
-            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.Tip && e.Text == "t2"));
+            Drain(f);
+            Assert.That(Step(f, 100.5).Any(e => e.Kind == GameEventKind.HintShown && e.Free));
             f.StartMain(1, 110);
             var replay = Step(f, 111);
-            Assert.IsFalse(replay.Any(e => e.Kind == GameEventKind.Tip && e.Text == "t1"));
             Assert.IsFalse(replay.Any(e => e.Kind == GameEventKind.HintShown), "no auto hint on a finished level 1");
 
             f.SetTips(true);
             f.StartMain(1, 120);
-            Assert.IsTrue(Drain(f).Any(e => e.Kind == GameEventKind.Tip && e.Text == "t1"));
+            Drain(f);
+            Assert.That(Step(f, 120.5).Any(e => e.Kind == GameEventKind.HintShown && e.Free));
         }
 
         [Test]
