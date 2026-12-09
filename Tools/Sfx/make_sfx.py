@@ -267,15 +267,164 @@ SOUNDS = [ui_tap, fish_tap, fish_exit, blocked, combo, turntable, current, level
           hint, undo, lotus_gain, hint_gain, streak, sheet_open]
 
 
+# ---------- round 2 (owner 2026-12-09): three different kinds for tap, swim, exit and current ----------
+
+def resonator(freq, decay, dur, seed, q=0.04):
+    """A struck body: a short noise burst ringing through a narrow resonance (wood, bamboo, pebble)."""
+    burst = noise(dur, seed) * env(dur, 0.0005, 0.004)
+    lo, hi = freq * (1 - q), freq * (1 + q)
+    return bandpass(burst, lo, hi) * env(dur, 0.0005, decay) * 30
+
+
+def water_drop(f0, dur=0.06, seed=0):
+    """A drop hitting water: a resonant bubble whose pitch jumps up fast, with a tiny splash click."""
+    x = chirp(f0, f0 * 2.6, dur, dur * 0.7)
+    x += 0.15 * highpass(noise(dur, seed), 2500) * env(dur, 0.0005, 0.01)
+    return x
+
+
+def ui_tap_a():
+    """Bamboo click: two hollow wood resonances."""
+    d = 0.1
+    return resonator(1150, 0.035, d, 21) + 0.6 * resonator(2650, 0.02, d, 22)
+
+
+def ui_tap_b():
+    """Glass pebble tick: a tiny, very short high ring with a dry click."""
+    d = 0.09
+    x = 0.7 * bell(3300, d, decay=0.03, bright=0.4)
+    x += 0.25 * highpass(noise(d, 23), 4000) * env(d, 0.0005, 0.006)
+    return x
+
+
+def ui_tap_c():
+    """Muted bubble pop: a soft rounded pop, low-passed."""
+    d = 0.1
+    x = chirp(480, 1150, 0.035, 0.03)
+    x = np.concatenate([x, np.zeros(int(d * SR) - len(x))])
+    x += 0.2 * lowpass(noise(d, 24), 1200) * env(d, 0.001, 0.02)
+    return lowpass(x, 2500)
+
+
+def fish_tap_a():
+    """Tail flick: a quick water swish with a small low plip."""
+    d = 0.26
+    x = sweep_lowpass(highpass(noise(d, 31), 600), 1500, 4500) * env(d, 0.015, 0.16) * 0.8
+    x = place(x, 0.35 * chirp(190, 320, 0.09, 0.07), 0.01)
+    return x
+
+
+def fish_tap_b():
+    """Bubble trail: four small bubbles rising one after another."""
+    d = 0.26
+    x = np.zeros(int(d * SR))
+    rng = np.random.default_rng(32)
+    for i in range(4):
+        x = place(x, (1 - i * 0.15) * bubble(520 + i * 110 + rng.uniform(-30, 30), 0.045), i * 0.04)
+    return x
+
+
+def fish_tap_c():
+    """Soft bloop: a round, low water drop."""
+    d = 0.25
+    x = np.zeros(int(d * SR))
+    x = place(x, chirp(210, 470, 0.05, 0.05), 0)
+    x = place(x, 0.5 * np.sin(2 * np.pi * 470 * t_of(0.18)) * env(0.18, 0.001, 0.14), 0.045)
+    return lowpass(x, 1300)
+
+
+def fish_exit_a():
+    """Small splash: a plop, a burst of spray and a few droplets falling back."""
+    d = 0.48
+    x = np.zeros(int(d * SR))
+    x = place(x, 0.7 * water_drop(620, 0.07, 41), 0)
+    x = place(x, sweep_lowpass(noise(0.4, 42), 3500, 500) * env(0.4, 0.004, 0.25), 0.01)
+    rng = np.random.default_rng(43)
+    for i in range(5):
+        x = place(x, 0.2 * water_drop(rng.uniform(900, 1600), 0.04, 44 + i), 0.12 + i * 0.05 + rng.uniform(0, 0.02))
+    return x
+
+
+def fish_exit_b():
+    """Droplet and ripple: one clear drop, then a soft wobbling ripple."""
+    d = 0.48
+    t = t_of(d)
+    x = np.zeros(int(d * SR))
+    x = place(x, water_drop(850, 0.08, 51), 0)
+    ripple = lowpass(noise(d, 52), 900) * (0.6 + 0.4 * np.sin(2 * np.pi * 16 * t)) * env(d, 0.03, 0.35) * 0.5
+    return x + ripple
+
+
+def fish_exit_c():
+    """Swoosh fading out: the school slips away under the surface."""
+    d = 0.45
+    t = t_of(d)
+    shape = np.sin(np.pi * np.clip(t / d, 0, 1) ** 0.6) ** 2
+    return sweep_lowpass(highpass(noise(d, 61), 250), 2600, 380) * shape * 0.9
+
+
+def current_a():
+    """Stream gurgle: many small bubbles over a low running-water bed."""
+    d = 0.58
+    t = t_of(d)
+    swell = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.2
+    x = lowpass(noise(d, 71), 800) * swell * 0.6
+    rng = np.random.default_rng(72)
+    for i in range(22):
+        at = rng.uniform(0.02, d - 0.08)
+        amp = 0.18 * np.sin(np.pi * at / d)
+        x = place(x, amp * bubble(rng.uniform(280, 820), rng.uniform(0.025, 0.05)), at)
+    return x
+
+
+def current_b():
+    """Bubbling whoosh: a rush of water with a rising run of bubbles."""
+    d = 0.56
+    t = t_of(d)
+    swell = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.6
+    x = bandpass(noise(d, 81), 500, 2200) * swell * 0.7
+    for i in range(7):
+        x = place(x, 0.2 * bubble(420 + i * 75, 0.045), 0.06 + i * 0.055)
+    return x
+
+
+def current_c():
+    """Wind over water: a soft swell whose brightness rises and falls."""
+    d = 0.58
+    t = t_of(d)
+    swell = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 2
+    up = sweep_lowpass(noise(d, 91), 300, 1300)
+    return (up * swell + 0.3 * lowpass(noise(d, 92), 250) * swell) * 0.9
+
+
+VARIANTS = {
+    "ui_tap": [ui_tap_a, ui_tap_b, ui_tap_c],
+    "fish_tap": [fish_tap_a, fish_tap_b, fish_tap_c],
+    "fish_exit": [fish_exit_a, fish_exit_b, fish_exit_c],
+    "current": [current_a, current_b, current_c],
+}
+
+
+def write(path, x):
+    wavfile.write(path, SR, np.int16(np.clip(x, -1, 1) * 32767))
+    print(f"{os.path.basename(path):18s} {len(x) / SR:5.2f} s  peak {20 * np.log10(np.max(np.abs(x))):6.1f} dBFS")
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Assets", "KoiPath", "Audio")
+    args = sys.argv[1:]
+    if args and args[0] == "--variants":
+        # python make_sfx.py --variants <out_dir>: ui_tap_a.wav ... current_c.wav (the game's clips are not touched)
+        out = args[1]
+        os.makedirs(out, exist_ok=True)
+        for name, fns in VARIANTS.items():
+            for fn in fns:
+                write(os.path.join(out, fn.__name__ + ".wav"), finish(fn().astype(np.float64)))
+        return
+    out = args[0] if args else os.path.join(root, "Assets", "KoiPath", "Audio")
     os.makedirs(out, exist_ok=True)
     for fn in SOUNDS:
-        x = finish(fn().astype(np.float64))
-        path = os.path.join(out, fn.__name__ + ".wav")
-        wavfile.write(path, SR, np.int16(np.clip(x, -1, 1) * 32767))
-        print(f"{fn.__name__:14s} {len(x) / SR:5.2f} s  peak {20 * np.log10(np.max(np.abs(x))):6.1f} dBFS")
+        write(os.path.join(out, fn.__name__ + ".wav"), finish(fn().astype(np.float64)))
 
 
 if __name__ == "__main__":
