@@ -405,6 +405,10 @@ VARIANTS = {
 }
 
 
+# The owner's pick (2026-12-09, "C, B, C, C"): these make the game's clips of the same name.
+PICKED = {"ui_tap": ui_tap_c, "fish_tap": fish_tap_b, "fish_exit": fish_exit_c, "current": current_c}
+
+
 def write(path, x):
     wavfile.write(path, SR, np.int16(np.clip(x, -1, 1) * 32767))
     print(f"{os.path.basename(path):18s} {len(x) / SR:5.2f} s  peak {20 * np.log10(np.max(np.abs(x))):6.1f} dBFS")
@@ -424,7 +428,8 @@ def main():
     out = args[0] if args else os.path.join(root, "Assets", "KoiPath", "Audio")
     os.makedirs(out, exist_ok=True)
     for fn in SOUNDS:
-        write(os.path.join(out, fn.__name__ + ".wav"), finish(fn().astype(np.float64)))
+        make = PICKED.get(fn.__name__, fn)
+        write(os.path.join(out, fn.__name__ + ".wav"), finish(make().astype(np.float64)))
 
 
 if __name__ == "__main__":

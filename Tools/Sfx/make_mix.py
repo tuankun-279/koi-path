@@ -100,6 +100,10 @@ def main():
     sets = {"current": {}}
     for k in "abc":
         sets[k] = {name: load(os.path.join(var_dir, f"{name}_{k}.wav")) for name in SWAPPED}
+    if "--pick" in sys.argv:
+        # --pick CBCC: one option per swapped sound, in SWAPPED order (tap, swim, exit, current) -> mix_pick_cbcc.wav
+        pick = sys.argv[sys.argv.index("--pick") + 1].lower()
+        sets = {"pick_" + pick: {name: load(os.path.join(var_dir, f"{name}_{k}.wav")) for name, k in zip(SWAPPED, pick)}}
     for key, swap in sets.items():
         sounds = dict(base)
         sounds.update(swap)

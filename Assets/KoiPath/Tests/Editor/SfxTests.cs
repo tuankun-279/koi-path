@@ -128,7 +128,7 @@ namespace KoiPath.Tests
                 string path = "Assets/KoiPath/Audio/" + Sfx.FileName((SfxId)i) + ".wav";
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 Assert.That(clip, Is.Not.Null, path);
-                Assert.That(clip.length, Is.InRange(0.1f, 3f), path);
+                Assert.That(clip.length, Is.InRange(0.05f, 3f), path);
                 var imp = (AudioImporter)AssetImporter.GetAtPath(path);
                 Assert.IsTrue(imp.forceToMono, path);
                 Assert.AreEqual(AudioClipLoadType.DecompressOnLoad, imp.defaultSampleSettings.loadType, path);
@@ -137,6 +137,38 @@ namespace KoiPath.Tests
             Assert.AreEqual("out_of_lives", Sfx.FileName(SfxId.OutOfLives));
             string scene = File.ReadAllText("Assets/KoiPath/Scenes/Main.unity");
             StringAssert.Contains("m_Name: Sfx", scene);
+        }
+
+        /// <summary>Owner 2026-12-09: the current sound plays when a school rides into a canal (it never did in sfx build 1).</summary>
+        [Test]
+        public void SchoolRidingACanal_PlaysTheCurrentSound()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(KoiPath.EditorTools.BoardPrefabBuilder.ScenePath);
+            var ctrl = Object.FindFirstObjectByType<PlayController>();
+            bool found = false;
+            for (int n = 3; n < 80 && !found; n++)
+            {
+                ctrl.Boot(new SaveData { Lvl = n });
+                var flow = ctrl.Flow;
+                _now = 0;
+                flow.StartMain(n, _now);
+                ctrl.Step(_now);
+                var s = flow.Session;
+                var lv = s.Level;
+                for (int g = 0; g < lv.Fams.Count && !found; g++)
+                {
+                    var tr = s.TraceOf(g);
+                    if (!tr.Clear || !tr.Cells.Exists(c => lv.Water[c] >= 0) || lv.Water[lv.Fams[g].Cells[0]] >= 0) continue;
+                    _out.Played.Clear();
+                    _now = 1;
+                    flow.TapGroup(g, _now);
+                    for (int k = 0; k < 180; k++) { _now += 1.0 / 60; ctrl.Step(_now); }
+                    Assert.That(_out.Played.Exists(p => p.id == SfxId.Current), "level " + n + " school " + g);
+                    Assert.That(_out.Played.Exists(p => p.id == SfxId.FishExit));
+                    found = true;
+                }
+            }
+            Assert.IsTrue(found, "no level with a school that rides a canal");
         }
     }
 }

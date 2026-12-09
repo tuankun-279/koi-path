@@ -57,6 +57,8 @@ namespace KoiPath.UI
             public double SwimStart;
             public bool[] Turned;
             public bool Exited;
+            /// <summary>The leader is on a canal cell (the current sound plays once each time it enters one).</summary>
+            public bool InCanal;
             public double LastBubble;
             public Vector2 ExitAt;
             public float NudgeStart = -10;
@@ -357,6 +359,7 @@ namespace KoiPath.UI
             sc.SwimStart = now;
             sc.Turned = new bool[sc.Swim.Turns.Count];
             sc.Exited = false;
+            sc.InCanal = _s.Level.Water[_s.Level.Fams[g].Cells[0]] >= 0;
             sc.LastBubble = now;
             if (_active == g) SetActive(-1);
             RefreshLines();
@@ -613,6 +616,10 @@ namespace KoiPath.UI
                 sc.Pieces[i].Place(pos, (float)a);
                 if (i != 0) continue;
                 bool inside = x > 0 && y > 0 && x < Board.Cols && y < Board.Rows;
+                // the current sound: the leader rides into a canal (SwimPath.Turns lists turntables only)
+                bool canal = inside && _s.Level.Water[Board.Cell((int)x, (int)y)] >= 0;
+                if (canal && !sc.InCanal) Sfx.Play(SfxId.Current);
+                sc.InCanal = canal;
                 if (inside && now - sc.LastBubble > 0.07)
                 {
                     sc.LastBubble = now;
@@ -639,7 +646,6 @@ namespace KoiPath.UI
                     _shownKind[cell] ^= 1;
                     Sfx.Play(SfxId.Turntable);
                 }
-                else Sfx.Play(SfxId.Current);   // a canal turned the school
                 Fx.SwirlAt(CellPos(cell));
             }
             if (sc.Swim.Finished(t))
