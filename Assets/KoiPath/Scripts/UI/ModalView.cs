@@ -110,8 +110,9 @@ namespace KoiPath.UI
             float slide = 1f - Motion.EaseOut(Mathf.Clamp01(t / 0.6f));
             float tap = t < 0.6f ? 0f : Mathf.Max(0f, Mathf.Sin((t - 0.6f) * Mathf.PI * 2f / 1.1f));
             var r = _handTarget.rect;
-            Hand.position = _handTarget.TransformPoint(new Vector3(r.center.x + r.width * 0.18f, r.center.y - r.height * 0.1f, 0));
-            Hand.anchoredPosition += new Vector2(40, -60) + new Vector2(180, -220) * slide - new Vector2(12, -16) * tap;
+            // owner 2026-12-09: the fingertip sits low on the button so it does not cover the label
+            Hand.position = _handTarget.TransformPoint(new Vector3(r.center.x + r.width * 0.3f, r.center.y - r.height * 0.42f, 0));
+            Hand.anchoredPosition += new Vector2(30, -50) + new Vector2(180, -220) * slide - new Vector2(12, -16) * tap;
             float hs = 1f - 0.08f * tap;
             Hand.localScale = new Vector3(hs, hs, 1);
         }
