@@ -19,6 +19,8 @@ namespace KoiPath.EditorTools
         public const string BoardPrefabs = "Assets/KoiPath/Prefabs/Board";
         public const string UiPrefabs = "Assets/KoiPath/Prefabs/UI";
         public const string ScenePath = "Assets/KoiPath/Scenes/Main.unity";
+        /// <summary>Sound effects made by Tools/Sfx/make_sfx.py.</summary>
+        public const string AudioFolder = "Assets/KoiPath/Audio";
 
         /// <summary>The real board (8 x 11 cells of 100 px) scaled to fill the mockup's 900 x 1200 board.</summary>
         public const float ContentScale = 1200f / 1100f;
@@ -351,6 +353,7 @@ namespace KoiPath.EditorTools
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
             cam.transform.position = new Vector3(0, 0, -10);
+            camGo.AddComponent<AudioListener>();
 
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
@@ -377,6 +380,18 @@ namespace KoiPath.EditorTools
             ctrl.Result = play.GetComponentInChildren<ResultView>(true);
             ctrl.Result.Game = ctrl;
             ctrl.AutoStart = false;
+
+            // sound effects (owner 2026-12-09): one clip per SfxId from Assets/KoiPath/Audio
+            var sfx = new GameObject("Sfx").AddComponent<SfxPlayer>();
+            sfx.Game = ctrl;
+            sfx.Clips = new AudioClip[Sfx.Count];
+            for (int i = 0; i < Sfx.Count; i++)
+            {
+                string clipPath = AudioFolder + "/" + Sfx.FileName((SfxId)i) + ".wav";
+                sfx.Clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+                if (sfx.Clips[i] == null) Debug.LogWarning("[KoiPath] missing sound " + clipPath);
+            }
+            sfx.Quiet = new[] { ctrl.Hud.Hint, ctrl.Hud.Undo };   // they play the hint sparkle and the undo whoosh
 
             var homeGo = (GameObject)PrefabUtility.InstantiatePrefab(homePrefab, canvasGo.transform);
             var sheetGo = (GameObject)PrefabUtility.InstantiatePrefab(sheetPrefab, canvasGo.transform);

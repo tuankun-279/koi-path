@@ -64,6 +64,9 @@ namespace KoiPath.UI
         int _countFrom, _countTo;
         WinResult _win;
         bool _counted;
+        // the reward sound plays when the count ticks (0.9 s): golden lotus, or hints for a daily / chapter / win row
+        bool _rewardDue;
+        SfxId _rewardSfx;
         string _accent;
         readonly StringBuilder _sb = new StringBuilder();
 
@@ -108,8 +111,11 @@ namespace KoiPath.UI
             _counted = true;
             if (Double != null) Double.Hide();
             RewardPlus.gameObject.SetActive(true);
+            _rewardDue = true;
+            _rewardSfx = SfxId.HintGain;
             if (m != null && m.LotusGained > 0)
             {
+                _rewardSfx = SfxId.LotusGain;
                 _countTo = flow.Save.Lotus;
                 _countFrom = _countTo - m.LotusGained;
                 _counted = false;
@@ -126,7 +132,11 @@ namespace KoiPath.UI
                 int got = r.DailyHints + r.StreakBonusHints;
                 ShowReward(HintsSprite, Loc.T(GameText.HintsGift), r.StreakBonusHints > 0 ? Loc.F(GameText.StreakBonus, r.DailyStreak, r.StreakBonusHints) : Loc.T(GameText.DailyHint), "+" + got);
             }
-            else Reward.SetActive(false);
+            else
+            {
+                Reward.SetActive(false);
+                _rewardDue = m != null && (m.ChapterGift || m.StreakHints > 0);
+            }
 
             _sb.Clear();
             if (m != null)
@@ -185,6 +195,7 @@ namespace KoiPath.UI
                 _countFrom = Game.Flow.Save.Lotus - win.Main.LotusGained;
                 _countTo = Game.Flow.Save.Lotus;
                 RewardLine.text = Loc.F(GameText.LotusCount, _countFrom, _countTo, _accent);
+                Sfx.Play(SfxId.LotusGain);
             }, null);
         }
 
@@ -249,6 +260,11 @@ namespace KoiPath.UI
                 Caustics.uvRect = r;
             }
             // the lotus count ticks up at 0.9 s
+            if (_rewardDue && t >= 0.9f)
+            {
+                _rewardDue = false;
+                Sfx.Play(_rewardSfx);
+            }
             if (!_counted && t >= 0.9f)
             {
                 _counted = true;

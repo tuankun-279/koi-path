@@ -624,6 +624,7 @@ namespace KoiPath.UI
                 {
                     sc.Exited = true;
                     sc.ExitAt = pos;
+                    Sfx.Play(SfxId.FishExit);
                     Fx.Splash(new Vector2(Mathf.Clamp(pos.x, 26, Board.Cols * Cell - 26), Mathf.Clamp(pos.y, -(Board.Rows * Cell - 26), -26)));
                 }
             }
@@ -636,7 +637,9 @@ namespace KoiPath.UI
                 {
                     tv.Turn(_now, +1);
                     _shownKind[cell] ^= 1;
+                    Sfx.Play(SfxId.Turntable);
                 }
+                else Sfx.Play(SfxId.Current);   // a canal turned the school
                 Fx.SwirlAt(CellPos(cell));
             }
             if (sc.Swim.Finished(t))

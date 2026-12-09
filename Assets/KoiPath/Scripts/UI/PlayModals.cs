@@ -148,7 +148,7 @@ namespace KoiPath.UI
         {
             if (!HintRules.Current.CanTrade(Flow.Save)) return;
             View.Close();
-            Flow.TradeLotusForHint(Clock);
+            if (Flow.TradeLotusForHint(Clock)) Sfx.Play(SfxId.HintGain);
         }
 
         void WatchAdForHint()
@@ -159,6 +159,7 @@ namespace KoiPath.UI
             {
                 View.Close();
                 Flow.GrantAdHint(Clock);
+                Sfx.Play(SfxId.HintGain);
             }, null);
         }
     }

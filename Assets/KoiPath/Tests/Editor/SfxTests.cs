@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using System.IO;
+using KoiPath.Core;
+using KoiPath.Game;
+using KoiPath.UI;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace KoiPath.Tests
+{
+    /// <summary>Sound effects (owner 2026-12-09): the Settings switch, the rate limit, event mapping and the clips.</summary>
+    public class SfxTests
+    {
+        sealed class Fake : ISfxOutput
+        {
+            public readonly List<(SfxId id, float pitch, float delay)> Played = new List<(SfxId, float, float)>();
+            public void Play(SfxId id, float pitch, float delay) => Played.Add((id, pitch, delay));
+        }
+
+        Fake _out;
+        double _now;
+
+        [SetUp]
+        public void SetUp()
+        {
+            Sfx.ResetForTests();
+            _out = new Fake();
+            _now = 100;
+            Sfx.Output = _out;
+            Sfx.Clock = () => _now;
+        }
+
+        [TearDown]
+        public void TearDown() => Sfx.ResetForTests();
+
+        [Test]
+        public void SoundOff_IsSilent()
+        {
+            Sfx.IsOn = () => false;
+            Assert.IsFalse(Sfx.Play(SfxId.UiTap));
+            Assert.IsEmpty(_out.Played);
+        }
+
+        [Test]
+        public void SoundSwitch_FollowsTheSave()
+        {
+            var save = new SaveData { Sound = 0 };
+            Sfx.IsOn = () => save.Sound != 0;
+            Assert.IsFalse(Sfx.Play(SfxId.FishTap));
+            save.Sound = 1;
+            Assert.IsTrue(Sfx.Play(SfxId.FishTap));
+        }
+
+        [Test]
+        public void SameSound_AtMostOncePer50ms_OthersNotLimited()
+        {
+            Assert.IsTrue(Sfx.Play(SfxId.FishExit));
+            _now += 0.02;
+            Assert.IsFalse(Sfx.Play(SfxId.FishExit), "too soon");
+            Assert.IsTrue(Sfx.Play(SfxId.UiTap), "another sound is not limited");
+            _now += 0.04;
+            Assert.IsTrue(Sfx.Play(SfxId.FishExit));
+            Assert.AreEqual(3, _out.Played.Count);
+        }
+
+        [Test]
+        public void Pitch_VariesByAtMost3Percent()
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                _now += 1;
+                Sfx.Play(SfxId.FishTap);
+            }
+            foreach (var p in _out.Played) Assert.That(p.pitch, Is.InRange(0.97f, 1.03f));
+            _now += 1;
+            Sfx.Play(SfxId.Combo, 1.2f, false);
+            Assert.AreEqual(1.2f, _out.Played[_out.Played.Count - 1].pitch);
+        }
+
+        [Test]
+        public void NoOutput_DoesNothing()
+        {
+            Sfx.Output = null;
+            Assert.IsFalse(Sfx.Play(SfxId.LevelWin));
+        }
+
+        [Test]
+        public void Events_MapToSounds()
+        {
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.GroupLeaving });
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.Blocked, Lives = 2 });
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.HintShown, Free = true });
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.HintShown, Free = false });
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.Undone });
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.Lost });
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.Won, Win = new WinResult { Mode = KoiPath.Game.PlayMode.Main } });
+            _now += 1;
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.Won, Win = new WinResult { Mode = KoiPath.Game.PlayMode.Daily } });
+            var ids = _out.Played.ConvertAll(p => p.id);
+            CollectionAssert.AreEqual(new[]
+            {
+                SfxId.FishTap, SfxId.Blocked, SfxId.LifeLost, SfxId.Hint, SfxId.Undo, SfxId.OutOfLives, SfxId.LevelWin, SfxId.Streak,
+            }, ids);
+        }
+
+        [Test]
+        public void LastPearl_NoSeparatePearlSound()
+        {
+            SfxPlayer.OnEvent(new GameEvent { Kind = GameEventKind.Blocked, Lives = 0 });
+            CollectionAssert.AreEqual(new[] { SfxId.Blocked }, _out.Played.ConvertAll(p => p.id));
+        }
+
+        [Test]
+        public void Combo_RisesPerStep()
+        {
+            Assert.AreEqual(1f, SfxPlayer.ComboPitch(2));
+            Assert.Greater(SfxPlayer.ComboPitch(3), SfxPlayer.ComboPitch(2));
+            Assert.Greater(SfxPlayer.ComboPitch(5), SfxPlayer.ComboPitch(4));
+            Assert.LessOrEqual(SfxPlayer.ComboPitch(99), 1.6f);
+        }
+
+        [Test]
+        public void EverySound_HasAClip_InTheSceneToo()
+        {
+            for (int i = 0; i < Sfx.Count; i++)
+            {
+                string path = "Assets/KoiPath/Audio/" + Sfx.FileName((SfxId)i) + ".wav";
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                Assert.That(clip, Is.Not.Null, path);
+                Assert.That(clip.length, Is.InRange(0.1f, 3f), path);
+                var imp = (AudioImporter)AssetImporter.GetAtPath(path);
+                Assert.IsTrue(imp.forceToMono, path);
+                Assert.AreEqual(AudioClipLoadType.DecompressOnLoad, imp.defaultSampleSettings.loadType, path);
+            }
+            Assert.AreEqual("ui_tap", Sfx.FileName(SfxId.UiTap));
+            Assert.AreEqual("out_of_lives", Sfx.FileName(SfxId.OutOfLives));
+            string scene = File.ReadAllText("Assets/KoiPath/Scenes/Main.unity");
+            StringAssert.Contains("m_Name: Sfx", scene);
+        }
+    }
+}

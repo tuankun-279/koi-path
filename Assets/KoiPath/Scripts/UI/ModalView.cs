@@ -59,6 +59,7 @@ namespace KoiPath.UI
             Icon.sprite = icon;
             Icon.color = Themes.Current != null && iconRole != UiRole.None ? Themes.Current.Get(iconRole) : Color.white;
             foreach (var b in new[] { Primary, Left, Right, Wide, Link, Trade }) if (b != null) b.Hide();
+            if (!gameObject.activeSelf) Sfx.Play(SfxId.SheetOpen);   // not when an open sheet is redrawn
             gameObject.SetActive(true);
             _openAt = now;
             Tick(now);
