@@ -325,7 +325,13 @@ namespace KoiPath.Game
                 case StuckChoice.Retry: Retry(now); break;
                 case StuckChoice.Hint:
                     if (Session.UndoAllowedByRules) Queue(Pending.UndoThenHint, now);
-                    else Retry(now);
+                    else
+                    {
+                        // no undo left (last pearl): a fresh board, then the hint the player asked for (owner bug
+                        // report 2026-12-09: the board restarted with no hint)
+                        Retry(now);
+                        Session.After(now, Timing.UndoThenHint, () => ShowHint(false));
+                    }
                     break;
             }
         }
