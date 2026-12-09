@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using KoiPath.Core;
 using KoiPath.Game;
@@ -284,7 +285,7 @@ namespace KoiPath.EditorTools
             Shot(cam, dir, "sheet_light_nohints_adused");
             ctrl.Modals.View.Close();
 
-            // (b) the daily cleared on day 7 of the streak: hint card "+2", "7-day streak · hints +1"
+            // (b) the daily cleared on day 7 of the streak: hint card "+2", "7-day streak Â· hints +1"
             ctrl.Boot(new SaveData { Lvl = 28, Hints = 3 });
             flow = ctrl.Flow;
             flow.Save.Daily.Streak = 6;
@@ -358,6 +359,99 @@ namespace KoiPath.EditorTools
                 app.Sheet.Close();
             }
             Debug.Log("[KoiPath] Daily pond captures written to " + dir);
+        }
+
+        /// <summary>
+        /// Tutorial style A (owner 2026-12-09), light theme, Vietnamese, fresh progress: the hint hand on levels 1-3
+        /// (level 1 while it slides in and while it taps, and back after 4 s idle) and the hand on Undo of the first
+        /// stuck sheet. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchTutorial -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchTutorial()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureTutorial(dir); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureTutorial(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            Loc.Persist = false;
+            GameText.Register();
+            Loc.Set("vi");
+            foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Themes.Set(ctrl.Light);
+            double t = 0;
+
+            for (int level = 1; level <= 3; level++)
+            {
+                ctrl.Boot(new SaveData { Lvl = level });
+                app.PlayScreen.SetActive(true);
+                app.Home.gameObject.SetActive(false);
+                var flow = ctrl.Flow;
+                double start = t;
+                flow.StartMain(level, t);
+                if (level == 1)
+                {
+                    Run(ctrl, ref t, 0.7);   // the hand appears at 0.4 s and slides in for 0.6 s
+                    Shot(cam, dir, "tutorial_l1_a_sliding");
+                    Run(ctrl, ref t, start + 1.5 - t);
+                    Shot(cam, dir, "tutorial_l1_b_1.5s");
+                    Run(ctrl, ref t, start + 1.78 - t);   // tap at its deepest (hint time 1.375 s)
+                    Shot(cam, dir, "tutorial_l1_c_tapdown");
+                    // the player follows the hand, then waits: the hand comes back on the next school after 4 s
+                    int hg = flow.Session.HintGroup;
+                    if (hg >= 0) flow.TapGroup(hg, t);
+                    Run(ctrl, ref t, 4.0 + 0.9);
+                    Shot(cam, dir, "tutorial_l1_d_idle_return");
+                }
+                else
+                {
+                    Run(ctrl, ref t, 1.5);
+                    Shot(cam, dir, $"tutorial_l{level}_1.5s");
+                }
+            }
+
+            // the first stuck board ever: find a sequence of moves that ends stuck by seeded random play
+            for (int n = 4; n < 60; n++)
+            {
+                ctrl.Boot(new SaveData { Lvl = n });
+                var flow = ctrl.Flow;
+                flow.StartMain(n, t);
+                var lv = flow.Session.Level;
+                List<int> moves = null;
+                for (int seed = 1; seed <= 20 && moves == null; seed++)
+                {
+                    var rng = new XorShiftRng(seed);
+                    var sim = new PlaySession(lv, n, KoiPath.Game.PlayMode.Main, null);
+                    var m = new List<int>();
+                    while (sim.IdleCount > 0 && !sim.IsStuck())
+                    {
+                        var free = new List<int>();
+                        for (int g = 0; g < sim.GroupCount; g++)
+                            if (sim.StateOf(g) == GroupState.Idle && sim.TraceOf(g).Clear) free.Add(g);
+                        int pick = free[rng.Int(free.Count)];
+                        sim.Tap(pick, 0);
+                        m.Add(pick);
+                    }
+                    if (sim.IdleCount > 0) moves = m;
+                }
+                if (moves == null) continue;
+                Run(ctrl, ref t, 1.0);
+                foreach (int g in moves) { flow.TapGroup(g, t); Run(ctrl, ref t, 0.1); }
+                for (int k = 0; k < 600 && !ctrl.Modals.View.IsOpen; k++) Run(ctrl, ref t, 1.0 / 60);
+                Run(ctrl, ref t, 0.9);   // sheet open, hand slid in
+                Shot(cam, dir, "tutorial_stuck_undo_hand");
+                Run(ctrl, ref t, 0.275);
+                Shot(cam, dir, "tutorial_stuck_undo_hand_tapdown");
+                Debug.Log($"[KoiPath] Stuck sheet from level {n}, {moves.Count} moves");
+                break;
+            }
+            Debug.Log("[KoiPath] Tutorial captures written to " + dir);
         }
 
         /// <summary>Advance the game by <paramref name="seconds"/> in 60 fps steps.</summary>
