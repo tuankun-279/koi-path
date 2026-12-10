@@ -524,6 +524,73 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>
+        /// The win-row hint reward as a Remote Config number (owner 2026-12-10), light theme, Vietnamese and English, with
+        /// hint_win_row 0 (default: nothing about it) and 1: the result after a 3rd main win in a row, and the
+        /// out-of-hints sheet. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchWinRow -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchWinRow()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureWinRow(dir, 12); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+            finally { HintRules.Current.CopyFrom(new HintRules()); }
+        }
+
+        public static void CaptureWinRow(string dir, int level)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Loc.Persist = false;
+            GameText.Register();
+            Themes.Set(ctrl.Light);
+            double t = 0;
+            foreach (var lang in new[] { "vi", "en" })
+            {
+                Loc.Set(lang);
+                foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+                foreach (int key in new[] { 0, 1 })
+                {
+                    HintRules.Current.WinRow = key;
+                    // the 3rd win in a row, 3 pearls kept
+                    var save = new SaveData { Lvl = level, Hints = 3, WinRow = 2 };
+                    foreach (var k in new[] { "tile", "canal" }) save.Tips[k] = 9;
+                    ctrl.Boot(save);
+                    app.PlayScreen.SetActive(true);
+                    app.Home.gameObject.SetActive(false);
+                    var flow = ctrl.Flow;
+                    flow.StartMain(level, t);
+                    var s = flow.Session;
+                    Run(ctrl, ref t, 1.0);
+                    for (int k = 0; k < 60 && !s.Done; k++)
+                    {
+                        int g = s.SolveFirstMove();
+                        if (g < 0) break;
+                        flow.TapGroup(g, t);
+                        Run(ctrl, ref t, 0.5);
+                    }
+                    for (int k = 0; k < 600 && !ctrl.Result.IsOpen; k++) Run(ctrl, ref t, 1.0 / 60);
+                    Run(ctrl, ref t, 2.0);
+                    Shot(cam, dir, $"winrow_{lang}_key{key}_result_1080x1920");
+
+                    // out of hints on the next level
+                    ctrl.Result.gameObject.SetActive(false);
+                    flow.StartMain(level + 1, t);
+                    Run(ctrl, ref t, 1.5);
+                    flow.Save.Hints = 0;
+                    flow.RequestHint(t);
+                    Run(ctrl, ref t, 0.5);
+                    Shot(cam, dir, $"winrow_{lang}_key{key}_nohints_1080x1920");
+                    ctrl.Modals.View.Close();
+                    flow.CloseModal();
+                }
+            }
+            Debug.Log("[KoiPath] Win-row captures written to " + dir);
+        }
+
+        /// <summary>
         /// The daily sheet with the month pond (locked design E), light theme, today not played yet: streaks 0, 6, 15
         /// and 30 in Vietnamese and 15 in English, at 1080 x 1920 and 720 x 1600.
         /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchDailyPond -captureOut &lt;dir&gt;</c>.

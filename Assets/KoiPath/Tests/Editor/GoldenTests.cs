@@ -216,6 +216,13 @@ namespace KoiPath.Tests
         [Test]
         public void AdaptiveSessions_MatchReference()
         {
+            // the HTML5 reference gives +1 hint for 3 and 5 wins in a row (Remote Config hint_win_row = 1)
+            HintRules.Current.WinRow = 1;
+            try { AdaptiveSessions(); } finally { HintRules.Current.CopyFrom(new HintRules()); }
+        }
+
+        void AdaptiveSessions()
+        {
             foreach (var sess in Load("adaptive.json")["sessions"])
             {
                 var s = new SaveData();

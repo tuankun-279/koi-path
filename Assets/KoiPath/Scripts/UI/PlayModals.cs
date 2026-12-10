@@ -139,7 +139,9 @@ namespace KoiPath.UI
             _pauseOpen = false;
             _sb.Clear();
             if (!e.AdHint) _sb.Append(Loc.T(GameText.AdHintUsed)).Append('\n');
-            _sb.Append("• ").Append(Loc.T(GameText.WayWinRow)).Append('\n');
+            // owner 2026-12-10: the win-row reward is a Remote Config number; at 0 the sheet does not mention it
+            int row = HintRules.Current.WinRow;
+            if (row > 0) _sb.Append("• ").Append(Loc.F(GameText.WayWinRow, row)).Append('\n');
             _sb.Append("• ").Append(Loc.T(GameText.WayChapter)).Append('\n');
             _sb.Append("• ").Append(Loc.T(e.DailyOpen ? GameText.WayDailyOpen : GameText.WayDaily)).Append('\n');
             _sb.Append("• ").Append(Loc.T(GameText.WayRetry));

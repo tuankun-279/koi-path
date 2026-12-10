@@ -122,14 +122,35 @@ namespace KoiPath.Tests
         }
 
         [Test]
-        public void WinRowAndChapterGift_RespectTheCap()
+        public void WinRow_IsARemoteConfigNumber_ZeroByDefault()
         {
-            var s = new SaveData { Hints = 9, Lvl = 20, WinRow = 2 };
-            var o = Progression.ApplyMainWin(s, 20, 3);
-            Assert.AreEqual(1, o.StreakHints, "3 in a row");
-            Assert.IsTrue(o.ChapterGift);
-            Assert.AreEqual(0, o.ChapterGiftHints, "already at 10");
-            Assert.AreEqual(10, s.Hints);
+            Assert.AreEqual(0, new HintRules().WinRow, "owner 2026-12-10: removed by default");
+            Assert.AreEqual(0, RemoteRules.Defaults()[HintRules.KeyWinRow]);
+            Assert.AreEqual("hint_win_row", HintRules.KeyWinRow);
+            var s = new SaveData { Hints = 2, Lvl = 5, WinRow = 2 };
+            var o = Progression.ApplyMainWin(s, 3, 3);
+            Assert.AreEqual(3, o.WinRow);
+            Assert.AreEqual(0, o.StreakHints);
+            Assert.AreEqual(2, s.Hints);
+        }
+
+        [Test]
+        public void WinRow_GivesTheNumber_AndRespectsTheCap()
+        {
+            try
+            {
+                HintRules.Current.WinRow = 2;
+                var s = new SaveData { Hints = 2, Lvl = 5, WinRow = 2 };
+                Assert.AreEqual(2, Progression.ApplyMainWin(s, 3, 3).StreakHints, "3 in a row gives 2");
+                Assert.AreEqual(4, s.Hints);
+                var full = new SaveData { Hints = 9, Lvl = 20, WinRow = 2 };
+                var o = Progression.ApplyMainWin(full, 20, 3);
+                Assert.AreEqual(1, o.StreakHints, "only up to the cap of 10");
+                Assert.IsTrue(o.ChapterGift);
+                Assert.AreEqual(0, o.ChapterGiftHints, "already at 10");
+                Assert.AreEqual(10, full.Hints);
+            }
+            finally { HintRules.Current.CopyFrom(new HintRules()); }
         }
 
         [Test]

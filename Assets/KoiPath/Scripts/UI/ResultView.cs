@@ -142,7 +142,7 @@ namespace KoiPath.UI
             if (m != null)
             {
                 if (m.ChapterGift) Add(Loc.F(GameText.ChapterGift, (r.N - 1) / KoiPath.Core.Levels.Chapter + 1));
-                if (m.StreakHints > 0) Add(Loc.F(GameText.RowHint, m.WinRow));
+                if (m.StreakHints > 0) Add(Loc.F(GameText.RowHint, m.WinRow, m.StreakHints));
             }
             if (daily && r.DailyFirstClear && r.DailyHints == 0) Add(Loc.F(GameText.HintsFull, KoiPath.Core.HintRules.Current.Max));
             if (daily && r.DailyFreezeEarned) Add(Loc.T(GameText.DailyFreeze));

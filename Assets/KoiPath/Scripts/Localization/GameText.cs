@@ -52,7 +52,7 @@ namespace KoiPath.UI
         public const string PearlLeftOne = "{0} pearl left";
         public const string HintCount = "Hint ({0})";
         public const string NoHints = "Out of hints";
-        public const string WayWinRow = "Win 3 or 5 levels in a row · +1";
+        public const string WayWinRow = "Win 3 or 5 levels in a row · +{0}";
         public const string WayChapter = "Finish a chapter · +3";
         public const string WayDaily = "Clear the daily challenge · +1";
         public const string WayDailyOpen = "Clear today's daily challenge · +1";
@@ -102,7 +102,7 @@ namespace KoiPath.UI
         public const string LotusCount = "Golden Lotus {0} → <color={2}>{1}</color>";
         public const string ChapterGift = "Chapter {0} done · +3 hints";
         public const string HintsGift = "Hints";
-        public const string RowHint = "{0} wins in a row · +1 hint";
+        public const string RowHint = "{0} wins in a row · +{1} hint";
         public const string DailyHint = "+1 hint";
         public const string DailyFreeze = "+1 streak saver";
         public const string StreakBonus = "{0}-day streak · hints +{1}";
@@ -208,7 +208,7 @@ namespace KoiPath.UI
             { PearlLeftOne, "Còn {0} ngọc trai" },
             { HintCount, "Gợi ý ({0})" },
             { NoHints, "Hết gợi ý rồi" },
-            { WayWinRow, "Thắng 3 hoặc 5 màn liền · +1" },
+            { WayWinRow, "Thắng 3 hoặc 5 màn liền · +{0}" },
             { WayChapter, "Xong một chương · +3" },
             { WayDaily, "Xong thử thách ngày · +1" },
             { WayDailyOpen, "Xong thử thách hôm nay · +1" },
@@ -244,7 +244,7 @@ namespace KoiPath.UI
             { LotusCount, "Sen vàng {0} → <color={2}>{1}</color>" },
             { ChapterGift, "Hết chương {0} · +3 gợi ý" },
             { HintsGift, "Gợi ý" },
-            { RowHint, "Thắng {0} màn liền · +1 gợi ý" },
+            { RowHint, "Thắng {0} màn liền · +{1} gợi ý" },
             { DailyHint, "+1 gợi ý" },
             { DailyFreeze, "+1 lần giữ chuỗi" },
             { StreakBonus, "Chuỗi {0} ngày · gợi ý +{1}" },

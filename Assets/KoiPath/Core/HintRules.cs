@@ -11,6 +11,7 @@ namespace KoiPath.Core
         public const string KeyStreakMonth = "hint_streak_month";
         public const string KeyMax = "hint_max";
         public const string KeyLotusCost = "hint_lotus_cost";
+        public const string KeyWinRow = "hint_win_row";
 
         /// <summary>Daily streak lengths that pay the week and month bonus (every multiple counts).</summary>
         public const int WeekDays = 7, MonthDays = 30;
@@ -26,6 +27,13 @@ namespace KoiPath.Core
         /// <summary>Golden lotus for one hint (owner 2026-12-09; 8 since the PO review of 2026-12-10; 0 or less = no trade).
         /// Also the price of the shop's single-hint pack.</summary>
         public int LotusCost = 8;
+        /// <summary>Hints for winning <see cref="Progression.WinRowHintAt"/> (3 and 5) main levels in a row. The owner removed
+        /// the reward on 2026-12-10 (default 0); Remote Config can bring it back with any number. 0 = no reward and no text
+        /// about it anywhere (result card, out-of-hints sheet).</summary>
+        public int WinRow = 0;
+
+        /// <summary>The win-row reward is on.</summary>
+        public bool WinRowOn => WinRow > 0;
 
         /// <summary>The rules in use (replaced in place by Remote Config).</summary>
         public static readonly HintRules Current = new HintRules();
@@ -37,6 +45,7 @@ namespace KoiPath.Core
             StreakMonth = o.StreakMonth;
             Max = o.Max;
             LotusCost = o.LotusCost;
+            WinRow = o.WinRow;
         }
 
         /// <summary>The lotus trade is offered at all (Remote Config can turn it off with a cost of 0).</summary>

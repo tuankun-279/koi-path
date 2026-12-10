@@ -44,6 +44,7 @@ namespace KoiPath.Game
                 { HintRules.KeyStreakMonth, h.StreakMonth },
                 { HintRules.KeyMax, h.Max },
                 { HintRules.KeyLotusCost, h.LotusCost },
+                { HintRules.KeyWinRow, h.WinRow },
                 { UndoRules.KeyFree, u.FreePerGame },
                 { UndoRules.KeyAd, u.AdPerGame },
                 { HintShopRules.KeyOn, 1 },
@@ -126,6 +127,7 @@ namespace KoiPath.Game
                     StreakMonth = (int)rc.GetValue(HintRules.KeyStreakMonth).LongValue,
                     Max = (int)rc.GetValue(HintRules.KeyMax).LongValue,
                     LotusCost = (int)rc.GetValue(HintRules.KeyLotusCost).LongValue,
+                    WinRow = (int)rc.GetValue(HintRules.KeyWinRow).LongValue,
                 };
                 HintRules.Current.CopyFrom(hints);
                 var shop = new HintShopRules

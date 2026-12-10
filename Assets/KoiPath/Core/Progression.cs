@@ -7,7 +7,7 @@ namespace KoiPath.Core
     {
         public int Stars;
         public bool FirstClear;
-        /// <summary>Hints from a win streak of 3 or 5 (0 or 1; 0 when the hint cap is reached).</summary>
+        /// <summary>Hints from a win streak of 3 or 5 (Remote Config hint_win_row, default 0; less when the hint cap is reached).</summary>
         public int StreakHints;
         public int WinRow;
         /// <summary>Last level of a chapter cleared for the first time: +CHAPTER_GIFT_HINTS hints.</summary>
@@ -46,7 +46,7 @@ namespace KoiPath.Core
             s.LossRow = 0;
             s.WinRow++;
             o.WinRow = s.WinRow;
-            if (System.Array.IndexOf(WinRowHintAt, s.WinRow) >= 0) o.StreakHints = HintRules.Current.Add(s, 1);
+            if (System.Array.IndexOf(WinRowHintAt, s.WinRow) >= 0) o.StreakHints = HintRules.Current.Add(s, HintRules.Current.WinRow);
             bool nest = Levels.IsChapterEnd(n) && s.Lvl <= n;
             s.Lvl = System.Math.Max(s.Lvl, n + 1);
             if (nest)
