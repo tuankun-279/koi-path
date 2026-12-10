@@ -2,13 +2,14 @@ namespace KoiPath.Game
 {
     /// <summary>
     /// Rules that wait for an owner decision (parity.md X1, X2), kept in one place so switching is one line.
-    /// Default = the HTML5 reference: undo costs 1 life and needs more than 1 life; out of lives gives a free retry of
-    /// the same board (no lives timer, no rewarded ad).
+    /// Out of lives gives a free retry of the same board (no lives timer, no rewarded ad). Undo no longer costs a life
+    /// (owner 2026-12-10): it is limited per game instead, see <see cref="KoiPath.Core.UndoRules"/>.
     /// </summary>
     public sealed class RulesPolicy
     {
-        /// <summary>X1: undo costs one life (reference). False = free undo (Glass Koi mockup).</summary>
-        public bool UndoCostsLife = true;
+        /// <summary>X1: undo costs one life (HTML5 reference, true until 2026-12-10). The owner turned it off on 2026-12-10:
+        /// undo never costs a pearl; the count per game is limited instead.</summary>
+        public bool UndoCostsLife = false;
 
         /// <summary>X2: out of lives offers a free retry of the same board (reference).</summary>
         public bool OutOfLivesFreeRetry = true;

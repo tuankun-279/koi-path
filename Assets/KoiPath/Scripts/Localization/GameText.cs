@@ -40,7 +40,14 @@ namespace KoiPath.UI
         public const string LostGift = "This time you get 1 free hint";
         public const string Stuck = "Stuck!";
         public const string StuckText = "The turntables have closed every way out. Step back or try another order.";
-        public const string StuckPearls = "{0} pearls left · undo costs 1 pearl";
+        /// <summary>Stuck sheet note (owner 2026-12-10: undo is free, then one for an ad, never a pearl).</summary>
+        public const string StuckPearls = "{0} pearls left · Undo is free";
+        public const string StuckPearlsAd = "{0} pearls left · Undo with an ad";
+        /// <summary>The ad undo on the stuck sheet.</summary>
+        public const string UndoAd = "Watch an ad · Undo";
+        public const string ToastUndoNone = "No undo left on this level";
+        /// <summary>Stuck sheet: start the level again and show the first move (owner 2026-12-10).</summary>
+        public const string RestartHint = "Restart + hint";
         public const string StuckPearlsNoUndo = "{0} pearls left";
         public const string PearlLeftOne = "{0} pearl left";
         public const string HintCount = "Hint ({0})";
@@ -192,7 +199,11 @@ namespace KoiPath.UI
             { LostGift, "Lần này tặng 1 gợi ý miễn phí" },
             { Stuck, "Kẹt rồi!" },
             { StuckText, "Ô xoay đã chặn hết lối ra. Lùi một bước hoặc thử thứ tự khác." },
-            { StuckPearls, "Còn {0} ngọc trai · hoàn tác tốn 1 ngọc trai" },
+            { StuckPearls, "Còn {0} ngọc trai · hoàn tác miễn phí" },
+            { StuckPearlsAd, "Còn {0} ngọc trai · hoàn tác bằng quảng cáo" },
+            { UndoAd, "Quảng cáo · Hoàn tác" },
+            { ToastUndoNone, "Hết lượt hoàn tác ở màn này" },
+            { RestartHint, "Chơi lại + gợi ý" },
             { StuckPearlsNoUndo, "Còn {0} ngọc trai" },
             { PearlLeftOne, "Còn {0} ngọc trai" },
             { HintCount, "Gợi ý ({0})" },
@@ -306,6 +317,7 @@ namespace KoiPath.UI
             {
                 case "toast_undo_life": return ToastUndoLife;
                 case "toast_undo": return ToastUndo;
+                case "toast_undo_none": return ToastUndoNone;
                 case "toast_free_hint": return ToastFreeHint;
                 case "toast_board_stuck_undo": return ToastStuckUndo;
                 case "toast_freeze_used": return ToastFreezeUsed;

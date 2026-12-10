@@ -30,6 +30,7 @@ namespace KoiPath.Game
             var d = new AdRules();
             var h = new HintRules();
             var sh = new HintShopRules();
+            var u = new UndoRules();
             return new Dictionary<string, object>
             {
                 { AdRules.KeyEnabled, d.Enabled },
@@ -43,6 +44,8 @@ namespace KoiPath.Game
                 { HintRules.KeyStreakMonth, h.StreakMonth },
                 { HintRules.KeyMax, h.Max },
                 { HintRules.KeyLotusCost, h.LotusCost },
+                { UndoRules.KeyFree, u.FreePerGame },
+                { UndoRules.KeyAd, u.AdPerGame },
                 { HintShopRules.KeyOn, 1 },
                 { HintShopRules.KeyPacks, HintShopRules.DefaultPacksJson },
                 { HintShopRules.KeyBuyDailyMax, sh.BuyDailyMax },
@@ -137,6 +140,12 @@ namespace KoiPath.Game
                     BonusMinPack = (int)rc.GetValue(HintShopRules.KeyBonusMinPack).LongValue,
                 };
                 HintShopRules.Current.CopyFrom(shop);
+                UndoRules.Current.CopyFrom(new UndoRules
+                {
+                    FreePerGame = (int)rc.GetValue(UndoRules.KeyFree).LongValue,
+                    AdPerGame = (int)rc.GetValue(UndoRules.KeyAd).LongValue,
+                });
+                Debug.Log($"[RemoteConfig] undo free={UndoRules.Current.FreePerGame} ad={UndoRules.Current.AdPerGame}");
                 Debug.Log($"[RemoteConfig] shop on={shop.On} packs={shop.Packs.Count} buyDay={shop.BuyDailyMax} adDay={shop.AdDailyMax} bonus={shop.BonusOn}/{shop.Bonus}");
                 Debug.Log($"[RemoteConfig] hints adPerGame={hints.AdPerGame} week={hints.StreakWeek} month={hints.StreakMonth} max={hints.Max} lotusCost={hints.LotusCost}");
                 Changed?.Invoke();

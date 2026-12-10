@@ -127,12 +127,14 @@ namespace KoiPath.Tests
         }
 
         [Test]
-        public void Placements_AlwaysHaveTheGamesThree()
+        public void Placements_AlwaysHaveTheGamesFour()
         {
             var c = UnityEngine.ScriptableObject.CreateInstance<AdsConfig>();
-            CollectionAssert.AreEquivalent(new[] { "hint", "lotus", "streak" }, c.Names.ToArray());
-            c.Placements.Add(new AdPlacementUnit { Name = "hint", Android = "x" });
-            Assert.AreEqual(3, c.Names.Count());
+            CollectionAssert.AreEquivalent(new[] { "hint", "lotus", "streak", "undo" }, c.Names.ToArray());
+            c.Placements.Add(new AdPlacementUnit { Name = "hint", Android = "ca-app-pub-1/2" });
+            Assert.AreEqual(4, c.Names.Count());
+            // owner 2026-12-10: the ad undo has no unit of its own and loads the hint unit
+            Assert.AreEqual(c.UnitFor("hint"), c.UnitFor("undo"));
             UnityEngine.Object.DestroyImmediate(c);
         }
     }

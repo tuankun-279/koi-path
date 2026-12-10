@@ -288,6 +288,90 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>
+        /// Undo rules (owner 2026-12-10), light theme, Vietnamese and English, on a stuck board: the stuck sheet with the
+        /// free undo, the ad undo and no undo left (two choices: Undo, Restart + hint), the HUD undo button in the same
+        /// three states, and the board right after Restart + hint. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchUndo -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchUndo()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureUndo(dir); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        /// <summary>A main level and a tap order that ends on a stuck board (seeded random play).</summary>
+        static (int n, List<int> moves) FindStuck(double rating)
+        {
+            for (int n = 12; n < 80; n++)
+            {
+                var lv = Levels.Generate(n, rating);
+                for (int seed = 1; seed <= 20; seed++)
+                {
+                    var rng = new System.Random(seed);
+                    var s = new PlaySession(lv, n, KoiPath.Game.PlayMode.Main, null);
+                    var moves = new List<int>();
+                    while (s.IdleCount > 0 && !s.IsStuck())
+                    {
+                        var free = new List<int>();
+                        for (int g = 0; g < s.GroupCount; g++) if (s.StateOf(g) == GroupState.Idle && s.TraceOf(g).Clear) free.Add(g);
+                        int pick = free[rng.Next(free.Count)];
+                        s.Tap(pick, 0);
+                        moves.Add(pick);
+                    }
+                    if (s.IdleCount > 0) return (n, moves);
+                }
+            }
+            throw new Exception("no stuck board found");
+        }
+
+        public static void CaptureUndo(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Loc.Persist = false;
+            GameText.Register();
+            Themes.Set(ctrl.Light);
+            const double rating = 4.5;
+            var (n, moves) = FindStuck(rating);
+            double t = 0;
+            foreach (var lang in new[] { "vi", "en" })
+            {
+                Loc.Set(lang);
+                foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+                foreach (var (state, free, ad) in new[] { ("free", 0, 0), ("ad", 1, 0), ("none", 1, 1) })
+                {
+                    var save = new SaveData { Lvl = n, R = rating, Hints = 3 };
+                    save.Tips["undo_hand"] = 2;   // the first-stuck hand is its own capture (tutorial)
+                    foreach (var k in new[] { "tile", "canal" }) save.Tips[k] = 9;
+                    ctrl.Boot(save);
+                    app.PlayScreen.SetActive(true);
+                    app.Home.gameObject.SetActive(false);
+                    var flow = ctrl.Flow;
+                    flow.StartMain(n, t);
+                    Run(ctrl, ref t, 1.5);
+                    flow.SetUndosUsedForTools(free, ad);
+                    foreach (int g in moves) { flow.TapGroup(g, t); Run(ctrl, ref t, 0.1); }
+                    Run(ctrl, ref t, 3.0);
+                    Shot(cam, dir, $"undo_{lang}_stuck_{state}_1080x1920");
+                    ctrl.Modals.View.Close();
+                    flow.CloseModal();
+                    Run(ctrl, ref t, 0.3);
+                    Shot(cam, dir, $"undo_{lang}_hud_{state}_1080x1920");
+                    if (state == "free")
+                    {
+                        flow.ChooseOnStuck(StuckChoice.Hint, t);
+                        Run(ctrl, ref t, 1.5);
+                        Shot(cam, dir, $"undo_{lang}_restart_hint_1080x1920");
+                    }
+                }
+            }
+            Debug.Log("[KoiPath] Undo captures written to " + dir);
+        }
+
+        /// <summary>
         /// The golden lotus shop (owner 2026-12-10), light theme, Vietnamese and English: the home lotus chip with its
         /// "+", the shop with enough and with too few golden lotus, the bonus ad offer right after a 3-hint pack, a pack
         /// that does not fit under the hint cap, and the out-of-hints sheet with the shop button and the shop over play.

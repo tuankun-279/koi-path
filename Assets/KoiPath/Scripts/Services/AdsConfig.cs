@@ -38,8 +38,11 @@ namespace KoiPath.Game
         /// <summary>Rewarded ad placements (owner 2026-12-08): one hint on the out-of-hints sheet, double golden lotus
         /// on the result screen, repair a broken daily streak on the daily sheet.</summary>
         public const string HintPlacement = "hint", LotusPlacement = "lotus", StreakPlacement = "streak";
+        /// <summary>The ad undo (owner 2026-12-10). No AdMob unit of its own: it loads the hint unit (see <see cref="UnitFor"/>);
+        /// analytics still report placement "undo".</summary>
+        public const string UndoPlacement = "undo";
 
-        public static readonly string[] GamePlacements = { HintPlacement, LotusPlacement, StreakPlacement };
+        public static readonly string[] GamePlacements = { HintPlacement, LotusPlacement, StreakPlacement, UndoPlacement };
 
         [Tooltip("Show Google's test ads. Turn off only after the real ad unit IDs below are filled in.")]
         public bool UseTestAds = true;
@@ -72,6 +75,7 @@ namespace KoiPath.Game
         {
             AdPlacementUnit unit = null;
             foreach (var p in Placements) if (p != null && p.Name == placement) { unit = p; break; }
+            if (unit == null && placement == UndoPlacement) return UnitFor(HintPlacement);   // one unit serves both
 #if UNITY_IOS
             string real = unit != null ? unit.Ios : "";
             string test = TestRewardedIos;

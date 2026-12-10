@@ -8,7 +8,7 @@ namespace KoiPath.UI
 {
     /// <summary>
     /// The play sheets, filled into the one <see cref="ModalView"/> prefab: pause (mockup "pause" card), out of pearls
-    /// (owner rule X2: a free retry, no timer and no ad), stuck and out of hints (reference <c>stuck</c>, <c>noHints</c>,
+    /// (owner rule X2: a free retry, no timer and no ad), stuck (owner 2026-12-10: Undo or Restart + hint) and out of hints (reference <c>stuck</c>, <c>noHints</c>,
     /// koi wording). Every button closes the sheet through the game flow first. Out of hints offers a rewarded ad for
     /// one hint (owner 2026-12-08).
     /// </summary>
@@ -109,15 +109,29 @@ namespace KoiPath.UI
 
         void OpenStuck(GameEvent e)
         {
+            // owner 2026-12-10: only two choices. 1) Undo: free, then one for a rewarded ad, then none (greyed, the note
+            // says why); never costs a pearl. 2) Restart + hint: the level again from the start, then the first move of
+            // a real solution (with no hints left, the out-of-hints sheet comes first).
             _pauseOpen = false;
-            string note = Loc.F(e.CanUndo ? GameText.StuckPearls : GameText.Plural(e.Lives, GameText.PearlLeftOne, GameText.StuckPearlsNoUndo), e.Lives);
+            var kind = Flow.UndoNext;
+            bool canUndo = e.CanUndo && kind != UndoKind.None;
+            string note = kind == UndoKind.None ? Loc.T(GameText.ToastUndoNone)
+                : Loc.F(e.Lives == 1 ? GameText.PearlLeftOne : kind == UndoKind.Ad ? GameText.StuckPearlsAd : GameText.StuckPearls, e.Lives);
             View.Begin(Loc.T(GameText.Stuck), Loc.T(GameText.StuckText), note, Stuck, UiRole.Accent, _now);
-            if (e.CanUndo) View.Primary.Set(Loc.T(GameText.Undo), Undo, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Undo, Clock); });
-            View.Left.Set(Loc.T(GameText.Restart), Restart, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Retry, Clock); });
-            View.Right.Set(Loc.F(GameText.HintCount, Flow.Save.Hints), Hint, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Hint, Clock); });
+            if (kind == UndoKind.Ad) View.Primary.Set(Loc.T(GameText.UndoAd), Ad, WatchAdForUndo);
+            else View.Primary.Set(Loc.T(GameText.Undo), Undo, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Undo, Clock); });
+            View.Primary.SetEnabled(canUndo);
+            View.Wide.Set(Loc.T(GameText.RestartHint), Hint, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Hint, Clock); });
             View.Done();
             // owner 2026-12-08/09: the first stuck board ever shows the tutorial hand on Undo (no level-4 card)
-            if (e.CanUndo && Flow.TakeUndoHand()) View.PointAt((RectTransform)View.Primary.transform, _now);
+            if (canUndo && kind == UndoKind.Free && Flow.TakeUndoHand()) View.PointAt((RectTransform)View.Primary.transform, _now);
+        }
+
+        void WatchAdForUndo()
+        {
+            if (RewardedAds.Showing) return;
+            // declined (closed early): the sheet stays up
+            RewardedAds.Show(AdsConfig.UndoPlacement, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Undo, Clock); }, null);
         }
 
         void OpenNoHints(GameEvent e)

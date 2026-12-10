@@ -262,14 +262,14 @@ namespace KoiPath.Tests
         }
 
         [Test]
-        public void Undo_CostsAPearl_WaitsForSwims_AndRestoresTurntables()
+        public void Undo_NeverCostsAPearl_WaitsForSwims_AndRestoresTurntables()
         {
+            // owner 2026-12-10: undo never costs a pearl (was 1 pearl since 2026-12-06)
             var f = NewFlow();
             f.StartMain(8, 0);
             Drain(f);
             var s = f.Session;
-            var sol = SolutionOf(s);
-            int g = sol[0];
+            int g = SolutionOf(s)[0];
             var mkBefore = Enumerable.Range(0, Board.N).Select(s.MirrorKind).ToArray();
             f.TapGroup(g, 1);
             Drain(f);
@@ -278,33 +278,57 @@ namespace KoiPath.Tests
             Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Undone));
             f.SwimFinished(g, 2);
             var ev = Drain(f);
-            Assert.AreEqual(2, ev.Single(e => e.Kind == GameEventKind.Undone).Lives);
+            Assert.AreEqual(3, ev.Single(e => e.Kind == GameEventKind.Undone).Lives);
+            Assert.That(ev.Any(e => e.Kind == GameEventKind.Toast && e.Text == "toast_undo"));
             Assert.AreEqual(GroupState.Idle, s.StateOf(g));
             CollectionAssert.AreEqual(mkBefore, Enumerable.Range(0, Board.N).Select(s.MirrorKind).ToArray());
-            // With one pearl left undo is not allowed (reference: lives > 1).
-            f.TapGroup(g, 3);
-            f.SwimFinished(g, 4);
-            f.RequestUndo(4);
-            Drain(f);
-            Assert.AreEqual(1, s.Lives);
-            f.TapGroup(g, 5);
-            f.SwimFinished(g, 6);
-            f.RequestUndo(6);
-            Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Undone));
-            Assert.IsFalse(s.UndoAllowedByRules);
         }
 
         [Test]
-        public void FreeUndoPolicy_IsOneSwitch()
+        public void Undo_OneFreeThenOneAdPerGame_ThenNone_RetryKeepsTheCount()
         {
-            var f = NewFlow(policy: new RulesPolicy { UndoCostsLife = false });
-            f.StartMain(5, 0);
+            var log = new List<(string name, Dictionary<string, object> args)>();
+            var f = NewFlow();
+            f.Track = (name, args) => log.Add((name, args.ToDictionary(a => a.key, a => a.value)));
+            f.StartMain(8, 0);
             Drain(f);
             int g = SolutionOf(f.Session)[0];
-            f.TapGroup(g, 1);
-            f.SwimFinished(g, 2);
-            f.RequestUndo(2);
-            Assert.AreEqual(3, Drain(f).Single(e => e.Kind == GameEventKind.Undone).Lives);
+            Assert.AreEqual(UndoKind.Free, f.UndoNext);
+            Assert.AreEqual(1, f.FreeUndosLeft);
+            f.TapGroup(g, 1); f.SwimFinished(g, 2); f.RequestUndo(2);
+            Assert.That(Drain(f).Any(e => e.Kind == GameEventKind.Undone));
+            Assert.AreEqual(UndoKind.Ad, f.UndoNext, "the ad undo only after the free one");
+            f.TapGroup(g, 3); f.SwimFinished(g, 4); f.RequestUndo(4);   // the view showed the ad first
+            Assert.That(Drain(f).Any(e => e.Kind == GameEventKind.Undone));
+            Assert.AreEqual(UndoKind.None, f.UndoNext);
+            Assert.AreEqual(3, f.Session.Lives);
+            f.TapGroup(g, 5); f.SwimFinished(g, 6); f.RequestUndo(6);
+            var none = Drain(f);
+            Assert.IsFalse(none.Any(e => e.Kind == GameEventKind.Undone));
+            Assert.That(none.Any(e => e.Kind == GameEventKind.Toast && e.Text == "toast_undo_none"));
+            Assert.AreEqual(new[] { "free", "ad" }, log.Where(l => l.name == "undo_used").Select(l => (string)l.args["kind"]).ToArray());
+            f.Retry(7);
+            Drain(f);
+            Assert.AreEqual(UndoKind.None, f.UndoNext, "a retry is the same game");
+            f.StartMain(9, 8);
+            Assert.AreEqual(UndoKind.Free, f.UndoNext, "a new level is a new game");
+        }
+
+        [Test]
+        public void UndoRules_FromRemoteConfig()
+        {
+            try
+            {
+                UndoRules.Current.CopyFrom(new UndoRules { FreePerGame = 0, AdPerGame = 2 });
+                var f = NewFlow();
+                f.StartMain(8, 0);
+                Assert.AreEqual(UndoKind.Ad, f.UndoNext);
+                Assert.AreEqual(1, RemoteRules.Defaults()[UndoRules.KeyFree]);
+                Assert.AreEqual(1, RemoteRules.Defaults()[UndoRules.KeyAd]);
+                Assert.AreEqual("undo_free_per_game", UndoRules.KeyFree);
+                Assert.AreEqual("undo_ad_per_game", UndoRules.KeyAd);
+            }
+            finally { UndoRules.Current.CopyFrom(new UndoRules()); }
         }
 
         [Test]
@@ -363,16 +387,18 @@ namespace KoiPath.Tests
                     var st = Step(f, last + 0.91).Single(e => e.Kind == GameEventKind.Stuck);
                     Assert.IsTrue(st.CanUndo);
                     Assert.AreEqual(3, st.Lives);
-                    // Hint from the stuck sheet = undo (once every swim ends) then a hint 0.2 s later.
+                    // owner 2026-12-10: Hint from the stuck sheet = the level again from the start, then the first move
+                    // of a real solution 0.2 s later, pearls as a retry gives them
+                    int hints = f.Save.Hints;
                     f.ChooseOnStuck(StuckChoice.Hint, last + 1);
-                    Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.Undone), "waits for the swims");
-                    foreach (int g in moves) f.SwimFinished(g, last + 2);
-                    Assert.AreEqual(2, Drain(f).Single(e => e.Kind == GameEventKind.Undone).Lives);
-                    // After one undo the board may still have no way out: then the hint says so instead.
-                    bool solvable = f.Session.SolveFirstMove() >= 0;
-                    var later = Step(f, last + 2.21);
-                    if (solvable) Assert.IsTrue(later.Any(e => e.Kind == GameEventKind.HintShown), "hint after undo");
-                    else Assert.IsTrue(later.Any(e => e.Kind == GameEventKind.Toast && e.Text == "toast_board_stuck_undo"), "stuck toast after undo");
+                    var ev = Drain(f);
+                    Assert.That(ev.Any(e => e.Kind == GameEventKind.LevelStarted), "a fresh board");
+                    Assert.IsFalse(ev.Any(e => e.Kind == GameEventKind.Undone), "no undo");
+                    Assert.AreEqual(f.Session.GroupCount, f.Session.IdleCount);
+                    var shown = Step(f, last + 1.21).Single(e => e.Kind == GameEventKind.HintShown);
+                    Assert.IsFalse(shown.Free);
+                    Assert.AreEqual(hints - 1, f.Save.Hints);
+                    Assert.AreEqual(f.Session.SolveFirstMove(), f.Session.HintGroup, "the first move of a solution");
                     return;
                 }
             }

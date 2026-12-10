@@ -75,6 +75,18 @@ namespace KoiPath.EditorTools
             var cnt = Box(Node("Count", (RectTransform)hud.Hint.transform), 150 - 56 + 6, -6, 56, 56);
             PrimarySurface(cnt, 28, 4);
             hud.HintCount = Text(Stretch(Node("Text", cnt)), "3", Fonts.Display, 38, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            // undo state (owner 2026-12-10): free undos left in the same badge as the hint count, then an ad badge
+            var undoRt = (RectTransform)hud.Undo.transform;
+            hud.UndoDim = hud.Undo.gameObject.AddComponent<CanvasGroup>();
+            var ucnt = Box(Node("Count", undoRt), 150 - 56 + 6, -6, 56, 56);
+            PrimarySurface(ucnt, 28, 4);
+            hud.UndoCount = Text(Stretch(Node("Text", ucnt)), "1", Fonts.Display, 38, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            hud.UndoCountBadge = ucnt.gameObject;
+            var uad = Box(Node("AdBadge", undoRt), 150 - 56 + 6, -6, 56, 56);
+            PrimarySurface(uad, 28, 4);
+            Role(Img(At(Node("Icon", uad), Vector2.zero, new Vector2(34, 34)), "Icons/ic_ad"), UiRole.OnPrimary);
+            hud.UndoAdBadge = uad.gameObject;
+            uad.gameObject.SetActive(false);
 
             hud.LevelChip = lvl;
             hud.DropIn = new[]
@@ -404,6 +416,7 @@ namespace KoiPath.EditorTools
             chip.gameObject.SetActive(false);
 
             view.Primary = SheetButton(card, "Primary", 740, 160, 58, true, "Icons/ic_play");
+            view.Primary.Fade = view.Primary.gameObject.AddComponent<CanvasGroup>();   // greyed: no undo left (stuck sheet)
             // golden lotus trade (out-of-hints sheet, owner 2026-12-09); the canvas group greys it when short of lotus
             view.Trade = SheetButton(card, "Trade", 740, 140, 46, false, "Icons/ic_lotus");
             view.Trade.Fade = view.Trade.gameObject.AddComponent<CanvasGroup>();

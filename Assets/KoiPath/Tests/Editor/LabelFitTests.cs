@@ -24,13 +24,13 @@ namespace KoiPath.Tests
         static readonly (string path, string keys)[] Slots =
         {
             ("Sheet/Card/Title", "Paused,OutOfPearls,Stuck,DailyTitle,Settings,ResetTitle,NoHints,ShopTitle"),
-            ("Card/Primary/Content/Label", "PlayToday,PlayAgain,Done,Keep,Resume,Undo,WatchAdHint"),
+            ("Card/Primary/Content/Label", "PlayToday,PlayAgain,Done,Keep,Resume,Undo,WatchAdHint,UndoAd"),
             ("Card/Trade/Content/Label", "TradeLotus,TradeLotusShort,ShopOpen"),
             ("Shop/Pack1/Texts/Amount", "ShopPackOne,ShopPack"), ("Shop/Pack1/Texts/Note", "ShopOncePerDay,ShopNeed,ShopNoRoom,ShopFull,ShopPackDaily,ShopDailyCap"),
             ("Music/Label", "Music"),
             ("Card/Row/Left/Content/Label", "Restart"),
             ("Card/Row/Right/Content/Label", "Quit,HintCount"),
-            ("Card/Wide/Content/Label", "ResetAll,PlayDaily,WatchAdStreak,ShopAdFree,ShopAdNone,ShopBonus"),
+            ("Card/Wide/Content/Label", "ResetAll,PlayDaily,WatchAdStreak,RestartHint,ShopAdFree,ShopAdNone,ShopBonus"),
             ("Card/Link/Label", "Close,ResetProgress,Settings,Home,KeepPlaying"),
             ("Pond/Tank/Chip/Caption", "StreakDays"),
             ("Days/Day1/Label", "Mon,Tue,Wed,Thu,Fri,Sat,Sun"),

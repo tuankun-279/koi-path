@@ -15,7 +15,7 @@ namespace KoiPath.Game
     /// </summary>
     public sealed class GameFlow
     {
-        enum Pending { None, Undo, UndoThenHint, Restart, Pause }
+        enum Pending { None, Undo, Restart, Pause }
 
         public SaveData Save { get; private set; }
         public RulesPolicy Policy { get; }
@@ -102,7 +102,7 @@ namespace KoiPath.Game
             _pending = Pending.None;
             // One game = one level: a retry of the same board keeps the rewarded-hint count, another level resets it.
             string game = mode == PlayMode.Daily ? "d" + DailyStreak.DayStr(_localNow()) : "m" + n;
-            if (game != _adHintGame) { _adHintGame = game; _adHintsUsed = 0; }
+            if (game != _adHintGame) { _adHintGame = game; _adHintsUsed = 0; _undoFree = 0; _undoAd = 0; }
             Session = new PlaySession(lv, n, mode, Policy);
             Emit(new GameEvent { Kind = GameEventKind.LevelStarted });
             var m = Levels.Meta(n);
@@ -256,7 +256,13 @@ namespace KoiPath.Game
 
         // ---------- tools ----------
 
-        public void RequestUndo(double now) => Queue(Pending.Undo, now);
+        public void RequestUndo(double now)
+        {
+            if (Session == null) return;
+            // owner 2026-12-10: no undo left in this level: say so instead of a silent button
+            if (UndoNext == UndoKind.None) { Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_undo_none" }); Pump(now); return; }
+            Queue(Pending.Undo, now);
+        }
 
         public void RequestRestart(double now) => Queue(Pending.Restart, now);
 
@@ -292,11 +298,11 @@ namespace KoiPath.Game
             switch (p)
             {
                 case Pending.Undo:
-                    Session.Undo(now);
+                {
+                    var kind = UndoNext;
+                    if (kind != UndoKind.None && Session.Undo(now)) CountUndo(kind);
                     break;
-                case Pending.UndoThenHint:
-                    if (Session.Undo(now)) Session.After(now, Timing.UndoThenHint, () => ShowHint(false));
-                    break;
+                }
                 case Pending.Restart:
                     Retry(now);
                     break;
@@ -324,20 +330,40 @@ namespace KoiPath.Game
                     break;
                 case StuckChoice.Retry: Retry(now); break;
                 case StuckChoice.Hint:
-                    if (Session.UndoAllowedByRules) Queue(Pending.UndoThenHint, now);
-                    else
-                    {
-                        // no undo left (last pearl): a fresh board, then the hint the player asked for (owner bug
-                        // report 2026-12-09: the board restarted with no hint)
-                        Retry(now);
-                        Session.After(now, Timing.UndoThenHint, () => ShowHint(false));
-                    }
+                {
+                    // owner 2026-12-10: Hint on a stuck board always starts the level again, then shows the first move
+                    // of a real solution from the start, so the player sees which school goes first (no undo + hint)
+                    int n = Session.N;
+                    Log("stuck_hint_restart", ("level", n));
+                    Retry(now);
+                    Session.After(now, Timing.UndoThenHint, () => ShowHint(false));
                     break;
+                }
             }
         }
 
         string _adHintGame;
         int _adHintsUsed;
+        int _undoFree, _undoAd;
+
+        /// <summary>
+        /// What the next undo of this game costs (owner 2026-12-10): free, a rewarded ad, or none left. The view shows
+        /// the ad first when this is <see cref="UndoKind.Ad"/>, then calls <see cref="RequestUndo"/>.
+        /// </summary>
+        public UndoKind UndoNext => UndoRules.Current.Next(_undoFree, _undoAd);
+
+        /// <summary>Free undos left in this game.</summary>
+        public int FreeUndosLeft => System.Math.Max(0, UndoRules.Current.FreePerGame - _undoFree);
+
+        /// <summary>Tools and screenshots: set the undos already used in this game.</summary>
+        public void SetUndosUsedForTools(int free, int ad) { _undoFree = free; _undoAd = ad; }
+
+        void CountUndo(UndoKind kind)
+        {
+            if (kind == UndoKind.Free) _undoFree++;
+            else _undoAd++;
+            Log("undo_used", ("level", Session.N), ("kind", kind == UndoKind.Free ? "free" : "ad"));
+        }
 
         /// <summary>The out-of-hints sheet may still offer the rewarded ad in this game (owner 2026-12-08: 1 per game).</summary>
         /// Owner 2026-12-10: also within the daily cap of ad hints shared with the shop (<see cref="HintShopRules.AdDailyMax"/>).
