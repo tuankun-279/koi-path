@@ -8,14 +8,18 @@ using NUnit.Framework;
 namespace KoiPath.Tests
 {
     /// <summary>
-    /// Golden lotus for hints (owner 2026-12-09): 10 lotus = 1 hint on the out-of-hints sheet, cost from Remote Config
+    /// Golden lotus for hints (owner 2026-12-09): 8 lotus (10 before 2026-12-10) = 1 hint on the out-of-hints sheet, cost from Remote Config
     /// hint_lotus_cost (0 = off), never above the hint cap.
     /// </summary>
     public class LotusTradeTests
     {
         readonly List<(string name, Dictionary<string, object> args)> _log = new List<(string, Dictionary<string, object>)>();
 
-        [SetUp, TearDown]
+        // these cases were written for a cost of 10; the default is 8 since the PO review of 2026-12-10
+        [SetUp]
+        public void SetRules() => HintRules.Current.CopyFrom(new HintRules { LotusCost = 10 });
+
+        [TearDown]
         public void ResetRules() => HintRules.Current.CopyFrom(new HintRules());
 
         GameFlow NewFlow(SaveData save)
@@ -34,11 +38,11 @@ namespace KoiPath.Tests
         }
 
         [Test]
-        public void Default_TenLotusForOneHint()
+        public void Default_EightLotusForOneHint()
         {
-            Assert.AreEqual(10, new HintRules().LotusCost);
+            Assert.AreEqual(8, new HintRules().LotusCost);
             Assert.AreEqual(HintRules.KeyLotusCost, "hint_lotus_cost");
-            Assert.AreEqual(10, RemoteRules.Defaults()[HintRules.KeyLotusCost]);
+            Assert.AreEqual(8, RemoteRules.Defaults()[HintRules.KeyLotusCost]);
         }
 
         [Test]

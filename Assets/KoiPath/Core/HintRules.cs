@@ -23,8 +23,9 @@ namespace KoiPath.Core
         public int StreakMonth = 3;
         /// <summary>Hints never go above this from rewards (0 or less = no cap).</summary>
         public int Max = 10;
-        /// <summary>Golden lotus traded for one hint on the out-of-hints sheet (owner 2026-12-09; 0 or less = no trade).</summary>
-        public int LotusCost = 10;
+        /// <summary>Golden lotus for one hint (owner 2026-12-09; 8 since the PO review of 2026-12-10; 0 or less = no trade).
+        /// Also the price of the shop's single-hint pack.</summary>
+        public int LotusCost = 8;
 
         /// <summary>The rules in use (replaced in place by Remote Config).</summary>
         public static readonly HintRules Current = new HintRules();

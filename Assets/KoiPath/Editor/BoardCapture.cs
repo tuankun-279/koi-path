@@ -288,6 +288,89 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>
+        /// The golden lotus shop (owner 2026-12-10), light theme, Vietnamese and English: the home lotus chip with its
+        /// "+", the shop with enough and with too few golden lotus, the bonus ad offer right after a 3-hint pack, a pack
+        /// that does not fit under the hint cap, and the out-of-hints sheet with the shop button and the shop over play.
+        /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchLotusShop -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchLotusShop()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureLotusShop(dir, 12); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureLotusShop(string dir, int level)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Loc.Persist = false;
+            GameText.Register();
+            Themes.Set(ctrl.Light);
+            ctrl.Boot(new SaveData { Lvl = level, Lotus = 23, Hints = 3 });
+            app.Wire();
+            double t = 0;
+            foreach (var lang in new[] { "vi", "en" })
+            {
+                Loc.Set(lang);
+                foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+
+                // home chip, then the shop with enough lotus for two packs
+                ctrl.Boot(new SaveData { Lvl = level, Lotus = 23, Hints = 3 });
+                app.ShowHome();
+                Run(ctrl, ref t, 1.0);
+                Shot(cam, dir, $"shop_{lang}_home_1080x1920");
+                app.Home.LotusButton.onClick.Invoke();
+                Run(ctrl, ref t, 0.4);
+                foreach (var (w, h) in new[] { (1080, 1920), (720, 1600) })
+                    Shot(cam, dir, $"shop_{lang}_enough_{w}x{h}", w, h);
+
+                // buy the 3-hint pack: counts update and the bonus ad is offered
+                app.Sheet.Shop.Rows[1].Buy.Press();
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"shop_{lang}_bonus_1080x1920");
+                app.Sheet.Close();
+
+                // too few lotus
+                ctrl.Boot(new SaveData { Lvl = level, Lotus = 7, Hints = 3 });
+                app.ShowHome();
+                app.Home.LotusButton.onClick.Invoke();
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"shop_{lang}_short_1080x1920");
+                app.Sheet.Close();
+
+                // 8 of 10 hints: the 3 and 5 packs do not fit
+                ctrl.Boot(new SaveData { Lvl = level, Lotus = 60, Hints = 8 });
+                app.ShowHome();
+                app.Home.LotusButton.onClick.Invoke();
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"shop_{lang}_room_1080x1920");
+                app.Sheet.Close();
+
+                // from play: the out-of-hints sheet, then the shop over the board
+                ctrl.Boot(new SaveData { Lvl = level, Lotus = 23 });
+                app.PlayScreen.SetActive(true);
+                app.Home.gameObject.SetActive(false);
+                var flow = ctrl.Flow;
+                flow.StartMain(level, t);
+                Run(ctrl, ref t, 2.0);
+                flow.Save.Hints = 0;
+                flow.RequestHint(t);
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"shop_{lang}_nohints_1080x1920");
+                ctrl.Modals.View.Trade.Press();
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"shop_{lang}_play_1080x1920");
+                app.Sheet.Close();
+                flow.CloseModal();
+            }
+            Debug.Log("[KoiPath] Lotus shop captures written to " + dir);
+        }
+
+        /// <summary>
         /// Hint rewards, light theme: the out-of-hints sheet after the ad hint was used in this level, and the daily
         /// result on a 7-day streak. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchHintRewards -captureOut &lt;dir&gt;</c>.
         /// </summary>

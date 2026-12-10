@@ -57,6 +57,29 @@ namespace KoiPath.UI
         public const string TradeLotus = "Trade {0} · +1";
         /// <summary>The trade button greyed out: {0} lotus the player has / {1} needed.</summary>
         public const string TradeLotusShort = "Lotus {0}/{1}";
+        // golden lotus shop (owner 2026-12-10, PO review "lotus shop")
+        /// <summary>Out-of-hints sheet: opens the golden lotus shop; {0} = lotus the player has.</summary>
+        public const string ShopOpen = "Golden lotus · {0}";
+        public const string ShopTitle = "Golden lotus";
+        /// <summary>Shop note: {0} hints now / {1} cap.</summary>
+        public const string ShopHints = "Hints {0}/{1}";
+        public const string ShopPackOne = "+{0} hint";
+        public const string ShopPack = "+{0} hints";
+        public const string ShopOncePerDay = "Once a day";
+        /// <summary>{0} more golden lotus needed.</summary>
+        public const string ShopNeed = "{0} more lotus";
+        /// <summary>The pack would pass the hint cap: {0} hints still fit.</summary>
+        public const string ShopNoRoom = "Room for {0} more";
+        public const string ShopFull = "Hints are full";
+        public const string ShopPackDaily = "Again tomorrow";
+        public const string ShopDailyCap = "Enough for today";
+        /// <summary>Free ad hint; {0} = left today.</summary>
+        public const string ShopAdFree = "Watch an ad · +1 · {0} left";
+        public const string ShopAdNone = "No ad hints left today";
+        /// <summary>Optional ad after a pack; {0} = bonus hints.</summary>
+        public const string ShopBonus = "Watch an ad · +{0} bonus";
+        /// <summary>Settings: background music (owner 2026-12-10).</summary>
+        public const string Music = "Music";
         /// <summary>Daily sheet: the streak broke over one missed day; a rewarded ad repairs it today only.</summary>
         public const string StreakLost = "Missed a day: {0}-day streak broke";
         public const string WatchAdStreak = "Watch an ad · keep {0} days";
@@ -183,6 +206,21 @@ namespace KoiPath.UI
             { WatchAdHint, "Xem quảng cáo · +1" },
             { TradeLotus, "Đổi {0} sen · +1" },
             { TradeLotusShort, "Sen {0}/{1}" },
+            { ShopOpen, "Đổi Sen vàng · {0}" },
+            { ShopTitle, "Đổi Sen vàng" },
+            { ShopHints, "Gợi ý {0}/{1}" },
+            { ShopPackOne, "+{0} gợi ý" },
+            { ShopPack, "+{0} gợi ý" },
+            { ShopOncePerDay, "1 lần mỗi ngày" },
+            { ShopNeed, "Cần thêm {0} sen" },
+            { ShopNoRoom, "Chỉ còn chỗ cho {0}" },
+            { ShopFull, "Gợi ý đã đầy" },
+            { ShopPackDaily, "Mai mua tiếp" },
+            { ShopDailyCap, "Đủ lượt hôm nay" },
+            { ShopAdFree, "Xem quảng cáo · +1 · còn {0}" },
+            { ShopAdNone, "Hết lượt quảng cáo hôm nay" },
+            { ShopBonus, "Xem quảng cáo · tặng +{0}" },
+            { Music, "Nhạc nền" },
             { StreakLost, "Lỡ 1 ngày: chuỗi {0} ngày bị đứt" },
             { WatchAdStreak, "Xem quảng cáo · giữ {0} ngày" },
             { PlayDaily, "Chơi thử thách ngày" },

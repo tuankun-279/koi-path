@@ -23,12 +23,14 @@ namespace KoiPath.Tests
         // Label path suffix -> GameText keys that can be shown there.
         static readonly (string path, string keys)[] Slots =
         {
-            ("Sheet/Card/Title", "Paused,OutOfPearls,Stuck,DailyTitle,Settings,ResetTitle,NoHints"),
+            ("Sheet/Card/Title", "Paused,OutOfPearls,Stuck,DailyTitle,Settings,ResetTitle,NoHints,ShopTitle"),
             ("Card/Primary/Content/Label", "PlayToday,PlayAgain,Done,Keep,Resume,Undo,WatchAdHint"),
-            ("Card/Trade/Content/Label", "TradeLotus,TradeLotusShort"),
+            ("Card/Trade/Content/Label", "TradeLotus,TradeLotusShort,ShopOpen"),
+            ("Shop/Pack1/Texts/Amount", "ShopPackOne,ShopPack"), ("Shop/Pack1/Texts/Note", "ShopOncePerDay,ShopNeed,ShopNoRoom,ShopFull,ShopPackDaily,ShopDailyCap"),
+            ("Music/Label", "Music"),
             ("Card/Row/Left/Content/Label", "Restart"),
             ("Card/Row/Right/Content/Label", "Quit,HintCount"),
-            ("Card/Wide/Content/Label", "ResetAll,PlayDaily,WatchAdStreak"),
+            ("Card/Wide/Content/Label", "ResetAll,PlayDaily,WatchAdStreak,ShopAdFree,ShopAdNone,ShopBonus"),
             ("Card/Link/Label", "Close,ResetProgress,Settings,Home,KeepPlaying"),
             ("Pond/Tank/Chip/Caption", "StreakDays"),
             ("Days/Day1/Label", "Mon,Tue,Wed,Thu,Fri,Sat,Sun"),
@@ -56,6 +58,8 @@ namespace KoiPath.Tests
             { "DailyStreak", new object[] { 999 } }, { "DailyStreakLong", new object[] { 999 } },
             { "Combo", new object[] { 9 } }, { "WatchAdStreak", new object[] { 999 } }, { "HintCount", new object[] { 99 } },
             { "TradeLotus", new object[] { 99 } }, { "TradeLotusShort", new object[] { 999, 99 } }, { "ToastFreezeUsed", new object[] { 2 } },
+            { "ShopOpen", new object[] { 999 } }, { "ShopPack", new object[] { 10 } }, { "ShopNeed", new object[] { 99 } },
+            { "ShopNoRoom", new object[] { 9 } }, { "ShopAdFree", new object[] { 9 } }, { "ShopBonus", new object[] { 2 } },
         };
 
         [SetUp]

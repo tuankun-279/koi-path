@@ -340,7 +340,8 @@ namespace KoiPath.Game
         int _adHintsUsed;
 
         /// <summary>The out-of-hints sheet may still offer the rewarded ad in this game (owner 2026-12-08: 1 per game).</summary>
-        public bool AdHintLeft => _adHintsUsed < HintRules.Current.AdPerGame;
+        /// Owner 2026-12-10: also within the daily cap of ad hints shared with the shop (<see cref="HintShopRules.AdDailyMax"/>).
+        public bool AdHintLeft => _adHintsUsed < HintRules.Current.AdPerGame && HintShop.AdsLeft(Save, Today, HintShopRules.Current) > 0;
 
         /// <summary>
         /// The player watched the rewarded ad on the out-of-hints sheet (or none could be shown and the reward is given
@@ -350,6 +351,7 @@ namespace KoiPath.Game
         {
             if (Session == null) return;
             _adHintsUsed++;
+            HintShop.Roll(Save, Today).Ads++;
             Save.Hints++;
             Persist();
             CloseModal();
@@ -374,6 +376,80 @@ namespace KoiPath.Game
             if (CanHint) ShowHint(false);
             Pump(now);
             return true;
+        }
+
+        // ---------- golden lotus shop (owner 2026-12-10, PO review "lotus shop") ----------
+
+        string Today => DailyStreak.DayStr(_localNow());
+
+        /// <summary>The packs on offer (at most <see cref="HintShop.MaxPacks"/>).</summary>
+        public System.Collections.Generic.List<HintPack> ShopPacks
+        {
+            get
+            {
+                var all = HintShopRules.Current.Packs;
+                return all.Count <= HintShop.MaxPacks ? all : all.GetRange(0, HintShop.MaxPacks);
+            }
+        }
+
+        public PackBlock PackState(HintPack p) => HintShop.Check(Save, p, Today, HintRules.Current, HintShopRules.Current);
+
+        public int PackPrice(HintPack p) => HintShop.Price(p, HintRules.Current);
+
+        /// <summary>Hints that still fit under the cap.</summary>
+        public int HintRoom => HintShop.Room(Save, HintRules.Current);
+
+        /// <summary>Free ad hints left today (shop and out-of-hints sheet together).</summary>
+        public int ShopAdsLeft => HintShop.AdsLeft(Save, Today, HintShopRules.Current);
+
+        public bool CanShopAdHint => HintShop.CanAdHint(Save, Today, HintRules.Current, HintShopRules.Current);
+
+        public bool BonusOffered(HintPack p) => HintShop.BonusOffered(Save, p, Today, HintRules.Current, HintShopRules.Current);
+
+        /// <summary>The shop opened (<paramref name="from"/>: "home" or "no_hints"). Sends <c>hint_shop_open</c>.</summary>
+        public void ShopOpened(string from)
+        {
+            HintShop.Roll(Save, Today);
+            Log("hint_shop_open", ("from", from), ("lotus", Save.Lotus), ("hints", Save.Hints), ("level", Session != null ? Session.N : NextLevel));
+        }
+
+        /// <summary>Buys a pack with golden lotus. False (nothing changes) when it is blocked. Sends <c>hint_pack_buy</c>.</summary>
+        public bool BuyHintPack(HintPack p, string from)
+        {
+            int before = Save.Lotus, price = PackPrice(p);
+            if (!HintShop.Buy(Save, p, Today, HintRules.Current, HintShopRules.Current)) return false;
+            Log("hint_pack_buy", ("pack_id", p.Id), ("hints", p.Hints), ("price", price), ("lotus_before", before), ("ad", 0), ("from", from));
+            Persist();
+            return true;
+        }
+
+        /// <summary>The free ad hint of the shop was watched (or no ad could show). Sends <c>hint_pack_buy</c> with ad 1.</summary>
+        public bool GrantShopAdHint(string from)
+        {
+            int before = Save.Lotus;
+            if (!HintShop.GrantAdHint(Save, Today, HintRules.Current, HintShopRules.Current)) return false;
+            Log("hint_pack_buy", ("pack_id", "hint_ad"), ("hints", 1), ("price", 0), ("lotus_before", before), ("ad", 1), ("from", from));
+            Persist();
+            return true;
+        }
+
+        /// <summary>The optional bonus ad after buying <paramref name="p"/> was watched. Sends <c>hint_pack_buy</c> with ad 1.</summary>
+        public bool GrantShopBonus(HintPack p, string from)
+        {
+            int before = Save.Lotus;
+            if (!HintShop.GrantBonus(Save, p, Today, HintRules.Current, HintShopRules.Current)) return false;
+            Log("hint_pack_buy", ("pack_id", "bonus_" + p.Id), ("hints", HintShopRules.Current.Bonus), ("price", 0), ("lotus_before", before), ("ad", 1), ("from", from));
+            Persist();
+            return true;
+        }
+
+        /// <summary>The shop opened from the out-of-hints sheet closed: if it gave hints, the hint the player asked for shows now.</summary>
+        public void AfterShopFromPlay(double now)
+        {
+            if (Session == null || Session.Done) return;
+            if (Session.ModalOpen) CloseModal();
+            if (Save.Hints > 0 && CanHint) ShowHint(false);
+            Pump(now);
         }
 
         /// <summary>
@@ -490,6 +566,8 @@ namespace KoiPath.Game
         // ---------- settings ----------
 
         public void SetSound(bool on) { Save.Sound = on ? 1 : 0; Persist(); }
+
+        public void SetMusic(bool on) { Save.Music = on ? 1 : 0; Persist(); }
 
         public void SetMotion(bool on) { Save.Motion = on ? 1 : 0; Persist(); }
 

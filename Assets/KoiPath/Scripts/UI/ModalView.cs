@@ -30,6 +30,8 @@ namespace KoiPath.UI
         /// <summary>Daily sheet streak block, locked design E "Hồ đầy dần" (replaces the week strip).</summary>
         public DailyPond Pond;
         public SettingsPanel Settings;
+        /// <summary>Golden lotus shop pack list (owner 2026-12-10; app sheet only).</summary>
+        public LotusShop Shop;
         [Tooltip("Tutorial hand (owner 2026-12-09, style A): taps a button of the sheet, e.g. Undo on the first stuck board.")]
         public RectTransform Hand;
 
@@ -53,6 +55,7 @@ namespace KoiPath.UI
             if (Week != null) Week.gameObject.SetActive(false);
             if (Pond != null) Pond.gameObject.SetActive(false);
             if (Settings != null) Settings.gameObject.SetActive(false);
+            if (Shop != null) Shop.gameObject.SetActive(false);
             if (Chip != null) Chip.SetActive(false);
             _handTarget = null;
             if (Hand != null) Hand.gameObject.SetActive(false);

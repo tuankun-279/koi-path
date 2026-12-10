@@ -28,6 +28,9 @@ namespace KoiPath.UI
         /// <summary>The player asked for settings from the pause sheet.</summary>
         public event Action SettingsRequested;
 
+        /// <summary>The player opened the golden lotus shop from the out-of-hints sheet (owner 2026-12-10).</summary>
+        public event Action ShopRequested;
+
         float _now;
         GameEvent _pause;
         bool _pauseOpen;
@@ -129,10 +132,12 @@ namespace KoiPath.UI
             View.Begin(Loc.T(GameText.NoHints), null, _sb.ToString(), Hint, UiRole.Accent, _now);
             // owner 2026-12-08: the rewarded ad gives +1 hint once per game (Remote Config hint_ad_per_game)
             if (e.AdHint) View.Primary.Set(Loc.T(GameText.WatchAdHint), Ad, WatchAdForHint);
-            // owner 2026-12-09: trade golden lotus for one hint (Remote Config hint_lotus_cost, 0 = off); greyed with
-            // the player's count when there is not enough
+            // owner 2026-12-09: golden lotus for hints; since 2026-12-10 the button opens the lotus shop with its packs
+            // (Remote Config hint_shop_on; with the shop off it stays the one-hint trade, greyed when short of lotus)
             var rules = HintRules.Current;
-            if (rules.TradeOn && View.Trade != null)
+            if (View.Trade != null && HintShopRules.Current.On && ShopRequested != null)
+                View.Trade.Set(Loc.F(GameText.ShopOpen, Flow.Save.Lotus), Lotus, OpenShop);
+            else if (rules.TradeOn && View.Trade != null)
             {
                 bool can = rules.CanTrade(Flow.Save);
                 string label = can ? Loc.F(GameText.TradeLotus, rules.LotusCost) : Loc.F(GameText.TradeLotusShort, Flow.Save.Lotus, rules.LotusCost);
@@ -142,6 +147,12 @@ namespace KoiPath.UI
             if (e.DailyButton) View.Wide.Set(Loc.T(GameText.PlayDaily), Daily, () => { Close(); Flow.StartDaily(Clock); });
             View.Link.Set(Loc.T(GameText.KeepPlaying), null, Close);
             View.Done();
+        }
+
+        void OpenShop()
+        {
+            View.Close();   // the flow stays paused under the shop; it resumes when the shop closes
+            ShopRequested?.Invoke();
         }
 
         void TradeLotus()

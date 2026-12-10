@@ -29,6 +29,21 @@ namespace KoiPath.EditorTools
             home.Streak = Chip(root, "StreakChip", "Icons/ic_streak", 50, false, "5 days");
             home.Stars = Chip(root, "StarsChip", "Icons/ic_star", 300, true, "42");
             home.Lotus = Chip(root, "LotusChip", "Icons/ic_lotus", 50, true, "17");
+            // owner 2026-12-10: the lotus chip opens the golden lotus shop; a small "+" badge on its left end says so
+            var lotusChip = (RectTransform)home.Lotus.transform.parent;
+            var lotusHit = Img(Stretch(Node("Hit", lotusChip)), null, new Color(1, 1, 1, 0));
+            lotusHit.raycastTarget = true;
+            Ignore(lotusHit.rectTransform);
+            lotusHit.transform.SetAsFirstSibling();
+            home.LotusButton = Press(lotusChip, lotusHit);
+            var plus = Node("Plus", lotusChip);
+            Ignore(plus);
+            plus.anchorMin = plus.anchorMax = new Vector2(0, 0.5f);
+            plus.sizeDelta = new Vector2(46, 46);
+            plus.anchoredPosition = new Vector2(2, -30);
+            Role(Img(Stretch(Node("Disc", plus)), "Common/circle"), UiRole.Primary);
+            var plusText = Text(Stretch(Node("Text", plus)), "+", Fonts.Display, 44, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            plusText.raycastTarget = false;
 
             // logo: image only, no text (owner 2026-12-06 "logo thiết kế chỉ hình không chữ"; locked as design/ui L7,
             // "chốt logo này"). 220 px square centred above the tagline; full colour, so no theme role.
@@ -470,6 +485,7 @@ namespace KoiPath.EditorTools
             st.GetComponent<VerticalLayoutGroup>().spacing = 18;
             var panel = st.gameObject.AddComponent<SettingsPanel>();
             panel.Sound = Switch(st, "Sound", GameText.Sound);
+            panel.Music = Switch(st, "Music", GameText.Music);
             panel.Vibration = Switch(st, "Vibration", GameText.Vibration);
             panel.Motion = Switch(st, "Motion", GameText.MotionFx);
             panel.Tips = Switch(st, "Tips", GameText.TipsSetting);
@@ -486,7 +502,51 @@ namespace KoiPath.EditorTools
             panel.LanguageValue = Text(Stretch(Node("Text", chip)), "Tiếng Việt", Fonts.Body, 36, UiRole.Accent, TextAlignmentOptions.Center);
             panel.Saved = Text(Node("Saved", st), GameText.SavedHere, Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center);
             view.Settings = panel;
+
+            // the shop rows sit under the golden lotus count (the sheet's chip row)
+            view.Shop = Shop(card, view.Chip.transform.GetSiblingIndex() + 1);
             return root.gameObject;
+        }
+
+        /// <summary>
+        /// Golden lotus shop pack list (owner 2026-12-10): up to <see cref="HintShop.MaxPacks"/> glass rows, each with the
+        /// hint icon, "+N hints" over a status line, and a lilac buy button priced in golden lotus.
+        /// </summary>
+        static LotusShop Shop(RectTransform card, int index)
+        {
+            var sh = Node("Shop", card);
+            sh.SetSiblingIndex(index);
+            Column(sh, 0, 0, 0, 0);
+            sh.GetComponent<VerticalLayoutGroup>().spacing = 18;
+            var shop = sh.gameObject.AddComponent<LotusShop>();
+            shop.LotusIcon = ArtPaths.Sprite("Icons/ic_lotus");
+            shop.Rows = new LotusShop.Row[KoiPath.Core.HintShop.MaxPacks];
+            for (int i = 0; i < shop.Rows.Length; i++)
+            {
+                var row = Node("Pack" + (i + 1), sh);
+                Prefer(row, 740, 132);
+                Role(Pill(Stretch(Node("Back", row)), "Common/ui_pill", 66), UiRole.Surface);
+                Role(Pill(Stretch(Node("Line", row)), "Common/ui_pill_line", 66), UiRole.GlassLine);
+                var icon = Role(Img(Box(Node("Icon", row), 30, 30, 72, 72), "Icons/ic_hint"), UiRole.Accent);
+                icon.preserveAspect = true;
+                var texts = Box(Node("Texts", row), 120, 0, 340, 132);
+                var v = texts.gameObject.AddComponent<VerticalLayoutGroup>();
+                v.childAlignment = TextAnchor.MiddleLeft;
+                v.childControlWidth = v.childControlHeight = true;
+                v.childForceExpandWidth = v.childForceExpandHeight = false;
+                v.spacing = -4;
+                var amount = Text(Node("Amount", texts), "+3 hints", Fonts.Display, 50, UiRole.Text, TextAlignmentOptions.Left);
+                var note = Text(Node("Note", texts), GameText.ShopOncePerDay, Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Left);
+                var buy = SheetButton(row, "Buy", 250, 104, 48, false, "Icons/ic_lotus");
+                var brt = (RectTransform)buy.transform;
+                brt.anchorMin = brt.anchorMax = new Vector2(1, 0.5f);
+                brt.pivot = new Vector2(1, 0.5f);
+                brt.anchoredPosition = new Vector2(-14, 0);
+                buy.Fade = buy.gameObject.AddComponent<CanvasGroup>();
+                shop.Rows[i] = new LotusShop.Row { Root = row.gameObject, Amount = amount, Note = note, Buy = buy };
+            }
+            sh.gameObject.SetActive(false);
+            return shop;
         }
 
         static SettingsPanel.Switch Switch(RectTransform parent, string name, string label)

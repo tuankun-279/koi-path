@@ -170,5 +170,41 @@ namespace KoiPath.Tests
             }
             Assert.IsTrue(found, "no level with a school that rides a canal");
         }
+    
+        /// <summary>Owner 2026-12-10: background music (track C), streamed stereo, its own switch, fades out when switched off.</summary>
+        [Test]
+        public void Music_InTheScene_Streamed_FollowsItsSwitch()
+        {
+            var imp = (AudioImporter)AssetImporter.GetAtPath(KoiPath.EditorTools.BoardPrefabBuilder.MusicClip);
+            Assert.IsNotNull(imp, "bgm.wav is imported");
+            Assert.IsFalse(imp.forceToMono);
+            Assert.AreEqual(AudioClipLoadType.Streaming, imp.defaultSampleSettings.loadType);
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(KoiPath.EditorTools.BoardPrefabBuilder.MusicClip);
+            Assert.That(clip.length, Is.InRange(60f, 70f));
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(KoiPath.EditorTools.BoardPrefabBuilder.ScenePath);
+            var music = Object.FindFirstObjectByType<MusicPlayer>();
+            Assert.IsNotNull(music);
+            Assert.AreEqual(clip, music.Clip);
+            var ctrl = Object.FindFirstObjectByType<PlayController>();
+            Assert.AreEqual(ctrl, music.Game);
+            ctrl.Boot(new SaveData());
+            var player = new GameObject("MusicTest").AddComponent<MusicPlayer>();
+            try
+            {
+                player.Game = ctrl;
+                player.Clip = clip;
+                var awake = typeof(MusicPlayer).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (player.GetComponent<AudioSource>() == null) awake.Invoke(player, null);
+                for (int k = 0; k < 300; k++) player.Step(k / 60f, 1 / 60f);
+                Assert.AreEqual(player.Volume, player.Output, 0.01f, "faded in");
+                player.DuckFor(100);
+                for (int k = 0; k < 60; k++) player.Step(5 + k / 60f, 1 / 60f);
+                Assert.Less(player.Output, player.Volume * 0.5f, "ducked under the win jingle");
+                ctrl.Flow.SetMusic(false);
+                for (int k = 0; k < 120; k++) player.Step(200 + k / 60f, 1 / 60f);
+                Assert.AreEqual(0f, player.Output, 0.001f, "faded out");
+            }
+            finally { Object.DestroyImmediate(player.gameObject); }
+        }
     }
 }

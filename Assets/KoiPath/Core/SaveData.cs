@@ -95,11 +95,15 @@ namespace KoiPath.Core
         public DailyData Daily = new DailyData();
         public DailyLevelData DailyLv;
         public int Sound = 1;
+        /// <summary>Settings "Music" (owner 2026-12-10): the background music, separate from the sound effects.</summary>
+        public int Music = 1;
         public int Vib = 1;
         public int Motion = 1;
         /// <summary>Chapters cleared (the reference's lotus nests); each gave the chapter gift of hints.</summary>
         public int Nests;
         public int Lotus;
+        /// <summary>Today's golden lotus shop counters (owner 2026-12-10).</summary>
+        public ShopDay Shop = new ShopDay();
         /// <summary>How many times each mechanic tip ("tile", "canal") has shown by itself.</summary>
         public Dictionary<string, int> Tips = new Dictionary<string, int>();
         /// <summary>Settings "In-game tips" (owner 2026-12-07): 0 turns off tip bubbles and the cards of finished tutorial levels.</summary>

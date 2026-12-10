@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace KoiPath.UI
 {
     /// <summary>
-    /// The settings block (reference <c>settings</c>): sound, vibration and motion switches, the language, and where
+    /// The settings block (reference <c>settings</c>): sound, music (owner 2026-12-10), vibration and motion switches, the language, and where
     /// progress is kept. The reference also showed the adaptive difficulty meter; the owner removed it on 2026-12-07
     /// (difficulty is logic only and never shown to the player). English was added the same day: the language row
     /// switches between Vietnamese and English and the choice is kept (<see cref="Loc.Set"/>).
@@ -24,6 +24,8 @@ namespace KoiPath.UI
         }
 
         public Switch Sound, Vibration, Motion;
+        /// <summary>Background music (owner 2026-12-10), separate from the sound effects.</summary>
+        public Switch Music;
         /// <summary>In-game tips (owner 2026-12-07): tip bubbles and the cards of finished tutorial levels.</summary>
         public Switch Tips;
         public Button LanguageButton;
@@ -46,6 +48,7 @@ namespace KoiPath.UI
             {
                 _ready = true;
                 Sound.Button.onClick.AddListener(() => { _flow.SetSound(_flow.Save.Sound == 0); Refresh(); });
+                if (Music.Button != null) Music.Button.onClick.AddListener(() => { _flow.SetMusic(_flow.Save.Music == 0); Refresh(); });
                 Vibration.Button.onClick.AddListener(() => { _flow.SetVibration(_flow.Save.Vib == 0); Refresh(); });
                 Motion.Button.onClick.AddListener(() => { _flow.SetMotion(_flow.Save.Motion == 0); Refresh(); });
                 Tips.Button.onClick.AddListener(() => { _flow.SetTips(_flow.Save.TipsOn == 0); Refresh(); });
@@ -57,6 +60,7 @@ namespace KoiPath.UI
                 });
             }
             Sound.Label.text = Loc.T(GameText.Sound);
+            if (Music.Label != null) Music.Label.text = Loc.T(GameText.Music);
             Vibration.Label.text = Loc.T(GameText.Vibration);
             Motion.Label.text = Loc.T(GameText.MotionFx);
             Tips.Label.text = Loc.T(GameText.TipsSetting);
@@ -70,6 +74,7 @@ namespace KoiPath.UI
         {
             var s = _flow.Save;
             Set(Sound, s.Sound != 0);
+            if (Music.Track != null) Set(Music, s.Music != 0);
             Set(Vibration, s.Vib != 0);
             Set(Motion, s.Motion != 0);
             Set(Tips, s.TipsOn != 0);
