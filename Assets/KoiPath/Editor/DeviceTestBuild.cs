@@ -14,7 +14,9 @@ namespace KoiPath.EditorTools
     /// <item>Release APK: Analytics and Crashlytics run, as in the store build (check with DebugView or logcat).</item>
     /// <item>Development APK: reads <see cref="DebugOverrides"/> (consent form as in the EEA, interstitial pacing).</item>
     /// </list>
-    /// Batch: <c>Unity -batchmode -quit -projectPath . -executeMethod KoiPath.EditorTools.DeviceTestBuild.BuildBoth</c>.
+    /// Batch only (no menu since 2026-12-10; the owner's menus are in <see cref="AndroidBuild"/>): <c>Unity -batchmode -quit
+    /// -projectPath . -executeMethod KoiPath.EditorTools.DeviceTestBuild.BuildBoth</c>. The agent uses it for phone tests
+    /// that install over the debug-signed builds already on the test phone.
     /// The result goes to Builds/test-build-result.txt.
     /// </summary>
     public static class DeviceTestBuild
@@ -23,7 +25,6 @@ namespace KoiPath.EditorTools
         public const string DevApk = "Builds/KoiPath-test-dev.apk";
         const string ResultFile = "Builds/test-build-result.txt";
 
-        [MenuItem("Tools/KoiPath/Build/Device Test APKs")]
         public static void BuildBoth()
         {
             string result = "";
