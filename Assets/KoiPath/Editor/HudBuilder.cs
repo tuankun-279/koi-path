@@ -75,6 +75,18 @@ namespace KoiPath.EditorTools
             var cnt = Box(Node("Count", (RectTransform)hud.Hint.transform), 150 - 56 + 6, -6, 56, 56);
             PrimarySurface(cnt, 28, 4);
             hud.HintCount = Text(Stretch(Node("Text", cnt)), "3", Fonts.Display, 38, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            // undo state (owner 2026-12-10): free undos left in the same badge as the hint count, then an ad badge
+            var undoRt = (RectTransform)hud.Undo.transform;
+            hud.UndoDim = hud.Undo.gameObject.AddComponent<CanvasGroup>();
+            var ucnt = Box(Node("Count", undoRt), 150 - 56 + 6, -6, 56, 56);
+            PrimarySurface(ucnt, 28, 4);
+            hud.UndoCount = Text(Stretch(Node("Text", ucnt)), "1", Fonts.Display, 38, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            hud.UndoCountBadge = ucnt.gameObject;
+            var uad = Box(Node("AdBadge", undoRt), 150 - 56 + 6, -6, 56, 56);
+            PrimarySurface(uad, 28, 4);
+            Role(Img(At(Node("Icon", uad), Vector2.zero, new Vector2(34, 34)), "Icons/ic_ad"), UiRole.OnPrimary);
+            hud.UndoAdBadge = uad.gameObject;
+            uad.gameObject.SetActive(false);
 
             hud.LevelChip = lvl;
             hud.DropIn = new[]
@@ -277,6 +289,18 @@ namespace KoiPath.EditorTools
             view.RewardLine.fontSizeMin = 28;
             view.RewardLine.fontSizeMax = 36;
             view.RewardPlus = Text(Box(Node("Plus", card), 820 - 44 - 140, 50, 140, 110), "+1", Fonts.Display, 80, UiRole.Accent, TextAlignmentOptions.Right);
+            // rewarded "x2" on the +N slot (owner 2026-12-08): golden lotus + "x2", an ad badge on the corner
+            view.Double = SheetButton(card, "Double", 190, 110, 44, true, null);
+            var dbl = (RectTransform)view.Double.transform;
+            Box(dbl, 820 - 34 - 190, 50, 190, 110);
+            var lotusIcon = view.Double.Icon;
+            UnityEngine.Object.DestroyImmediate(lotusIcon.GetComponent<ThemeRole>());   // the lotus keeps its own gold
+            lotusIcon.color = Color.white;
+            Prefer(lotusIcon.rectTransform, 60, 60);
+            var badge = At(Node("AdBadge", dbl), new Vector2(190 / 2f - 10, 110 / 2f - 8), new Vector2(54, 54));
+            Role(Img(Stretch(Node("Disc", badge)), "Common/circle"), UiRole.OnPrimary);
+            Role(Img(At(Node("Icon", badge), Vector2.zero, new Vector2(34, 34)), "Icons/ic_ad"), UiRole.Primary);
+            view.AdIcon = ArtPaths.Sprite("Icons/ic_ad");
             view.LotusSprite = ArtPaths.Sprite("Common/lotus");
             view.HintsSprite = ArtPaths.Sprite("Common/gift_hints");
 
@@ -314,6 +338,8 @@ namespace KoiPath.EditorTools
             modals.Undo = ArtPaths.Sprite("Icons/ic_undo");
             modals.Daily = ArtPaths.Sprite("Icons/ic_daily");
             modals.Settings = ArtPaths.Sprite("Icons/ic_settings");
+            modals.Ad = ArtPaths.Sprite("Icons/ic_ad");
+            modals.Lotus = ArtPaths.Sprite("Icons/ic_lotus");
         }
 
         /// <summary>The sheet prefab part, shared by the play sheets and the app sheets (daily, settings).</summary>
@@ -374,7 +400,26 @@ namespace KoiPath.EditorTools
                 le.preferredWidth = 740;
             }
 
+            // icon + number row (daily sheet: streak savers = the flame used for saved days in the week strip)
+            var chip = Node("Chip", card);
+            var ch = chip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            ch.spacing = 14;
+            ch.childAlignment = TextAnchor.MiddleCenter;
+            ch.childControlWidth = ch.childControlHeight = true;
+            ch.childForceExpandWidth = ch.childForceExpandHeight = false;
+            Fit(chip, true, true);
+            view.Chip = chip.gameObject;
+            view.ChipIcon = Role(Img(Node("Icon", chip), "Icons/ic_streak"), UiRole.Accent);
+            view.ChipIcon.preserveAspect = true;
+            Prefer(view.ChipIcon.rectTransform, 60, 60);
+            view.ChipText = Text(Node("Count", chip), "2", Fonts.Display, 52, UiRole.Accent, TextAlignmentOptions.Left);
+            chip.gameObject.SetActive(false);
+
             view.Primary = SheetButton(card, "Primary", 740, 160, 58, true, "Icons/ic_play");
+            view.Primary.Fade = view.Primary.gameObject.AddComponent<CanvasGroup>();   // greyed: no undo left (stuck sheet)
+            // golden lotus trade (out-of-hints sheet, owner 2026-12-09); the canvas group greys it when short of lotus
+            view.Trade = SheetButton(card, "Trade", 740, 140, 46, false, "Icons/ic_lotus");
+            view.Trade.Fade = view.Trade.gameObject.AddComponent<CanvasGroup>();
             var row = Node("Row", card);
             Prefer(row, 740, 140);
             var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -385,6 +430,12 @@ namespace KoiPath.EditorTools
             view.Left = SheetButton(row, "Left", 350, 140, 42, false, "Icons/ic_restart");
             view.Right = SheetButton(row, "Right", 350, 140, 42, false, "Icons/ic_home");
             view.Wide = SheetButton(card, "Wide", 740, 140, 46, false, "Icons/ic_daily");
+            // tutorial hand over the sheet (first stuck board: taps Undo); drawn above the card, positioned at runtime
+            var hand = Img(At(Node("Hand", m), Vector2.zero, new Vector2(130, 130)), "Fx/hint_hand");
+            hand.preserveAspect = true;
+            hand.raycastTarget = false;
+            hand.gameObject.SetActive(false);
+            view.Hand = hand.rectTransform;
 
             var link = Node("Link", card);
             Prefer(link, 740, 100);

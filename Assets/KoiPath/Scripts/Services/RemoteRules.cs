@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KoiPath.Core;
 using UnityEngine;
 #if ST_REMOTECONFIG && !UNITY_EDITOR
 using Firebase;
@@ -10,7 +11,7 @@ using Firebase.RemoteConfig;
 namespace KoiPath.Game
 {
     /// <summary>
-    /// Firebase Remote Config: the six interstitial keys (published as version 1). The defaults below match the
+    /// Firebase Remote Config: the six interstitial keys (published as version 1) the hint keys (owner 2026-12-08) and the golden lotus shop keys (owner 2026-12-10). The defaults below match the
     /// published values, so ads stay off with no network, no Firebase config, in the editor and before the fetch.
     /// Built only with the Remote Config package (define ST_REMOTECONFIG from the asmdef version define).
     /// </summary>
@@ -27,6 +28,9 @@ namespace KoiPath.Game
         public static Dictionary<string, object> Defaults()
         {
             var d = new AdRules();
+            var h = new HintRules();
+            var sh = new HintShopRules();
+            var u = new UndoRules();
             return new Dictionary<string, object>
             {
                 { AdRules.KeyEnabled, d.Enabled },
@@ -35,7 +39,47 @@ namespace KoiPath.Game
                 { AdRules.KeyEveryMax, d.EveryMax },
                 { AdRules.KeyMinGap, d.MinGapSec },
                 { AdRules.KeyMaxPerSession, d.MaxPerSession },
+                { HintRules.KeyAdPerGame, h.AdPerGame },
+                { HintRules.KeyStreakWeek, h.StreakWeek },
+                { HintRules.KeyStreakMonth, h.StreakMonth },
+                { HintRules.KeyMax, h.Max },
+                { HintRules.KeyLotusCost, h.LotusCost },
+                { HintRules.KeyWinRow, h.WinRow },
+                { UndoRules.KeyFree, u.FreePerGame },
+                { UndoRules.KeyAd, u.AdPerGame },
+                { HintShopRules.KeyOn, 1 },
+                { HintShopRules.KeyPacks, HintShopRules.DefaultPacksJson },
+                { HintShopRules.KeyBuyDailyMax, sh.BuyDailyMax },
+                { HintShopRules.KeyAdDailyMax, sh.AdDailyMax },
+                { HintShopRules.KeyBonusOn, 1 },
+                { HintShopRules.KeyBonus, sh.Bonus },
+                { HintShopRules.KeyBonusDailyMax, sh.BonusDailyMax },
+                { HintShopRules.KeyBonusMinPack, sh.BonusMinPack },
             };
+        }
+
+        [Serializable]
+        sealed class PackJson { public string id = ""; public int hints; public int lotus; public int day; }
+
+        [Serializable]
+        sealed class PacksJson { public PackJson[] p = new PackJson[0]; }
+
+        /// <summary>
+        /// The hint_packs_json value, e.g. [{"id":"hint_3","hints":3,"lotus":20,"day":0}], as packs. Packs with no id or
+        /// no hints are dropped; bad JSON or an empty list keeps the defaults.
+        /// </summary>
+        public static List<HintPack> ParsePacks(string json)
+        {
+            var list = new List<HintPack>();
+            try
+            {
+                var w = JsonUtility.FromJson<PacksJson>("{\"p\":" + (json ?? "").Trim() + "}");
+                if (w != null && w.p != null)
+                    foreach (var j in w.p)
+                        if (j != null && !string.IsNullOrEmpty(j.id) && j.hints > 0) list.Add(new HintPack(j.id, j.hints, j.lotus, j.day));
+            }
+            catch (Exception e) { Debug.LogWarning("[RemoteConfig] bad " + HintShopRules.KeyPacks + ": " + e.Message); }
+            return list.Count > 0 ? list : HintShopRules.DefaultPacks();
         }
 
         public static void Init()
@@ -76,6 +120,36 @@ namespace KoiPath.Game
                 Ads.MaxPerSession = (int)rc.GetValue(AdRules.KeyMaxPerSession).LongValue;
                 Debug.Log($"[RemoteConfig] ads enabled={Ads.Enabled} first={Ads.FirstLevel} every={Ads.EveryMin}-{Ads.EveryMax} gap={Ads.MinGapSec}s max={Ads.MaxPerSession}");
                 DebugOverrides.ApplyAdRules(Ads);
+                var hints = new HintRules
+                {
+                    AdPerGame = (int)rc.GetValue(HintRules.KeyAdPerGame).LongValue,
+                    StreakWeek = (int)rc.GetValue(HintRules.KeyStreakWeek).LongValue,
+                    StreakMonth = (int)rc.GetValue(HintRules.KeyStreakMonth).LongValue,
+                    Max = (int)rc.GetValue(HintRules.KeyMax).LongValue,
+                    LotusCost = (int)rc.GetValue(HintRules.KeyLotusCost).LongValue,
+                    WinRow = (int)rc.GetValue(HintRules.KeyWinRow).LongValue,
+                };
+                HintRules.Current.CopyFrom(hints);
+                var shop = new HintShopRules
+                {
+                    On = rc.GetValue(HintShopRules.KeyOn).LongValue != 0,
+                    Packs = ParsePacks(rc.GetValue(HintShopRules.KeyPacks).StringValue),
+                    BuyDailyMax = (int)rc.GetValue(HintShopRules.KeyBuyDailyMax).LongValue,
+                    AdDailyMax = (int)rc.GetValue(HintShopRules.KeyAdDailyMax).LongValue,
+                    BonusOn = rc.GetValue(HintShopRules.KeyBonusOn).LongValue != 0,
+                    Bonus = (int)rc.GetValue(HintShopRules.KeyBonus).LongValue,
+                    BonusDailyMax = (int)rc.GetValue(HintShopRules.KeyBonusDailyMax).LongValue,
+                    BonusMinPack = (int)rc.GetValue(HintShopRules.KeyBonusMinPack).LongValue,
+                };
+                HintShopRules.Current.CopyFrom(shop);
+                UndoRules.Current.CopyFrom(new UndoRules
+                {
+                    FreePerGame = (int)rc.GetValue(UndoRules.KeyFree).LongValue,
+                    AdPerGame = (int)rc.GetValue(UndoRules.KeyAd).LongValue,
+                });
+                Debug.Log($"[RemoteConfig] undo free={UndoRules.Current.FreePerGame} ad={UndoRules.Current.AdPerGame}");
+                Debug.Log($"[RemoteConfig] shop on={shop.On} packs={shop.Packs.Count} buyDay={shop.BuyDailyMax} adDay={shop.AdDailyMax} bonus={shop.BonusOn}/{shop.Bonus}");
+                Debug.Log($"[RemoteConfig] hints adPerGame={hints.AdPerGame} week={hints.StreakWeek} month={hints.StreakMonth} max={hints.Max} lotusCost={hints.LotusCost}");
                 Changed?.Invoke();
             }
             catch (Exception e) { Debug.LogWarning("[RemoteConfig] bad values: " + e.Message); }

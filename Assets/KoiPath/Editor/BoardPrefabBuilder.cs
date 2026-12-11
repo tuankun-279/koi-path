@@ -19,6 +19,11 @@ namespace KoiPath.EditorTools
         public const string BoardPrefabs = "Assets/KoiPath/Prefabs/Board";
         public const string UiPrefabs = "Assets/KoiPath/Prefabs/UI";
         public const string ScenePath = "Assets/KoiPath/Scenes/Main.unity";
+        /// <summary>Sound effects made by Tools/Sfx/make_sfx.py.</summary>
+        public const string AudioFolder = "Assets/KoiPath/Audio";
+        /// <summary>Background music made by Tools/Sfx/make_music.py (owner 2026-12-10).</summary>
+        public const string MusicFolder = AudioFolder + "/Music";
+        public const string MusicClip = MusicFolder + "/bgm.wav";
 
         /// <summary>The real board (8 x 11 cells of 100 px) scaled to fill the mockup's 900 x 1200 board.</summary>
         public const float ContentScale = 1200f / 1100f;
@@ -44,7 +49,7 @@ namespace KoiPath.EditorTools
             var ring = Save(Sprite("CanalRing", "Board/canal_ring", 84, 84), BoardPrefabs + "/CanalRing.prefab").GetComponent<Image>();
             var play = Save(PlayScreen(leader, fry, table, exit, ring), UiPrefabs + "/PlayScreen.prefab");
             var home = Save(HomeBuilder.BuildHome(leader, fry), UiPrefabs + "/HomeScreen.prefab");
-            var sheet = Save(HomeBuilder.BuildAppSheet(), UiPrefabs + "/AppSheet.prefab");
+            var sheet = Save(HomeBuilder.BuildAppSheet(leader, fry), UiPrefabs + "/AppSheet.prefab");
             var wipe = Save(HomeBuilder.BuildWipe(leader, fry), UiPrefabs + "/Wipe.prefab");
             BuildScene(play, home, sheet, wipe);
             AssetDatabase.SaveAssets();
@@ -351,6 +356,7 @@ namespace KoiPath.EditorTools
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
             cam.transform.position = new Vector3(0, 0, -10);
+            camGo.AddComponent<AudioListener>();
 
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
@@ -378,6 +384,24 @@ namespace KoiPath.EditorTools
             ctrl.Result.Game = ctrl;
             ctrl.AutoStart = false;
 
+            // sound effects (owner 2026-12-09): one clip per SfxId from Assets/KoiPath/Audio
+            var sfx = new GameObject("Sfx").AddComponent<SfxPlayer>();
+            sfx.Game = ctrl;
+            sfx.Clips = new AudioClip[Sfx.Count];
+            for (int i = 0; i < Sfx.Count; i++)
+            {
+                string clipPath = AudioFolder + "/" + Sfx.FileName((SfxId)i) + ".wav";
+                sfx.Clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+                if (sfx.Clips[i] == null) Debug.LogWarning("[KoiPath] missing sound " + clipPath);
+            }
+            sfx.Quiet = new[] { ctrl.Hud.Hint, ctrl.Hud.Undo };   // they play the hint sparkle and the undo whoosh
+
+            // background music (owner 2026-12-10): one loop, its own Settings switch
+            var music = new GameObject("Music").AddComponent<MusicPlayer>();
+            music.Game = ctrl;
+            music.Clip = AssetDatabase.LoadAssetAtPath<AudioClip>(MusicClip);
+            if (music.Clip == null) Debug.LogWarning("[KoiPath] missing music " + MusicClip);
+
             var homeGo = (GameObject)PrefabUtility.InstantiatePrefab(homePrefab, canvasGo.transform);
             var sheetGo = (GameObject)PrefabUtility.InstantiatePrefab(sheetPrefab, canvasGo.transform);
             var wipeGo = (GameObject)PrefabUtility.InstantiatePrefab(wipePrefab, canvasGo.transform);
@@ -393,6 +417,8 @@ namespace KoiPath.EditorTools
             app.SettingsIcon = ArtPaths.Sprite("Icons/ic_settings");
             app.ResetIcon = ArtPaths.Sprite("Icons/ic_restart");
             app.PlayIcon = ArtPaths.Sprite("Icons/ic_play");
+            app.AdIcon = ArtPaths.Sprite("Icons/ic_ad");
+            app.SaverIcon = ArtPaths.Sprite("Icons/ic_streak");
             play.SetActive(false);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

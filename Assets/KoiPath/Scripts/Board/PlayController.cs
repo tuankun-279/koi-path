@@ -54,6 +54,7 @@ namespace KoiPath.UI
             }
             var store = _store;
             Flow = new GameFlow(save, RulesPolicy.Reference(), () => DateTime.Now, s => store?.Save(s));
+            Flow.Track = (name, args) => GameAnalytics.LogEvent(name, args);
             Board.Bind(Flow);
             if (Hud != null) Hud.Init();
         }

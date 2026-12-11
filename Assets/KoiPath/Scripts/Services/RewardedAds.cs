@@ -20,6 +20,12 @@ namespace KoiPath.Game
         /// <summary>An ad is on screen.</summary>
         public static bool Showing { get; private set; }
 
+        /// <summary>
+        /// A rewarded ad that went on screen has closed (watched to the end or closed early). The interstitial pacing
+        /// listens so an interstitial never follows a rewarded ad (<see cref="AdPacing.RewardedShown"/>).
+        /// </summary>
+        public static event Action Closed;
+
         static readonly List<string> Placements = new List<string>();
         static readonly Dictionary<string, RewardedAd> Loaded = new Dictionary<string, RewardedAd>();
         static readonly Dictionary<string, bool> Loading = new Dictionary<string, bool>();
@@ -110,6 +116,7 @@ namespace KoiPath.Game
                 AudioListener.pause = false;
                 ad.Destroy();
                 Load(name);
+                if (!failedToShow) Closed?.Invoke();
                 if (earned || failedToShow)
                 {
                     if (earned) GameAnalytics.LogEvent("ad_rewarded", ("placement", name));

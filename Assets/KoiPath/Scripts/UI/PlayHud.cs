@@ -32,6 +32,11 @@ namespace KoiPath.UI
         public Button Restart;
         public TMP_Text HintCount;
         public CanvasGroup HintDim;
+        [Tooltip("Undo state (owner 2026-12-10): free undos left as a number, then an ad badge, greyed when none is left.")]
+        public GameObject UndoCountBadge;
+        public TMP_Text UndoCount;
+        public GameObject UndoAdBadge;
+        public CanvasGroup UndoDim;
 
         [Header("Intro (M3): top items drop in, the tool bar rises")]
         public CanvasGroup[] DropIn = new CanvasGroup[0];
@@ -63,7 +68,7 @@ namespace KoiPath.UI
         readonly Dictionary<int, int> _comboOf = new Dictionary<int, int>();
 
         PlaySession _session;
-        int _lives = -1, _idle = -1, _total = -1, _hints = -1, _hintOn = -1;
+        int _lives = -1, _idle = -1, _total = -1, _hints = -1, _hintOn = -1, _undoState = -1;
         float _tipAt = -10, _toastAt = -10;
         bool _tutorialDimmed;
         string _accentHex;
@@ -81,7 +86,7 @@ namespace KoiPath.UI
             _ready = true;
             GameText.Register();
             Pause.onClick.AddListener(() => Game.Flow?.RequestPause(Time.unscaledTimeAsDouble));
-            Undo.onClick.AddListener(() => Game.Flow?.RequestUndo(Time.unscaledTimeAsDouble));
+            Undo.onClick.AddListener(OnUndo);
             Hint.onClick.AddListener(() => Game.Flow?.RequestHint(Time.unscaledTimeAsDouble));
             Restart.onClick.AddListener(() => Game.Flow?.RequestRestart(Time.unscaledTimeAsDouble));
             ComboTemplate.gameObject.SetActive(false);
@@ -110,6 +115,20 @@ namespace KoiPath.UI
         void OnDestroy()
         {
             if (Board != null) Board.SwimDone -= OnSwimDone;
+        }
+
+        /// <summary>Undo: the free one at once; the next one after a rewarded ad; none left shows a toast (the flow says so).</summary>
+        void OnUndo()
+        {
+            var flow = Game.Flow;
+            if (flow == null || flow.Session == null) return;
+            if (flow.UndoNext == UndoKind.Ad && flow.Session.CanUndo)
+            {
+                if (RewardedAds.Showing) return;
+                RewardedAds.Show(AdsConfig.UndoPlacement, () => flow.RequestUndo(Time.unscaledTimeAsDouble), null);
+                return;
+            }
+            flow.RequestUndo(Time.unscaledTimeAsDouble);
         }
 
         void OnLanguage()
@@ -209,6 +228,18 @@ namespace KoiPath.UI
                 // Owner 2026-12-07: while a hint is showing the button is off until the player moves.
                 Hint.interactable = hintOn == 1;
                 HintDim.alpha = hints > 0 && hintOn == 1 ? 1f : 0.45f;
+            }
+
+            // undo: free count, ad badge, or greyed (owner 2026-12-10)
+            var undo = flow.UndoNext;
+            int undoState = (int)undo * 100 + flow.FreeUndosLeft * 2 + (s.CanUndo ? 1 : 0);
+            if (undoState != _undoState)
+            {
+                _undoState = undoState;
+                if (UndoCountBadge != null) UndoCountBadge.SetActive(undo == UndoKind.Free);
+                if (UndoCount != null) UndoCount.text = flow.FreeUndosLeft.ToString();
+                if (UndoAdBadge != null) UndoAdBadge.SetActive(undo == UndoKind.Ad);
+                if (UndoDim != null) UndoDim.alpha = undo != UndoKind.None && s.CanUndo ? 1f : 0.45f;
             }
 
             foreach (var p in Pearls) p.Tick(now);

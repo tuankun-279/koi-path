@@ -19,7 +19,7 @@ namespace KoiPath.UI
         public ScreenWipe Wipe;
 
         [Header("Sheet icons")]
-        public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon;
+        public Sprite DailyIcon, SettingsIcon, ResetIcon, PlayIcon, CloseIcon, AdIcon, SaverIcon;
 
         bool _wired;
         Action _afterSettings;
@@ -30,6 +30,8 @@ namespace KoiPath.UI
         AdPacing _ads;
         bool _languageWired;
         bool _adDue;
+        string _repairOffered;
+        int _adLevel;
 
         // the clock of the last frame step (tools drive the game with their own clock)
         double Clock => _now > 0 ? _now : Time.unscaledTimeAsDouble;
@@ -54,10 +56,14 @@ namespace KoiPath.UI
             Home.SettingsRequested += () => OpenSettings(null);
             Game.Modals.HomeRequested += () => Navigate(ShowHome);
             Game.Modals.SettingsRequested += () => OpenSettings(null);
+            // golden lotus shop (owner 2026-12-10): from the home lotus chip and from the out-of-hints sheet
+            Home.LotusRequested += () => OpenShop(ShopFromHome, null);
+            Game.Modals.ShopRequested += () => OpenShop(ShopFromPlay, () => Flow.AfterShopFromPlay(Clock));
             Game.Result.HomeRequested += ShowHome;
             Game.Result.StreakRequested += () => { ShowHome(); OpenDaily(); };
             // the level-clear interstitial shows when the player leaves the result screen, if the pacing says so
             _ads = new AdPacing(Time.realtimeSinceStartupAsDouble, UnityEngine.Random.Range);
+            RewardedAds.Closed += OnRewardedClosed;
             Game.Result.Navigate = a => AfterAd(() => Navigate(a));
             Game.Result.NextLevel = n => AfterAd(() => NextLevel(n));
             Game.Result.WinIntercept = OnWin;
@@ -120,6 +126,8 @@ namespace KoiPath.UI
         {
             _ads.Rules = RemoteRules.Ads;
             _adDue = _ads.OnWin(r, Time.realtimeSinceStartupAsDouble);
+            _adLevel = r.N;
+            if (_ads.LastSkip != null) GameAnalytics.LogEvent("ad_interstitial_skipped", ("level", r.N), ("reason", _ads.LastSkip));
             if (!Animate) { Game.Result.Show(r, now); return; }
             // M4: light sweep, pearls pulse, bubbles; the result opens 560 ms later
             Game.Board.ClearSweep(now);
@@ -132,8 +140,24 @@ namespace KoiPath.UI
         {
             if (!_adDue) { then(); return; }
             _adDue = false;
-            if (InterstitialAds.TryShow(then)) _ads.AdShown(Time.realtimeSinceStartupAsDouble);
+            double now = Time.realtimeSinceStartupAsDouble;
+            // checked again: a rewarded ad may have closed while the result screen was up
+            string why = _ads.BlockReason(now);
+            if (why != null)
+            {
+                GameAnalytics.LogEvent("ad_interstitial_skipped", ("level", _adLevel), ("reason", why));
+                then();
+                return;
+            }
+            if (InterstitialAds.TryShow(_adLevel, _ads.GapSeconds(now), then)) _ads.AdShown(now);
         }
+
+        void OnRewardedClosed()
+        {
+            if (_ads != null) _ads.RewardedShown(Time.realtimeSinceStartupAsDouble);
+        }
+
+        void OnDestroy() => RewardedAds.Closed -= OnRewardedClosed;
 
         void OnEvent(GameEvent e)
         {
@@ -148,8 +172,15 @@ namespace KoiPath.UI
             Sheet.Close();
             PlayScreen.SetActive(false);
             Home.SetSheet(false);
+            Flow.OnHomeShown();   // the streak check first, so the home chip never shows a streak that just broke
             Home.Show();
-            Flow.OnHomeShown();
+            // a streak that broke over one missed day: show the repair offer once, the day it broke
+            string today = DailyStreak.DayStr(DateTime.Now);
+            if (Flow.CanRepairStreak && _repairOffered != today)
+            {
+                _repairOffered = today;
+                OpenDaily();
+            }
         }
 
         public void StartMain(int n)
@@ -174,14 +205,38 @@ namespace KoiPath.UI
         {
             bool done = Flow.DailyDoneToday;
             var s = Flow.Save;
-            Sheet.Begin(Loc.T(GameText.DailyTitle), done ? Loc.T(GameText.TodayKept) : null, Loc.F(GameText.Freezes, s.Daily.Freeze),
-                DailyIcon, UiRole.Accent, _now);
-            Sheet.Week.gameObject.SetActive(true);
-            Sheet.Week.Fill(s, DateTime.Now);
+            bool repair = Flow.CanRepairStreak;
+            string body = repair ? Loc.F(GameText.StreakLost, Flow.LostStreak) : done ? Loc.T(GameText.TodayKept) : null;
+            Sheet.Begin(Loc.T(GameText.DailyTitle), body, null, DailyIcon, UiRole.Accent, _now);
+            // owner 2026-12-08: streak savers as the flame and a number instead of "Streak savers: N"
+            Sheet.SetChip(SaverIcon, s.Daily.Freeze.ToString());
+            // owner 2026-12-08: the month pond (locked E) replaces the Mon..Sun week strip
+            if (Sheet.Pond != null)
+            {
+                Sheet.Pond.gameObject.SetActive(true);
+                Sheet.Pond.Fill(s);
+            }
+            else
+            {
+                Sheet.Week.gameObject.SetActive(true);
+                Sheet.Week.Fill(s, DateTime.Now);
+            }
             Sheet.Primary.Set(Loc.T(done ? GameText.PlayAgain : GameText.PlayToday), PlayIcon,
                 () => Navigate(StartDaily, (RectTransform)Sheet.Primary.transform));
+            if (repair) Sheet.Wide.Set(Loc.F(GameText.WatchAdStreak, Flow.LostStreak), AdIcon, WatchAdForStreak);
             Sheet.Link.Set(Loc.T(GameText.Close), null, Sheet.Close);
             Sheet.Done();
+        }
+
+        void WatchAdForStreak()
+        {
+            if (RewardedAds.Showing) return;
+            RewardedAds.Show(AdsConfig.StreakPlacement, () =>
+            {
+                Flow.RepairStreak();
+                if (Home.gameObject.activeSelf) Home.Refresh();
+                OpenDaily();   // the strip now shows the saved day and the streak is back
+            }, null);
         }
 
         /// <summary>Settings; when opened from the pause sheet that sheet stays below and shows again on Done.</summary>
@@ -205,6 +260,87 @@ namespace KoiPath.UI
             Sheet.Primary.Set(Loc.T(GameText.Done), null, () => { Sheet.Close(); _afterSettings?.Invoke(); });
             Sheet.Link.Set(Loc.T(GameText.ResetProgress), null, OpenReset);
             Sheet.Done();
+        }
+
+        // ---------- golden lotus shop (owner 2026-12-10, PO review "lotus shop") ----------
+
+        public const string ShopFromHome = "home", ShopFromPlay = "no_hints";
+
+        string _shopFrom;
+        Action _afterShop;
+        HintPack _bonusPack;
+
+        /// <summary>
+        /// The shop sheet: golden lotus count, hints x/cap, the packs, then one ad button (the free hint, or the bonus
+        /// right after a big pack) and Done. Buying keeps the sheet open so the counts can be seen; Done runs <paramref name="after"/>.
+        /// </summary>
+        public void OpenShop(string from, Action after)
+        {
+            if (!HintShopRules.Current.On || Sheet.Shop == null) { after?.Invoke(); return; }
+            _shopFrom = from;
+            _afterShop = after;
+            _bonusPack = null;
+            Flow.ShopOpened(from);
+            DrawShop();
+        }
+
+        void DrawShop()
+        {
+            var s = Flow.Save;
+            int max = HintRules.Current.Max;
+            Sheet.Begin(Loc.T(GameText.ShopTitle), null, max > 0 ? Loc.F(GameText.ShopHints, s.Hints, max) : null, null, UiRole.Accent, _now);
+            Sheet.SetChip(Sheet.Shop.LotusIcon, s.Lotus.ToString());
+            Sheet.Shop.Fill(Flow, BuyPack);
+            // one ad slot below the packs (never above them: lotus first, PO review P2-4)
+            if (_bonusPack != null && Flow.BonusOffered(_bonusPack))
+                Sheet.Wide.Set(Loc.F(GameText.ShopBonus, HintShopRules.Current.Bonus), AdIcon, WatchShopBonus);
+            else if (HintShopRules.Current.AdDailyMax > 0)
+            {
+                bool can = Flow.CanShopAdHint;
+                Sheet.Wide.Set(Flow.ShopAdsLeft > 0 ? Loc.F(GameText.ShopAdFree, Flow.ShopAdsLeft) : Loc.T(GameText.ShopAdNone), AdIcon, WatchShopAd);
+                Sheet.Wide.SetEnabled(can);
+            }
+            Sheet.Primary.Set(Loc.T(GameText.Done), null, CloseShop);
+            Sheet.Done();
+        }
+
+        void CloseShop()
+        {
+            Sheet.Close();
+            if (Home.gameObject.activeSelf) Home.Refresh();
+            var after = _afterShop;
+            _afterShop = null;
+            after?.Invoke();
+        }
+
+        void BuyPack(HintPack p)
+        {
+            if (!Flow.BuyHintPack(p, _shopFrom)) return;
+            Sfx.Play(SfxId.HintGain);
+            _bonusPack = Flow.BonusOffered(p) ? p : null;
+            DrawShop();
+        }
+
+        void WatchShopAd()
+        {
+            if (RewardedAds.Showing || !Flow.CanShopAdHint) return;
+            RewardedAds.Show(AdsConfig.HintPlacement, () =>
+            {
+                if (Flow.GrantShopAdHint(_shopFrom)) Sfx.Play(SfxId.HintGain);
+                if (Sheet.IsOpen) DrawShop();
+            }, null);
+        }
+
+        void WatchShopBonus()
+        {
+            var p = _bonusPack;
+            if (RewardedAds.Showing || p == null) return;
+            RewardedAds.Show(AdsConfig.HintPlacement, () =>
+            {
+                if (Flow.GrantShopBonus(p, _shopFrom)) Sfx.Play(SfxId.HintGain);
+                _bonusPack = null;
+                if (Sheet.IsOpen) DrawShop();
+            }, null);
         }
 
         void OpenReset()

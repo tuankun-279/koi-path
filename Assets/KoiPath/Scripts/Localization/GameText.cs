@@ -40,32 +40,74 @@ namespace KoiPath.UI
         public const string LostGift = "This time you get 1 free hint";
         public const string Stuck = "Stuck!";
         public const string StuckText = "The turntables have closed every way out. Step back or try another order.";
-        public const string StuckPearls = "{0} pearls left · undo costs 1 pearl";
+        /// <summary>Stuck sheet note (owner 2026-12-10: undo is free, then one for an ad, never a pearl).</summary>
+        public const string StuckPearls = "{0} pearls left · Undo is free";
+        public const string StuckPearlsAd = "{0} pearls left · Undo with an ad";
+        /// <summary>The ad undo on the stuck sheet.</summary>
+        public const string UndoAd = "Watch an ad · Undo";
+        public const string ToastUndoNone = "No undo left on this level";
+        /// <summary>Stuck sheet: start the level again and show the first move (owner 2026-12-10).</summary>
+        public const string RestartHint = "Restart + hint";
         public const string StuckPearlsNoUndo = "{0} pearls left";
         public const string PearlLeftOne = "{0} pearl left";
         public const string HintCount = "Hint ({0})";
         public const string NoHints = "Out of hints";
-        public const string WayWinRow = "Win 3 or 5 levels in a row · +1";
+        public const string WayWinRow = "Win 3 or 5 levels in a row · +{0}";
         public const string WayChapter = "Finish a chapter · +3";
         public const string WayDaily = "Clear the daily challenge · +1";
-        public const string WayDailyOpen = "Clear the daily challenge · +1 (still open today)";
+        public const string WayDailyOpen = "Clear today's daily challenge · +1";
         public const string WayRetry = "Play a level for the 3rd time · 1 free hint";
         public const string KeepPlaying = "Keep playing";
+        /// <summary>Out-of-hints sheet: a rewarded ad for one hint (owner 2026-12-08).</summary>
+        public const string WatchAdHint = "Watch an ad · +1";
+        /// <summary>Out-of-hints sheet: trade golden lotus for one hint (owner 2026-12-09); {0} = cost.</summary>
+        public const string TradeLotus = "Trade {0} · +1";
+        /// <summary>The trade button greyed out: {0} lotus the player has / {1} needed.</summary>
+        public const string TradeLotusShort = "Lotus {0}/{1}";
+        // golden lotus shop (owner 2026-12-10, PO review "lotus shop")
+        /// <summary>Out-of-hints sheet: opens the golden lotus shop; {0} = lotus the player has.</summary>
+        public const string ShopOpen = "Golden lotus · {0}";
+        public const string ShopTitle = "Golden lotus";
+        /// <summary>Shop note: {0} hints now / {1} cap.</summary>
+        public const string ShopHints = "Hints {0}/{1}";
+        public const string ShopPackOne = "+{0} hint";
+        public const string ShopPack = "+{0} hints";
+        public const string ShopOncePerDay = "Once a day";
+        /// <summary>{0} more golden lotus needed.</summary>
+        public const string ShopNeed = "{0} more lotus";
+        /// <summary>The pack would pass the hint cap: {0} hints still fit.</summary>
+        public const string ShopNoRoom = "Room for {0} more";
+        public const string ShopFull = "Hints are full";
+        public const string ShopPackDaily = "Again tomorrow";
+        public const string ShopDailyCap = "Enough for today";
+        /// <summary>Free ad hint; {0} = left today.</summary>
+        public const string ShopAdFree = "Watch an ad · +1 · {0} left";
+        public const string ShopAdNone = "No ad hints left today";
+        /// <summary>Optional ad after a pack; {0} = bonus hints.</summary>
+        public const string ShopBonus = "Watch an ad · +{0} bonus";
+        /// <summary>Settings: background music (owner 2026-12-10).</summary>
+        public const string Music = "Music";
+        /// <summary>Daily sheet: the streak broke over one missed day; a rewarded ad repairs it today only.</summary>
+        public const string StreakLost = "Missed a day: {0}-day streak broke";
+        public const string WatchAdStreak = "Watch an ad · keep {0} days";
         public const string PlayDaily = "Play the daily challenge";
 
         // ----- result screen -----
         public const string Great = "Great!";
         public const string LevelDone = "Level {0} complete";
-        public const string DailyDone = "Daily challenge done!";
+        public const string DailyDone = "Daily done!";
         public const string DailyStreakLong = "{0} days in a row";
         public const string DailyStreakLongOne = "{0} day in a row";
         public const string NewLotus = "New Golden Lotus";
         public const string LotusCount = "Golden Lotus {0} → <color={2}>{1}</color>";
         public const string ChapterGift = "Chapter {0} done · +3 hints";
         public const string HintsGift = "Hints";
-        public const string RowHint = "{0} wins in a row · +1 hint";
+        public const string RowHint = "{0} wins in a row · +{1} hint";
         public const string DailyHint = "+1 hint";
         public const string DailyFreeze = "+1 streak saver";
+        public const string StreakBonus = "{0}-day streak · hints +{1}";
+        public const string HintsFull = "Hints are full ({0} max)";
+        public const string AdHintUsed = "Ad hint used on this level";
         public const string Next = "Next level";
         public const string SeeStreak = "See my streak";
 
@@ -157,30 +199,57 @@ namespace KoiPath.UI
             { LostGift, "Lần này tặng 1 gợi ý miễn phí" },
             { Stuck, "Kẹt rồi!" },
             { StuckText, "Ô xoay đã chặn hết lối ra. Lùi một bước hoặc thử thứ tự khác." },
-            { StuckPearls, "Còn {0} ngọc trai · hoàn tác tốn 1 ngọc trai" },
+            { StuckPearls, "Còn {0} ngọc trai · hoàn tác miễn phí" },
+            { StuckPearlsAd, "Còn {0} ngọc trai · hoàn tác bằng quảng cáo" },
+            { UndoAd, "Quảng cáo · Hoàn tác" },
+            { ToastUndoNone, "Hết lượt hoàn tác ở màn này" },
+            { RestartHint, "Chơi lại + gợi ý" },
             { StuckPearlsNoUndo, "Còn {0} ngọc trai" },
             { PearlLeftOne, "Còn {0} ngọc trai" },
             { HintCount, "Gợi ý ({0})" },
             { NoHints, "Hết gợi ý rồi" },
-            { WayWinRow, "Thắng 3 hoặc 5 màn liền · +1" },
+            { WayWinRow, "Thắng 3 hoặc 5 màn liền · +{0}" },
             { WayChapter, "Xong một chương · +3" },
             { WayDaily, "Xong thử thách ngày · +1" },
-            { WayDailyOpen, "Xong thử thách ngày · +1 (hôm nay còn)" },
+            { WayDailyOpen, "Xong thử thách hôm nay · +1" },
             { WayRetry, "Chơi lại lần thứ 3 · tặng 1 gợi ý" },
             { KeepPlaying, "Chơi tiếp" },
+            { WatchAdHint, "Xem quảng cáo · +1" },
+            { TradeLotus, "Đổi {0} sen · +1" },
+            { TradeLotusShort, "Sen {0}/{1}" },
+            { ShopOpen, "Đổi Sen vàng · {0}" },
+            { ShopTitle, "Đổi Sen vàng" },
+            { ShopHints, "Gợi ý {0}/{1}" },
+            { ShopPackOne, "+{0} gợi ý" },
+            { ShopPack, "+{0} gợi ý" },
+            { ShopOncePerDay, "1 lần mỗi ngày" },
+            { ShopNeed, "Cần thêm {0} sen" },
+            { ShopNoRoom, "Chỉ còn chỗ cho {0}" },
+            { ShopFull, "Gợi ý đã đầy" },
+            { ShopPackDaily, "Mai mua tiếp" },
+            { ShopDailyCap, "Đủ lượt hôm nay" },
+            { ShopAdFree, "Xem quảng cáo · +1 · còn {0}" },
+            { ShopAdNone, "Hết lượt quảng cáo hôm nay" },
+            { ShopBonus, "Xem quảng cáo · tặng +{0}" },
+            { Music, "Nhạc nền" },
+            { StreakLost, "Lỡ 1 ngày: chuỗi {0} ngày bị đứt" },
+            { WatchAdStreak, "Xem quảng cáo · giữ {0} ngày" },
             { PlayDaily, "Chơi thử thách ngày" },
             { Great, "Tuyệt vời!" },
             { LevelDone, "Màn {0} hoàn thành" },
-            { DailyDone, "Xong thử thách ngày!" },
+            { DailyDone, "Xong thử thách!" },
             { DailyStreakLong, "Chuỗi {0} ngày liền" },
             { DailyStreakLongOne, "Chuỗi {0} ngày liền" },
             { NewLotus, "Sen vàng mới" },
             { LotusCount, "Sen vàng {0} → <color={2}>{1}</color>" },
             { ChapterGift, "Hết chương {0} · +3 gợi ý" },
             { HintsGift, "Gợi ý" },
-            { RowHint, "Thắng {0} màn liền · +1 gợi ý" },
+            { RowHint, "Thắng {0} màn liền · +{1} gợi ý" },
             { DailyHint, "+1 gợi ý" },
             { DailyFreeze, "+1 lần giữ chuỗi" },
+            { StreakBonus, "Chuỗi {0} ngày · gợi ý +{1}" },
+            { HintsFull, "Gợi ý đã đầy (tối đa {0})" },
+            { AdHintUsed, "Đã xem quảng cáo ở màn này" },
             { Next, "Màn tiếp" },
             { SeeStreak, "Xem chuỗi ngày" },
             { Tagline, "Hồ cá yên tĩnh" },
@@ -248,6 +317,7 @@ namespace KoiPath.UI
             {
                 case "toast_undo_life": return ToastUndoLife;
                 case "toast_undo": return ToastUndo;
+                case "toast_undo_none": return ToastUndoNone;
                 case "toast_free_hint": return ToastFreeHint;
                 case "toast_board_stuck_undo": return ToastStuckUndo;
                 case "toast_freeze_used": return ToastFreezeUsed;

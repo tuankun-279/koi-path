@@ -72,15 +72,20 @@ namespace KoiPath.Game
             }
         }
 
+        public const string Placement = "level_clear_interstitial";
+
         /// <summary>
-        /// Show the loaded ad. <paramref name="done"/> runs when it closes, or at once when there is nothing to show
-        /// (the return value says whether an ad went on screen).
+        /// Show the loaded ad after main level <paramref name="level"/>; <paramref name="gapSec"/> = seconds since the
+        /// last ad of any kind (-1: none yet), sent with the event. <paramref name="done"/> runs when it closes, or at
+        /// once when there is nothing to show (the return value says whether an ad went on screen); then
+        /// <c>ad_interstitial_skipped</c> says why (off, or not_loaded also when the SDK never started).
         /// </summary>
-        public static bool TryShow(Action done)
+        public static bool TryShow(int level, int gapSec, Action done)
         {
             if (!AdsGate.On || !Ready)
             {
-                GameAnalytics.LogEvent("ad_unavailable", ("placement", "level_clear_interstitial"), ("reason", !AdsGate.On ? "off" : AdConsent.SdkReady ? "not_loaded" : "no_sdk"));
+                GameAnalytics.LogEvent("ad_interstitial_skipped", ("level", level),
+                    ("reason", !AdsGate.On ? AdPacing.SkipOff : AdPacing.SkipNotLoaded));
                 Load();
                 done?.Invoke();
                 return false;
@@ -106,7 +111,7 @@ namespace KoiPath.Game
             });
             Showing = true;
             AudioListener.pause = true;   // the ad has its own sound
-            GameAnalytics.LogEvent("ad_interstitial", ("placement", "level_clear_interstitial"));
+            GameAnalytics.LogEvent("ad_interstitial", ("placement", Placement), ("level", level), ("gap_s", gapSec));
             ad.Show();
             return true;
         }

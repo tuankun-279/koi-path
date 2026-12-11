@@ -18,10 +18,25 @@ namespace KoiPath.UI
         public RectTransform Card;
         public Image Icon;
         public TMP_Text Title, Body, Note;
+        [Tooltip("Icon + number row under the note (owner 2026-12-08: streak savers as the flame and a number, no words).")]
+        public GameObject Chip;
+        public Image ChipIcon;
+        public TMP_Text ChipText;
         public ModalButton Primary, Left, Right, Wide, Link;
+        [Tooltip("Wide lilac slot under the primary button: the golden lotus trade on the out-of-hints sheet (owner 2026-12-09).")]
+        public ModalButton Trade;
         [Tooltip("Optional content blocks between the texts and the buttons (app sheets only).")]
         public DailyWeek Week;
+        /// <summary>Daily sheet streak block, locked design E "Hồ đầy dần" (replaces the week strip).</summary>
+        public DailyPond Pond;
         public SettingsPanel Settings;
+        /// <summary>Golden lotus shop pack list (owner 2026-12-10; app sheet only).</summary>
+        public LotusShop Shop;
+        [Tooltip("Tutorial hand (owner 2026-12-09, style A): taps a button of the sheet, e.g. Undo on the first stuck board.")]
+        public RectTransform Hand;
+
+        RectTransform _handTarget;
+        float _handAt;
 
         float _openAt = -10;
         Vector2 _cardPos;
@@ -38,10 +53,16 @@ namespace KoiPath.UI
             SetLine(Note, note);
             Icon.transform.parent.gameObject.SetActive(icon != null);
             if (Week != null) Week.gameObject.SetActive(false);
+            if (Pond != null) Pond.gameObject.SetActive(false);
             if (Settings != null) Settings.gameObject.SetActive(false);
+            if (Shop != null) Shop.gameObject.SetActive(false);
+            if (Chip != null) Chip.SetActive(false);
+            _handTarget = null;
+            if (Hand != null) Hand.gameObject.SetActive(false);
             Icon.sprite = icon;
             Icon.color = Themes.Current != null && iconRole != UiRole.None ? Themes.Current.Get(iconRole) : Color.white;
-            foreach (var b in new[] { Primary, Left, Right, Wide, Link }) b.Hide();
+            foreach (var b in new[] { Primary, Left, Right, Wide, Link, Trade }) if (b != null) b.Hide();
+            if (!gameObject.activeSelf) Sfx.Play(SfxId.SheetOpen);   // not when an open sheet is redrawn
             gameObject.SetActive(true);
             _openAt = now;
             Tick(now);
@@ -61,14 +82,50 @@ namespace KoiPath.UI
             gameObject.SetActive(false);
         }
 
+        /// <summary>Show the icon + number row (call between <see cref="Begin"/> and <see cref="Done"/>).</summary>
+        public void SetChip(Sprite icon, string text)
+        {
+            if (Chip == null) return;
+            ChipIcon.sprite = icon;
+            ChipText.text = text;
+            Chip.SetActive(true);
+        }
+
         static void SetLine(TMP_Text t, string s)
         {
             t.gameObject.SetActive(!string.IsNullOrEmpty(s));
             if (!string.IsNullOrEmpty(s)) t.text = s;
         }
 
+        /// <summary>Show the tutorial hand tapping <paramref name="target"/> (call after <see cref="Done"/>).</summary>
+        public void PointAt(RectTransform target, float now)
+        {
+            if (Hand == null || target == null) return;
+            _handTarget = target;
+            _handAt = now;
+            Hand.gameObject.SetActive(true);
+            TickHand(now);
+        }
+
+        void TickHand(float now)
+        {
+            if (_handTarget == null || Hand == null) return;
+            if (!_handTarget.gameObject.activeInHierarchy) { Hand.gameObject.SetActive(false); return; }
+            float t = now - _handAt;
+            // slides in from below-right (0.6 s), then taps every 1.1 s, like the board hint hand
+            float slide = 1f - Motion.EaseOut(Mathf.Clamp01(t / 0.6f));
+            float tap = t < 0.6f ? 0f : Mathf.Max(0f, Mathf.Sin((t - 0.6f) * Mathf.PI * 2f / 1.1f));
+            var r = _handTarget.rect;
+            // owner 2026-12-09: the fingertip sits right of the label, so the label stays clear
+            Hand.position = _handTarget.TransformPoint(new Vector3(r.center.x + r.width * 0.32f, r.center.y - r.height * 0.05f, 0));
+            Hand.anchoredPosition += new Vector2(40, -60) + new Vector2(180, -220) * slide - new Vector2(12, -16) * tap;
+            float hs = 1f - 0.08f * tap;
+            Hand.localScale = new Vector3(hs, hs, 1);
+        }
+
         public void Tick(float now)
         {
+            TickHand(now);
             if (_openAt < 0) return;
             float t = now - _openAt;
             float k = Motion.EaseOut(Mathf.Clamp01(t / 0.2f));

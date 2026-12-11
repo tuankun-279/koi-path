@@ -1,0 +1,27 @@
+Mode: Part. Product: Koi Path, a casual mobile puzzle game (Unity, Android; package com.zyerkun.koipath). Tap a school of koi so it swims out of the pond along its arrow; blocked taps cost a pearl (life). Stage: before closed test (internal device tests only, no analytics data yet). Target user: casual puzzle players, all ages, short sessions, one-handed portrait play [assume]. Owner language: Vietnamese.
+
+Scope of this review: the golden lotus (Sen vang) to hint economy. The owner asks: let the player tap the golden lotus counter to open a trade popup that offers a few hint packs, and try adding rewarded-ad conditions to it. Goal of the review: recommend 3 to 4 hint packs with lotus prices, decide which rewarded-ad conditions are fair (no dark patterns, no pressure on children), set daily caps, and name the Remote Config keys with default values. Only the areas 3.3 UX (for this popup), 3.5 retention and 3.6 monetization and ads apply; the rest is not reviewed.
+
+Skill copy: docs/po-review/input/2026-12-10-lotus-shop/po-review-skill.md
+
+Evidence:
+- Screenshots [shot]: docs/po-review/input/2026-12-10-lotus-shop/nohints_lotus_vi_enough_1080x1920.png and nohints_lotus_vi_short_1080x1920.png (the current out-of-hints sheet with the trade button, enough and not enough lotus); phone_now.png (the game on the test phone today).
+- Code copies [doc] in docs/po-review/input/2026-12-10-lotus-shop/code/: HintRules.cs, Progression.cs, SaveData.cs, AdPacing.cs, PlayModals.cs, HomeView.cs, ResultView.cs, DailyStreak.cs, Levels.cs. The live project files are under Assets/KoiPath/ in this folder.
+
+Economy facts from the code [doc]:
+- Lotus income: +1 golden lotus per first clear of a main level only (Progression.LotusPerFirstClear = 1). The result sheet offers a rewarded ad to double it (x2, at most once per win). Replays give no lotus. So a player earns at most 1 to 2 lotus per new level. Lotus has no other use today.
+- Hints: start with 3 (SaveData.StartHints). Hint cap hint_max = 10 (adds stop at the cap). Free hints: +1 at win rows of 3 and 5 in a row; +3 at each chapter end (a chapter is 20 levels); daily streak gives +1 at 7 days (hint_streak_week) and +3 at 30 days (hint_streak_month).
+- Rewarded ad for +1 hint: only when the player has 0 hints, at most hint_ad_per_game = 1 per game (one level, retries included).
+- Current trade: hint_lotus_cost = 10, 10 lotus = 1 hint, offered only on the out-of-hints sheet (the sheet that opens when tapping Hint at 0 hints). 0 turns the trade off.
+- Rewarded ad units exist for hint, lotus (x2 on result) and streak repair. Interstitials exist but ads_enabled is false for now; ad_first_level 10, ad every 2 to 3 levels, min gap 90 s, max 6 per session, never right after a rewarded ad.
+- The golden lotus counter today is shown only on the Home screen (top-right chip with a lotus icon and the count). The play screen has no lotus counter. There is no IAP and no shop.
+- All numbers above live in Firebase Remote Config with in-code defaults; analytics events are logged for hint use and the lotus trade (hint_lotus_exchange).
+
+Ask of the review (put it in section 5 and 7, and a short table near the top):
+1. 3 to 4 recommended hint packs: pack id, hints given, lotus price, any per-day limit, and why the price fits an income of about 1 to 2 lotus per level.
+2. Which rewarded-ad conditions to add to the popup and which to avoid (for example: watch an ad for a discount, an ad-only free pack once a day, an ad that adds a bonus hint to a bought pack); each with a cap per day and a fairness note.
+3. The Remote Config keys and defaults for packs and ad conditions.
+4. Rules for the hint cap (hint_max = 10): what the popup does when a pack would pass the cap.
+5. Risks: inflation of hints, making Hint too easy, players hoarding lotus, ads policy for families.
+
+Assumptions: no player data yet; numbers are judgement. No competitor facts were checked (no browsing): any competitor claim is unverified.

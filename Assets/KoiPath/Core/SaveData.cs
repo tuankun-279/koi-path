@@ -57,8 +57,16 @@ namespace KoiPath.Core
         public string Seen = "";
         /// <summary>Cleared days, newest 30.</summary>
         public List<string> Hist = new List<string>();
-        /// <summary>Days saved by a freeze.</summary>
+        /// <summary>Days saved by a freeze (or by watching an ad to repair the streak).</summary>
         public List<string> Frz = new List<string>();
+        /// <summary>
+        /// Owner 2026-12-08: a streak that broke over one missed day can be repaired by a rewarded ad, on the day it
+        /// broke only. <see cref="Lost"/> = the streak before the break (0: nothing to repair), <see cref="LostDay"/> =
+        /// the day it broke, <see cref="LostDone"/> = the last cleared day before the break.
+        /// </summary>
+        public int Lost;
+        public string LostDay = "";
+        public string LostDone = "";
     }
 
     public sealed class DailyLevelData
@@ -87,11 +95,15 @@ namespace KoiPath.Core
         public DailyData Daily = new DailyData();
         public DailyLevelData DailyLv;
         public int Sound = 1;
+        /// <summary>Settings "Music" (owner 2026-12-10): the background music, separate from the sound effects.</summary>
+        public int Music = 1;
         public int Vib = 1;
         public int Motion = 1;
         /// <summary>Chapters cleared (the reference's lotus nests); each gave the chapter gift of hints.</summary>
         public int Nests;
         public int Lotus;
+        /// <summary>Today's golden lotus shop counters (owner 2026-12-10).</summary>
+        public ShopDay Shop = new ShopDay();
         /// <summary>How many times each mechanic tip ("tile", "canal") has shown by itself.</summary>
         public Dictionary<string, int> Tips = new Dictionary<string, int>();
         /// <summary>Settings "In-game tips" (owner 2026-12-07): 0 turns off tip bubbles and the cards of finished tutorial levels.</summary>

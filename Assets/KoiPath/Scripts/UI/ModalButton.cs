@@ -35,7 +35,18 @@ namespace KoiPath.UI
                 if (icon != null) Icon.sprite = icon;
             }
             _on = on;
+            SetEnabled(true);
             gameObject.SetActive(true);
+        }
+
+        [Tooltip("Optional: fades the whole button (surface, icon and label) when it is disabled.")]
+        public CanvasGroup Fade;
+
+        /// <summary>Greys the button out and ignores taps (e.g. not enough golden lotus to trade). <see cref="Set"/> turns it back on.</summary>
+        public void SetEnabled(bool on)
+        {
+            Button.interactable = on;
+            if (Fade != null) Fade.alpha = on ? 1f : 0.45f;
         }
 
         public void Hide()

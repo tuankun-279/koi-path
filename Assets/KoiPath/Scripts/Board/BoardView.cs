@@ -57,6 +57,8 @@ namespace KoiPath.UI
             public double SwimStart;
             public bool[] Turned;
             public bool Exited;
+            /// <summary>The leader is on a canal cell (the current sound plays once each time it enters one).</summary>
+            public bool InCanal;
             public double LastBubble;
             public Vector2 ExitAt;
             public float NudgeStart = -10;
@@ -357,6 +359,7 @@ namespace KoiPath.UI
             sc.SwimStart = now;
             sc.Turned = new bool[sc.Swim.Turns.Count];
             sc.Exited = false;
+            sc.InCanal = _s.Level.Water[_s.Level.Fams[g].Cells[0]] >= 0;
             sc.LastBubble = now;
             if (_active == g) SetActive(-1);
             RefreshLines();
@@ -613,6 +616,10 @@ namespace KoiPath.UI
                 sc.Pieces[i].Place(pos, (float)a);
                 if (i != 0) continue;
                 bool inside = x > 0 && y > 0 && x < Board.Cols && y < Board.Rows;
+                // the current sound: the leader rides into a canal (SwimPath.Turns lists turntables only)
+                bool canal = inside && _s.Level.Water[Board.Cell((int)x, (int)y)] >= 0;
+                if (canal && !sc.InCanal) Sfx.Play(SfxId.Current);
+                sc.InCanal = canal;
                 if (inside && now - sc.LastBubble > 0.07)
                 {
                     sc.LastBubble = now;
@@ -624,6 +631,7 @@ namespace KoiPath.UI
                 {
                     sc.Exited = true;
                     sc.ExitAt = pos;
+                    Sfx.Play(SfxId.FishExit);
                     Fx.Splash(new Vector2(Mathf.Clamp(pos.x, 26, Board.Cols * Cell - 26), Mathf.Clamp(pos.y, -(Board.Rows * Cell - 26), -26)));
                 }
             }
@@ -636,6 +644,7 @@ namespace KoiPath.UI
                 {
                     tv.Turn(_now, +1);
                     _shownKind[cell] ^= 1;
+                    Sfx.Play(SfxId.Turntable);
                 }
                 Fx.SwirlAt(CellPos(cell));
             }
@@ -794,8 +803,10 @@ namespace KoiPath.UI
             var lead = CellPos(cells[0]);
             float tap = Reduced ? 0f : Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 2f / 1.1f));
             HintHand.gameObject.SetActive(true);
-            HintHand.anchoredPosition = lead + new Vector2(20, -26) - new Vector2(10, -14) * tap;
-            float hs = (1f - 0.08f * tap) * appear;
+            // owner 2026-12-09 tutorial style A: the hand slides in from below-right before it starts tapping
+            float slide = Reduced ? 0f : 1f - Motion.EaseOut(Mathf.Clamp01(t / 0.6f));
+            HintHand.anchoredPosition = lead + new Vector2(20, -26) - new Vector2(10, -14) * tap + new Vector2(150, -190) * slide;
+            float hs = (1f - 0.08f * tap) * Mathf.Max(appear, 0.6f);
             HintHand.localScale = new Vector3(hs, hs, 1);
         }
 

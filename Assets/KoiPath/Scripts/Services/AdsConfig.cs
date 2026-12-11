@@ -35,6 +35,15 @@ namespace KoiPath.Game
         public const string TestInterstitialIos = "ca-app-pub-3940256099942544/4411468910";
         public const string InterstitialPlaceholder = "<ADMOB_INTERSTITIAL_UNIT_ID>";
 
+        /// <summary>Rewarded ad placements (owner 2026-12-08): one hint on the out-of-hints sheet, double golden lotus
+        /// on the result screen, repair a broken daily streak on the daily sheet.</summary>
+        public const string HintPlacement = "hint", LotusPlacement = "lotus", StreakPlacement = "streak";
+        /// <summary>The ad undo (owner 2026-12-10). No AdMob unit of its own: it loads the hint unit (see <see cref="UnitFor"/>);
+        /// analytics still report placement "undo".</summary>
+        public const string UndoPlacement = "undo";
+
+        public static readonly string[] GamePlacements = { HintPlacement, LotusPlacement, StreakPlacement, UndoPlacement };
+
         [Tooltip("Show Google's test ads. Turn off only after the real ad unit IDs below are filled in.")]
         public bool UseTestAds = true;
 
@@ -45,10 +54,20 @@ namespace KoiPath.Game
         [Tooltip("One entry per place in the game that offers a rewarded ad.")]
         public List<AdPlacementUnit> Placements = new List<AdPlacementUnit>();
 
-        /// <summary>The names of every configured placement.</summary>
+        /// <summary>
+        /// The names of every placement: the configured ones, plus the game's own (<see cref="GamePlacements"/>) always;
+        /// until a real unit is set for one, <see cref="UnitFor"/> gives Google's test unit.
+        /// </summary>
         public IEnumerable<string> Names
         {
-            get { foreach (var p in Placements) if (p != null && !string.IsNullOrEmpty(p.Name)) yield return p.Name; }
+            get
+            {
+                var seen = new HashSet<string>();
+                foreach (var p in Placements)
+                    if (p != null && !string.IsNullOrEmpty(p.Name) && seen.Add(p.Name)) yield return p.Name;
+                foreach (var n in GamePlacements)
+                    if (seen.Add(n)) yield return n;
+            }
         }
 
         /// <summary>The ad unit id to load for a placement on this platform (a test unit when test ads are on or no real id is set).</summary>
@@ -56,6 +75,7 @@ namespace KoiPath.Game
         {
             AdPlacementUnit unit = null;
             foreach (var p in Placements) if (p != null && p.Name == placement) { unit = p; break; }
+            if (unit == null && placement == UndoPlacement) return UnitFor(HintPlacement);   // one unit serves both
 #if UNITY_IOS
             string real = unit != null ? unit.Ios : "";
             string test = TestRewardedIos;

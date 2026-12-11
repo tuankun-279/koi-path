@@ -29,6 +29,21 @@ namespace KoiPath.EditorTools
             home.Streak = Chip(root, "StreakChip", "Icons/ic_streak", 50, false, "5 days");
             home.Stars = Chip(root, "StarsChip", "Icons/ic_star", 300, true, "42");
             home.Lotus = Chip(root, "LotusChip", "Icons/ic_lotus", 50, true, "17");
+            // owner 2026-12-10: the lotus chip opens the golden lotus shop; a small "+" badge on its left end says so
+            var lotusChip = (RectTransform)home.Lotus.transform.parent;
+            var lotusHit = Img(Stretch(Node("Hit", lotusChip)), null, new Color(1, 1, 1, 0));
+            lotusHit.raycastTarget = true;
+            Ignore(lotusHit.rectTransform);
+            lotusHit.transform.SetAsFirstSibling();
+            home.LotusButton = Press(lotusChip, lotusHit);
+            var plus = Node("Plus", lotusChip);
+            Ignore(plus);
+            plus.anchorMin = plus.anchorMax = new Vector2(0, 0.5f);
+            plus.sizeDelta = new Vector2(46, 46);
+            plus.anchoredPosition = new Vector2(2, -30);
+            Role(Img(Stretch(Node("Disc", plus)), "Common/circle"), UiRole.Primary);
+            var plusText = Text(Stretch(Node("Text", plus)), "+", Fonts.Display, 44, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            plusText.raycastTarget = false;
 
             // logo: image only, no text (owner 2026-12-06 "logo thiết kế chỉ hình không chữ"; locked as design/ui L7,
             // "chốt logo này"). 220 px square centred above the tagline; full colour, so no theme role.
@@ -357,6 +372,81 @@ namespace KoiPath.EditorTools
             sl.gameObject.AddComponent<LocText>();
         }
 
+        const float PondW = DailyPond.PondW, PondTankH = DailyPond.PondH, TubeW = 600, TubeH = 44;
+
+        /// <summary>
+        /// The daily pond (mockup streak-month E): a small tank with the streak chip, one fry per day of the 30-day
+        /// month and a koi for every 7; under it the glass tube with bulb markers at 7 / 14 / 21 / 28 and the gift at 30.
+        /// </summary>
+        static DailyPond Pond(RectTransform root, KoiPiece leader, KoiPiece fry)
+        {
+            var pond = root.gameObject.AddComponent<DailyPond>();
+            var tank = Box(Node("Tank", root), 0, 0, PondW, PondTankH);
+            var water = Pill(Stretch(Node("Water", tank)), "Common/ui_frame", 80);
+            Gradient(water, UiRole.WaterTop, UiRole.WaterBottom);
+            water.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var inside = water.rectTransform;
+            Img(Box(Node("Rays", inside), 0, -20, PondW, 360), "Backgrounds/light_rays", new Color(1, 1, 1, 0.55f));
+            var caus = Stretch(Node("Caustics", inside)).gameObject.AddComponent<RawImage>();
+            caus.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPaths.UI + "/Backgrounds/caustics.png");
+            caus.uvRect = new Rect(0, 0, PondW / 512f, PondTankH / 512f);
+            caus.color = new Color(1, 1, 1, 0.5f);
+            caus.raycastTarget = false;
+            Deco(inside, "Pebbles", "Backgrounds/pebbles_a", -20, PondTankH - 120, 360, false);
+            Deco(inside, "Moss", "Backgrounds/moss", PondW - 40 - 240, PondTankH - 96, 240, false);
+            var fishHost = Layer(Node("Koi", inside));
+            var sw = inside.gameObject.AddComponent<TankSwimmers>();
+            sw.LeaderPrefab = leader;
+            sw.FryPrefab = fry;
+            sw.Host = fishHost;
+            sw.Scale = 0.9f;
+            sw.Size = new Vector2(PondW, PondTankH);
+            sw.Schools = new TankSwimmers.School[0];
+            pond.Swim = sw;
+            Role(Pill(Stretch(Node("Line", tank)), "Common/ui_frame_line", 80), UiRole.RimLine);
+
+            // streak chip, top right of the pond: flame, number, "days in a row"
+            var chip = Box(Node("Chip", tank), PondW - 24 - 440, 20, 440, 84);
+            Gradient(Pill(Stretch(Node("Back", chip)), "Common/ui_pill", 42), UiRole.GlassTop, UiRole.GlassBottom);
+            Role(Pill(Stretch(Node("Line", chip)), "Common/ui_pill_line", 42), UiRole.GlassLine);
+            var fl = Role(Img(Box(Node("Flame", chip), 24, 16, 52, 52), "Icons/ic_streak"), UiRole.Primary);
+            fl.preserveAspect = true;
+            pond.Number = Text(Box(Node("Number", chip), 82, 0, 84, 84), "6", Fonts.Display, 52, UiRole.Text, TextAlignmentOptions.Center);
+            pond.Caption = Text(Box(Node("Caption", chip), 168, 0, 252, 84), GameText.StreakDays, Fonts.Body, 32, UiRole.TextMuted, TextAlignmentOptions.Left);
+
+            // 30-day tube
+            float tubeTop = PondTankH + 50;
+            var tube = Box(Node("Tube", root), 30, tubeTop, TubeW, TubeH + 16);
+            Role(Pill(Stretch(Node("Back", tube)), "Common/ui_pill", 30), UiRole.PearlBack);
+            var fill = Box(Node("Fill", tube), 8, 8, TubeW - 16, TubeH);
+            Gradient(Pill(fill, "Common/ui_pill", 22), UiRole.AccentSoft, UiRole.Accent);
+            pond.TubeFill = fill;
+            pond.TubeWidth = TubeW - 16;
+            pond.TubeHeight = TubeH;
+            Role(Pill(Stretch(Node("Line", tube)), "Common/ui_pill_line", 30), UiRole.PearlLine);
+
+            var rings = new Image[5];
+            for (int i = 0; i < 4; i++)
+            {
+                int day = (i + 1) * 7;
+                float x = 30 + 8 + (TubeW - 16) * day / 30f;
+                Role(Img(Box(Node("Tick" + day, root), x - 2, tubeTop - 6, 4, TubeH + 28), null), UiRole.PearlLine, 0.5f);
+                var m = Box(Node("Mark" + day, root), x - 36, tubeTop + TubeH + 30, 72, 72);
+                rings[i] = Role(Img(Stretch(Node("Ring", m), -5), "Common/circle"), UiRole.GlassLine);
+                Role(Img(Stretch(Node("Back", m)), "Common/circle"), UiRole.BadgeBack);
+                var b = Role(Img(At(Node("Bulb", m), Vector2.zero, new Vector2(42, 42)), "Icons/ic_hint"), UiRole.Accent);
+                b.preserveAspect = true;
+                Text(Box(Node("Day", m), -20, 74, 112, 40), day.ToString(), Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center);
+            }
+            var g = Box(Node("Mark30", root), 30 + TubeW + 24, tubeTop - 30, 96, 96);
+            rings[4] = Role(Img(Stretch(Node("Ring", g), -5), "Common/circle"), UiRole.GlassLine);
+            Role(Img(Stretch(Node("Back", g)), "Common/circle"), UiRole.BadgeBack);
+            Img(At(Node("Gift", g), Vector2.zero, new Vector2(84, 84)), "Common/gift_hints").preserveAspect = true;
+            Text(Box(Node("Day", g), -10, 98, 116, 40), "30", Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center);
+            pond.MarkRings = rings;
+            return pond;
+        }
+
         static Button Tile(RectTransform sheet, string name, string icon, float left, out TMP_Text label)
         {
             var t = Box(Node(name, sheet), left, 210, 445, 240);
@@ -374,7 +464,7 @@ namespace KoiPath.EditorTools
         // ---------- app sheet ----------
 
         /// <summary>The app sheet: the Glass Koi sheet with the daily streak block and the settings block.</summary>
-        public static GameObject BuildAppSheet()
+        public static GameObject BuildAppSheet(KoiPiece leader, KoiPiece fry)
         {
             var root = Stretch(Node("AppSheet", null));
             var view = Sheet(root, "Sheet");
@@ -382,41 +472,11 @@ namespace KoiPath.EditorTools
             var card = view.Card;
             int at = view.Note.transform.GetSiblingIndex() + 1;
 
-            // daily streak block
-            var wk = Node("Week", card);
-            wk.SetSiblingIndex(at);
-            Column(wk, 0, 0, 0, 0);
-            wk.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-            wk.GetComponent<VerticalLayoutGroup>().spacing = 6;
-            var week = wk.gameObject.AddComponent<DailyWeek>();
-            week.Number = Text(Node("Number", wk), "5", Fonts.Display, 150, UiRole.Accent, TextAlignmentOptions.Center);
-            week.Number.lineSpacing = -30;
-            week.Caption = Text(Node("Caption", wk), GameText.StreakDays, Fonts.Body, 40, UiRole.TextMuted, TextAlignmentOptions.Center);
-            var days = Node("Days", wk);
-            Prefer(days, 740, 140);
-            var dh = days.gameObject.AddComponent<HorizontalLayoutGroup>();
-            dh.spacing = 10;
-            dh.padding = new RectOffset(0, 0, 18, 0);
-            dh.childAlignment = TextAnchor.UpperCenter;
-            dh.childControlWidth = dh.childControlHeight = true;
-            dh.childForceExpandWidth = dh.childForceExpandHeight = false;
-            week.Days = new DailyWeek.Day[7];
-            for (int i = 0; i < 7; i++)
-            {
-                var d = Node("Day" + (i + 1), days);
-                Prefer(d, 96, 130);
-                var disc = Box(Node("Disc", d), 4, 0, 88, 88);
-                var ring = Pill(Stretch(Node("Ring", disc)), "Common/ui_pill_line", 44);
-                var fill = Img(Stretch(Node("Fill", disc), 4), "Common/circle");
-                fill.transform.SetAsFirstSibling();
-                var ic = Img(At(Node("Icon", disc), Vector2.zero, new Vector2(46, 46)), "Icons/ic_streak");
-                ic.preserveAspect = true;
-                var lab = Text(Box(Node("Label", d), 0, 92, 96, 40), "T2", Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center);
-                week.Days[i] = new DailyWeek.Day { Disc = fill, Ring = ring, Icon = ic, Label = lab };
-            }
-            week.Tick = ArtPaths.Sprite("Icons/ic_check");
-            week.Saver = ArtPaths.Sprite("Icons/ic_streak");
-            view.Week = week;
+            // daily streak block: locked design E "Hồ đầy dần" (owner 2026-12-08, locked.md L49)
+            var pd = Node("Pond", card);
+            pd.SetSiblingIndex(at);
+            Prefer(pd, PondW, 650);
+            view.Pond = Pond(pd, leader, fry);
 
             // settings block
             var st = Node("Settings", card);
@@ -425,6 +485,7 @@ namespace KoiPath.EditorTools
             st.GetComponent<VerticalLayoutGroup>().spacing = 18;
             var panel = st.gameObject.AddComponent<SettingsPanel>();
             panel.Sound = Switch(st, "Sound", GameText.Sound);
+            panel.Music = Switch(st, "Music", GameText.Music);
             panel.Vibration = Switch(st, "Vibration", GameText.Vibration);
             panel.Motion = Switch(st, "Motion", GameText.MotionFx);
             panel.Tips = Switch(st, "Tips", GameText.TipsSetting);
@@ -441,7 +502,51 @@ namespace KoiPath.EditorTools
             panel.LanguageValue = Text(Stretch(Node("Text", chip)), "Tiếng Việt", Fonts.Body, 36, UiRole.Accent, TextAlignmentOptions.Center);
             panel.Saved = Text(Node("Saved", st), GameText.SavedHere, Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center);
             view.Settings = panel;
+
+            // the shop rows sit under the golden lotus count (the sheet's chip row)
+            view.Shop = Shop(card, view.Chip.transform.GetSiblingIndex() + 1);
             return root.gameObject;
+        }
+
+        /// <summary>
+        /// Golden lotus shop pack list (owner 2026-12-10): up to <see cref="HintShop.MaxPacks"/> glass rows, each with the
+        /// hint icon, "+N hints" over a status line, and a lilac buy button priced in golden lotus.
+        /// </summary>
+        static LotusShop Shop(RectTransform card, int index)
+        {
+            var sh = Node("Shop", card);
+            sh.SetSiblingIndex(index);
+            Column(sh, 0, 0, 0, 0);
+            sh.GetComponent<VerticalLayoutGroup>().spacing = 18;
+            var shop = sh.gameObject.AddComponent<LotusShop>();
+            shop.LotusIcon = ArtPaths.Sprite("Icons/ic_lotus");
+            shop.Rows = new LotusShop.Row[KoiPath.Core.HintShop.MaxPacks];
+            for (int i = 0; i < shop.Rows.Length; i++)
+            {
+                var row = Node("Pack" + (i + 1), sh);
+                Prefer(row, 740, 132);
+                Role(Pill(Stretch(Node("Back", row)), "Common/ui_pill", 66), UiRole.Surface);
+                Role(Pill(Stretch(Node("Line", row)), "Common/ui_pill_line", 66), UiRole.GlassLine);
+                var icon = Role(Img(Box(Node("Icon", row), 30, 30, 72, 72), "Icons/ic_hint"), UiRole.Accent);
+                icon.preserveAspect = true;
+                var texts = Box(Node("Texts", row), 120, 0, 340, 132);
+                var v = texts.gameObject.AddComponent<VerticalLayoutGroup>();
+                v.childAlignment = TextAnchor.MiddleLeft;
+                v.childControlWidth = v.childControlHeight = true;
+                v.childForceExpandWidth = v.childForceExpandHeight = false;
+                v.spacing = -4;
+                var amount = Text(Node("Amount", texts), "+3 hints", Fonts.Display, 50, UiRole.Text, TextAlignmentOptions.Left);
+                var note = Text(Node("Note", texts), GameText.ShopOncePerDay, Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Left);
+                var buy = SheetButton(row, "Buy", 250, 104, 48, false, "Icons/ic_lotus");
+                var brt = (RectTransform)buy.transform;
+                brt.anchorMin = brt.anchorMax = new Vector2(1, 0.5f);
+                brt.pivot = new Vector2(1, 0.5f);
+                brt.anchoredPosition = new Vector2(-14, 0);
+                buy.Fade = buy.gameObject.AddComponent<CanvasGroup>();
+                shop.Rows[i] = new LotusShop.Row { Root = row.gameObject, Amount = amount, Note = note, Buy = buy };
+            }
+            sh.gameObject.SetActive(false);
+            return shop;
         }
 
         static SettingsPanel.Switch Switch(RectTransform parent, string name, string label)

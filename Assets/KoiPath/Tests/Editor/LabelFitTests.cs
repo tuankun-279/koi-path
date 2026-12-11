@@ -23,13 +23,16 @@ namespace KoiPath.Tests
         // Label path suffix -> GameText keys that can be shown there.
         static readonly (string path, string keys)[] Slots =
         {
-            ("Sheet/Card/Title", "Paused,OutOfPearls,Stuck,DailyTitle,Settings,ResetTitle,NoHints"),
-            ("Card/Primary/Content/Label", "PlayToday,PlayAgain,Done,Keep,Resume,Undo,KeepPlaying"),
+            ("Sheet/Card/Title", "Paused,OutOfPearls,Stuck,DailyTitle,Settings,ResetTitle,NoHints,ShopTitle"),
+            ("Card/Primary/Content/Label", "PlayToday,PlayAgain,Done,Keep,Resume,Undo,WatchAdHint,UndoAd"),
+            ("Card/Trade/Content/Label", "TradeLotus,TradeLotusShort,ShopOpen"),
+            ("Shop/Pack1/Texts/Amount", "ShopPackOne,ShopPack"), ("Shop/Pack1/Texts/Note", "ShopOncePerDay,ShopNeed,ShopNoRoom,ShopFull,ShopPackDaily,ShopDailyCap"),
+            ("Music/Label", "Music"),
             ("Card/Row/Left/Content/Label", "Restart"),
             ("Card/Row/Right/Content/Label", "Quit,HintCount"),
-            ("Card/Wide/Content/Label", "ResetAll,PlayDaily"),
-            ("Card/Link/Label", "Close,ResetProgress,Settings,Home"),
-            ("Week/Caption", "StreakDays"),
+            ("Card/Wide/Content/Label", "ResetAll,PlayDaily,WatchAdStreak,RestartHint,ShopAdFree,ShopAdNone,ShopBonus"),
+            ("Card/Link/Label", "Close,ResetProgress,Settings,Home,KeepPlaying"),
+            ("Pond/Tank/Chip/Caption", "StreakDays"),
             ("Days/Day1/Label", "Mon,Tue,Wed,Thu,Fri,Sat,Sun"),
             ("Sound/Label", "Sound"), ("Vibration/Label", "Vibration"), ("Motion/Label", "MotionFx"),
             ("Tips/Label", "TipsSetting"), ("Language/Label", "Language"),
@@ -41,7 +44,7 @@ namespace KoiPath.Tests
             ("Toast/Text", "ToastUndoLife,ToastUndo,ToastFreeHint,ToastStuckUndo,ToastFreezeUsed"),
             ("LevelChip/Title", "Level,Daily"), ("LevelChip/Chapter", "Chapter,DailyStreak"),
             ("Tools/UndoLabel", "Undo"), ("Tools/HintLabel", "Hint"), ("Tools/RestartLabel", "Restart"),
-            ("Result/Title", "Great"), ("Result/Sub", "LevelDone,DailyDone,DailyStreakLong"),
+            ("Result/Title", "Great,DailyDone"), ("Result/Sub", "LevelDone,DailyDone,DailyStreakLong"),
             ("Reward/Title", "NewLotus,HintsGift"), ("Reward/Line", "LotusCount,DailyHint"),
             ("Result/Next/Content/Label", "Next,SeeStreak"), ("Result/Replay/Content/Label", "Restart"),
             ("Result/Home/Content/Label", "Home"),
@@ -53,7 +56,10 @@ namespace KoiPath.Tests
             { "Chapter", new object[] { 99 } }, { "Level", new object[] { 9999 } }, { "LevelDone", new object[] { 9999 } },
             { "LotusCount", new object[] { 998, 999, "#fff" } }, { "Days", new object[] { 999 } },
             { "DailyStreak", new object[] { 999 } }, { "DailyStreakLong", new object[] { 999 } },
-            { "Combo", new object[] { 9 } }, { "HintCount", new object[] { 99 } }, { "ToastFreezeUsed", new object[] { 2 } },
+            { "Combo", new object[] { 9 } }, { "WatchAdStreak", new object[] { 999 } }, { "HintCount", new object[] { 99 } },
+            { "TradeLotus", new object[] { 99 } }, { "TradeLotusShort", new object[] { 999, 99 } }, { "ToastFreezeUsed", new object[] { 2 } },
+            { "ShopOpen", new object[] { 999 } }, { "ShopPack", new object[] { 10 } }, { "ShopNeed", new object[] { 99 } },
+            { "ShopNoRoom", new object[] { 9 } }, { "ShopAdFree", new object[] { 9 } }, { "ShopBonus", new object[] { 2 } },
         };
 
         [SetUp]

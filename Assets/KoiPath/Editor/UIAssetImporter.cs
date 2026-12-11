@@ -29,6 +29,40 @@ namespace KoiPath.EditorTools
                 { "ui_pill", 69 }, { "ui_pill_line", 69 }, { "board_inner", 140 }, { "vignette", 190 }, { "ui_shadow", 140 },
             };
 
+        /// <summary>
+        /// Sound effects (Assets/KoiPath/Audio): mono, Vorbis quality 0.7, decompressed on load and preloaded, so a tap
+        /// plays with no delay and no decoding during play. Short clips, so the memory cost is small.
+        /// </summary>
+        void OnPreprocessAudio()
+        {
+            string path = assetPath.Replace('\\', '/');
+            if (!path.StartsWith(BoardPrefabBuilder.AudioFolder + "/")) return;
+            if (!(assetImporter is AudioImporter ai)) return;
+            if (path.StartsWith(BoardPrefabBuilder.MusicFolder + "/"))
+            {
+                // background music (owner 2026-12-10): stereo, streamed from disk so the minute-long loop costs little memory
+                ai.forceToMono = false;
+                ai.loadInBackground = true;
+                var m = ai.defaultSampleSettings;
+                m.loadType = AudioClipLoadType.Streaming;
+                m.compressionFormat = AudioCompressionFormat.Vorbis;
+                m.quality = 0.5f;
+                m.preloadAudioData = false;
+                m.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+                ai.defaultSampleSettings = m;
+                return;
+            }
+            ai.forceToMono = true;
+            ai.loadInBackground = false;
+            var s = ai.defaultSampleSettings;
+            s.loadType = AudioClipLoadType.DecompressOnLoad;
+            s.compressionFormat = AudioCompressionFormat.Vorbis;
+            s.quality = 0.7f;
+            s.preloadAudioData = true;
+            s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+            ai.defaultSampleSettings = s;
+        }
+
         void OnPreprocessTexture()
         {
             string path = assetPath.Replace('\\', '/');

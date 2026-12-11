@@ -17,6 +17,8 @@ namespace KoiPath.UI
     {
         public PlayController Game;
         public TMP_Text Streak, Stars, Lotus;
+        [Tooltip("The golden lotus chip: opens the lotus shop (owner 2026-12-10).")]
+        public Button LotusButton;
         public TMP_Text PlaySub;
         public Button PlayButton;
         public TMP_Text Chapter, ChapterCount;
@@ -33,7 +35,7 @@ namespace KoiPath.UI
         public Button DailyTile, SettingsTile;
         public TMP_Text DailyLabel;
 
-        public event Action PlayRequested, DailyRequested, SettingsRequested;
+        public event Action PlayRequested, DailyRequested, SettingsRequested, LotusRequested;
 
         const float SheetClosed = 630f;
         float _sheet = SheetClosed, _sheetTo = SheetClosed, _sheetY0;
@@ -48,6 +50,7 @@ namespace KoiPath.UI
             Peek.onClick.AddListener(() => SetSheet(_sheetTo > 0));
             DailyTile.onClick.AddListener(() => DailyRequested?.Invoke());
             SettingsTile.onClick.AddListener(() => SettingsRequested?.Invoke());
+            if (LotusButton != null) LotusButton.onClick.AddListener(() => LotusRequested?.Invoke());
             var scrim = SheetScrim.GetComponent<Button>();
             if (scrim != null) scrim.onClick.AddListener(() => SetSheet(false));
             _sheetY0 = Sheet.anchoredPosition.y;

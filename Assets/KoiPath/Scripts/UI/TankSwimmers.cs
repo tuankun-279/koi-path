@@ -22,6 +22,8 @@ namespace KoiPath.UI
             public float Ax, Ay, Fx, Fy, Px, Py, Cx, Cy;   // loop: centre + (ax sin(fx t + px) + cx, ay sin(fy t + py) + cy)
             public float Rx, Ry, Dir;                      // orbit: centre + (rx cos(dir t + px), ry sin(dir t + px))
             public float Lag;
+            /// <summary>Draw this school's leader with the fry sprite (a lone fry, daily pond).</summary>
+            public bool Small;
         }
 
         public KoiPiece LeaderPrefab, FryPrefab;
@@ -53,9 +55,10 @@ namespace KoiPath.UI
                 for (int i = 0; i <= d.Fry; i++)
                 {
                     bool leader = i == 0;
-                    var p = Instantiate(leader ? LeaderPrefab : FryPrefab, Host);
+                    bool big = leader && !d.Small;
+                    var p = Instantiate(big ? LeaderPrefab : FryPrefab, Host);
                     // the prefabs carry the board sprite scale (0.84 leader, 0.92 fry); mockup uses s and s * 1.1
-                    float k = leader ? Scale / 0.84f : Scale * 1.1f / 0.92f;
+                    float k = big ? Scale / 0.84f : Scale * 1.1f / 0.92f;
                     p.Rect.localScale = new Vector3(k, k, 1);
                     p.Setup(colour, i * 0.31f + d.Group);
                     if (p.Cue != null) p.Cue.gameObject.SetActive(false);
@@ -65,7 +68,22 @@ namespace KoiPath.UI
                 for (int i = l.Pieces.Count - 1; i >= 0; i--) l.Pieces[i].transform.SetAsLastSibling();
                 _live.Add(l);
             }
-            Themes.Changed += Recolour;
+            if (!_hooked) { _hooked = true; Themes.Changed += Recolour; }
+        }
+
+        bool _hooked;
+
+        /// <summary>Replace the schools (the daily pond grows with the streak); the pieces are rebuilt on the next tick.</summary>
+        public void SetSchools(School[] schools)
+        {
+            foreach (var l in _live)
+                foreach (var p in l.Pieces)
+                    if (p == null) continue;
+                    else if (Application.isPlaying) Destroy(p.gameObject);
+                    else DestroyImmediate(p.gameObject);   // edit-mode tools (BoardCapture) refill the pond
+            _live.Clear();
+            _last = -1;
+            Schools = schools ?? new School[0];
         }
 
         void OnDestroy() => Themes.Changed -= Recolour;

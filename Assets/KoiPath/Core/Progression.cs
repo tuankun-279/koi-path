@@ -7,13 +7,15 @@ namespace KoiPath.Core
     {
         public int Stars;
         public bool FirstClear;
-        /// <summary>Hints from a win streak of 3 or 5 (0 or 1).</summary>
+        /// <summary>Hints from a win streak of 3 or 5 (Remote Config hint_win_row, default 0; less when the hint cap is reached).</summary>
         public int StreakHints;
         public int WinRow;
         /// <summary>Last level of a chapter cleared for the first time: +CHAPTER_GIFT_HINTS hints.</summary>
         public bool ChapterGift;
         public int ChapterGiftHints;
         public int LotusGained;
+        /// <summary>The golden lotus of this win was doubled by a rewarded ad (owner 2026-12-08), at most once.</summary>
+        public bool LotusDoubled;
         public int TierBefore, TierAfter;
         public bool NextIsRest;
     }
@@ -44,15 +46,14 @@ namespace KoiPath.Core
             s.LossRow = 0;
             s.WinRow++;
             o.WinRow = s.WinRow;
-            if (System.Array.IndexOf(WinRowHintAt, s.WinRow) >= 0) { s.Hints++; o.StreakHints = 1; }
+            if (System.Array.IndexOf(WinRowHintAt, s.WinRow) >= 0) o.StreakHints = HintRules.Current.Add(s, HintRules.Current.WinRow);
             bool nest = Levels.IsChapterEnd(n) && s.Lvl <= n;
             s.Lvl = System.Math.Max(s.Lvl, n + 1);
             if (nest)
             {
                 s.Nests++;
-                s.Hints += ChapterGiftHints;
                 o.ChapterGift = true;
-                o.ChapterGiftHints = ChapterGiftHints;
+                o.ChapterGiftHints = HintRules.Current.Add(s, ChapterGiftHints);
             }
             if (o.FirstClear) { s.Lotus += LotusPerFirstClear; o.LotusGained = LotusPerFirstClear; }
             o.TierAfter = Adaptive.TierIndex(Adaptive.Skill10(s.R));
