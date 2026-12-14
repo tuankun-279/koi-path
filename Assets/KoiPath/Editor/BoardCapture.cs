@@ -591,6 +591,67 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>
+        /// Owner rule 2026-12-14 (a school never blocks itself), on the reported board: level 14 at difficulty 6, the two
+        /// turntables flipped by the schools that pass them first, then the path preview of the 4-long school whose way
+        /// out runs over its own tail, and two frames of its swim. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchSelfBlock -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchSelfBlock()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureSelfBlock(dir); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureSelfBlock(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Loc.Persist = false;
+            GameText.Register();
+            Loc.Set("vi");
+            foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+            Themes.Set(ctrl.Light);
+            const double rating = 3.45;   // difficulty 6 at level 14, the reported board
+            var save = new SaveData { Lvl = 14, R = rating, Hints = 3 };
+            foreach (var k in new[] { "tile", "canal" }) save.Tips[k] = 9;
+            ctrl.Boot(save);
+            app.PlayScreen.SetActive(true);
+            app.Home.gameObject.SetActive(false);
+            var flow = ctrl.Flow;
+            double t = 0;
+            flow.StartMain(14, t);
+            Run(ctrl, ref t, 2.0);
+            var s = flow.Session;
+            var lv = s.Level;
+            int school = lv.Fams.FindIndex(f => f.Cells[0] == Board.Cell(3, 3) && f.Dir == 0 && f.Cells.Length == 4);
+            if (school < 0) throw new Exception("level 14 at d6 has no 4-long school at (3,3)");
+            // the schools that pass the turntables at (6,5) and (6,2) first
+            foreach (int table in new[] { Board.Cell(6, 5), Board.Cell(6, 2) })
+            {
+                int g = -1;
+                for (int i = 0; i < lv.Fams.Count && g < 0; i++)
+                    if (i != school && s.StateOf(i) == GroupState.Idle && s.TraceOf(i).Clear && s.TraceOf(i).Cells.Contains(table)) g = i;
+                if (g < 0) throw new Exception("no school passes " + table);
+                flow.TapGroup(g, t);
+                Run(ctrl, ref t, 2.5);
+            }
+            ctrl.Board.SetActive(school);
+            Run(ctrl, ref t, 0.3);
+            Shot(cam, dir, "noself_vi_preview_1080x1920");
+            flow.TapGroup(school, t);
+            Run(ctrl, ref t, 0.22);
+            Shot(cam, dir, "noself_vi_swim1_1080x1920");
+            Run(ctrl, ref t, 0.14);
+            Shot(cam, dir, "noself_vi_swim2_1080x1920");
+            Run(ctrl, ref t, 2.0);
+            Shot(cam, dir, "noself_vi_after_1080x1920");
+            Debug.Log("[KoiPath] Self-block captures written to " + dir);
+        }
+
+        /// <summary>
         /// The daily sheet with the month pond (locked design E), light theme, today not played yet: streaks 0, 6, 15
         /// and 30 in Vietnamese and 15 in English, at 1080 x 1920 and 720 x 1600.
         /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchDailyPond -captureOut &lt;dir&gt;</c>.

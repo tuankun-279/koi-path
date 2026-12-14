@@ -101,8 +101,8 @@ namespace KoiPath.Game
             return o;
         }
 
-        /// <summary>The path a group would take now (also for the hold preview).</summary>
-        public TraceResult TraceOf(int g) => Rules.Trace(Level.Water, _mk, OccArr(), Level.Fams[g]);
+        /// <summary>The path a group would take now (also for the hold preview). Its own body never blocks it (owner 2026-12-14).</summary>
+        public TraceResult TraceOf(int g) => Rules.Trace(Level.Water, _mk, OccArr(), Level.Fams[g], g);
 
         /// <summary>Tap a group. Returns false when the tap is ignored.</summary>
         public bool Tap(int g, double now)
@@ -158,7 +158,7 @@ namespace KoiPath.Game
             {
                 if (_state[i] != GroupState.Idle) continue;
                 any = true;
-                Rules.Trace(Level.Water, _mk, occ, Level.Fams[i], _probe);
+                Rules.Trace(Level.Water, _mk, occ, Level.Fams[i], _probe, i);
                 if (_probe.Clear) return false;
             }
             return any;

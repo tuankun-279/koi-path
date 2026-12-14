@@ -57,9 +57,14 @@ namespace KoiPath.Core
     {
         /// <summary>
         /// Trace from the leader: step; off board = clear; a canal cell sets the heading (never blocks); a turntable
-        /// reflects; any idle group cell (also its own body) blocks; more than N*4 steps is a loop.
+        /// reflects; an idle cell of another group blocks; more than N*4 steps is a loop.
+        /// <para>Own body: the owner's rule of 2026-12-14 says a school never blocks itself, wherever its own cells are
+        /// (the body follows the head, so they are empty by then). Pass the moving group as <paramref name="self"/> for
+        /// that. With <paramref name="self"/> = -1 any idle cell blocks, also its own body: the HTML5 reference rule,
+        /// still used by the generator so the levels stay those of the reference (a level solvable with the strict rule
+        /// is solvable with the new one: every move of its solution has the same path).</para>
         /// </summary>
-        public static void Trace(int[] water, int[] mk, int[] occ, Fam f, TraceResult r)
+        public static void Trace(int[] water, int[] mk, int[] occ, Fam f, TraceResult r, int self = -1)
         {
             r.Reset();
             int x = Board.X(f.Cells[0]), y = Board.Y(f.Cells[0]), d = f.Dir;
@@ -72,15 +77,15 @@ namespace KoiPath.Core
                 r.Cells.Add(c);
                 if (water[c] >= 0) { d = water[c]; continue; }
                 if (mk[c] >= 0) { d = Board.Reflect(mk[c], d); continue; }
-                if (occ[c] >= 0) { r.Block = c; return; }
+                if (occ[c] >= 0 && occ[c] != self) { r.Block = c; return; }
             }
             r.Loop = true;
         }
 
-        public static TraceResult Trace(int[] water, int[] mk, int[] occ, Fam f)
+        public static TraceResult Trace(int[] water, int[] mk, int[] occ, Fam f, int self = -1)
         {
             var r = new TraceResult();
-            Trace(water, mk, occ, f, r);
+            Trace(water, mk, occ, f, r, self);
             return r;
         }
 

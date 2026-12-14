@@ -196,7 +196,8 @@ namespace KoiPath.Core
                 var lv = Build(cfg, R);
                 if (lv.Fams.Count < cfg.Fams) continue;
                 if (kind == null && !BandsOk(lv)) continue;
-                var sol = Solver.Solve(lv, BoardState.From(lv), Solver.MakeBudget);
+                // the reference rule (own body blocks), so the levels stay those of the HTML5 reference
+                var sol = Solver.Solve(lv, BoardState.From(lv), Solver.MakeBudget, ownBodyBlocks: true);
                 if (sol.Order == null || sol.Loop) continue;
                 int w = 0, m = 0;
                 foreach (var o in sol.Order) { if (o.Water) w++; if (o.Mir != 0) m++; }

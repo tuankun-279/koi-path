@@ -38,18 +38,24 @@ namespace KoiPath.Core
         readonly char[] _key;
         int _b;
         bool _loop;
+        readonly bool _ownBodyBlocks;
 
-        Solver(LevelData lv, BoardState st0, int budget)
+        Solver(LevelData lv, BoardState st0, int budget, bool ownBodyBlocks)
         {
+            _ownBodyBlocks = ownBodyBlocks;
             _lv = lv;
             _st = st0.Clone();
             _b = budget;
             _key = new char[lv.Fams.Count + Board.N];
         }
 
-        public static SolveResult Solve(LevelData lv, BoardState st0, int budget = 30000)
+        /// <summary>
+        /// Searches an order that clears the board. The game's rule (owner 2026-12-14): a school never blocks itself.
+        /// <paramref name="ownBodyBlocks"/> = true is the HTML5 reference rule, for the generator and the parity tests.
+        /// </summary>
+        public static SolveResult Solve(LevelData lv, BoardState st0, int budget = 30000, bool ownBodyBlocks = false)
         {
-            var s = new Solver(lv, st0, budget > 0 ? budget : 30000);
+            var s = new Solver(lv, st0, budget > 0 ? budget : 30000, ownBodyBlocks);
             bool ok = s.Dfs();
             return new SolveResult { Order = ok ? s._order : null, Loop = s._loop, Out = s._b < 0 };
         }
@@ -72,7 +78,7 @@ namespace KoiPath.Core
             for (int i = 0; i < _lv.Fams.Count; i++)
             {
                 if (_st.Alive[i] == 0) continue;
-                Rules.Trace(_lv.Water, _st.Mk, _st.Occ, _lv.Fams[i], t);
+                Rules.Trace(_lv.Water, _st.Mk, _st.Occ, _lv.Fams[i], t, _ownBodyBlocks ? -1 : i);
                 if (t.Loop) _loop = true;
                 if (!t.Clear) continue;
                 Rules.FlipsOf(_st.Mk, t, fl);

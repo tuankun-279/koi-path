@@ -171,7 +171,8 @@ namespace KoiPath.Tests
                 Assert.AreEqual(exp["loop"] != null && (bool)exp["loop"], t.Loop, tc + " loop");
             }
 
-            AssertSolve(c["solve"], Solver.Solve(lv, BoardState.From(lv), Solver.HintBudget), ctx);
+            // the reference rule: own body blocks (the game drops it since 2026-12-14, see Rules.Trace)
+            AssertSolve(c["solve"], Solver.Solve(lv, BoardState.From(lv), Solver.HintBudget, ownBodyBlocks: true), ctx);
 
             var sr = Generator.StuckRate(lv, Generator.StuckRuns, new XorShiftRng((long)c["stuckRateSeed"]));
             Assert.AreEqual(D(c["stuckRate"]["rate"]), sr.Rate, ctx + " stuck rate");
@@ -184,7 +185,7 @@ namespace KoiPath.Tests
                 var tr = Rules.Trace(lv.Water, s2.Mk, s2.Occ, lv.Fams[first]);
                 Rules.Apply(lv, s2, first, tr);
                 CollectionAssert.AreEqual(Ints(a["mk"]), s2.Mk, ctx + " after mk");
-                AssertSolve(a["solve"], Solver.Solve(lv, s2, Solver.HintBudget), ctx + " after");
+                AssertSolve(a["solve"], Solver.Solve(lv, s2, Solver.HintBudget, ownBodyBlocks: true), ctx + " after");
             }
         }
 
