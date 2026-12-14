@@ -78,8 +78,9 @@ namespace KoiPath.Tests
         [Test]
         public void Level14_AfterTheTurntableFlips_TheSchoolCanStillLeave()
         {
-            // the board of the report: level 14 at difficulty 6; the school that goes first through (6,2) flips it
-            var lv = Levels.Generate(14, 3.45);
+            // the board of the report: level 14 at difficulty 6 from the reference generator (the closed-test build, before
+            // the eased generator of 2026-12-14); the school that goes first through (6,2) flips it
+            var lv = Generator.Make(Levels.Seed(14), 6, null);
             int j = lv.Fams.FindIndex(f => f.Cells[0] == C(3, 3) && f.Dir == 0 && f.Cells.Length == 4);
             Assume.That(j >= 0, "level 14 at d6 has the reported school");
             var s = new PlaySession(lv, 14, PlayMode.Main, null);

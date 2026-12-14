@@ -65,5 +65,21 @@ namespace KoiPath.Core
                 MinM = 2 + d / 3,
             };
         }
+
+        /// <summary>
+        /// Stuck-rate band of the eased generator (PO review 2026-12-14): the share of uniformly random tap orders that
+        /// end stuck, measured with the game's rule. Low for the first difficulties (closed testers got stuck on early
+        /// levels about as often as on hard ones), then rising gently to about today's level at difficulty 10.
+        /// </summary>
+        public static (double Lo, double Hi) EasedBand(int d, string kind)
+        {
+            if (kind != null) return (0, 0.04);
+            int k = d < 0 ? 0 : d > 10 ? 10 : d;
+            return (EasedLo[k], EasedHi[k]);
+        }
+
+        // Lo above 0 keeps a little order puzzle even at difficulty 0 (with Lo 0 every early board was order-free)
+        static readonly double[] EasedLo = { 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.10, 0.12, 0.14, 0.16 };
+        static readonly double[] EasedHi = { 0.08, 0.08, 0.09, 0.12, 0.15, 0.18, 0.21, 0.24, 0.27, 0.30, 0.33 };
     }
 }

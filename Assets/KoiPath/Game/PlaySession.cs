@@ -210,6 +210,28 @@ namespace KoiPath.Game
             return true;
         }
 
+        /// <summary>Some turntable is not at the level's start position.</summary>
+        public bool TurntablesMoved
+        {
+            get { for (int c = 0; c < _mk.Length; c++) if (_mk[c] != Level.Mk[c]) return true; return false; }
+        }
+
+        /// <summary>
+        /// Turn every turntable back to the level's start position; the schools stay where they are (stuck sheet, PO
+        /// review 2026-12-14). Not a move: the undo history is kept, so a later undo still steps back one tap. Returns
+        /// false when not allowed now (finished, a school still swims, or nothing to reset).
+        /// </summary>
+        public bool ResetTurntables(double now)
+        {
+            if (Done || AnySwimming || !TurntablesMoved) return false;
+            ClearHint();
+            Array.Copy(Level.Mk, _mk, _mk.Length);
+            Emit(new GameEvent { Kind = GameEventKind.TurntablesReset });
+            Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_tables_reset" });
+            if (IsStuck()) After(now, Timing.StuckDelay, FireStuck);
+            return true;
+        }
+
         /// <summary>First move of the real solver from the current board (budget 40000), or -1 when the board is stuck.</summary>
         public int SolveFirstMove()
         {

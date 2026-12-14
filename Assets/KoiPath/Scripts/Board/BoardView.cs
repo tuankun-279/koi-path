@@ -332,6 +332,7 @@ namespace KoiPath.UI
                 case GameEventKind.Blocked:
                     Blocked(e.Group);
                     break;
+                case GameEventKind.TurntablesReset:
                 case GameEventKind.Undone:
                     for (int g = 0; g < _schools.Count; g++)
                         if (_s.StateOf(g) == GroupState.Idle) Rest(g);

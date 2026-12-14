@@ -18,6 +18,8 @@ namespace KoiPath.Core
     {
         public const int MaxTries = 400;
         public const int StuckRuns = 48;
+        /// <summary>Random plays per try in the eased generator (more runs: its bands are narrow and low).</summary>
+        public const int EasedStuckRuns = 96;
 
         const int Cols = Board.Cols, Rows = Board.Rows, N = Board.N;
 
@@ -151,8 +153,11 @@ namespace KoiPath.Core
             return true;
         }
 
-        /// <summary>Random play: share of runs that end stuck (no group can leave). Also reports loops.</summary>
-        public static StuckRateResult StuckRate(LevelData lv, int runs, XorShiftRng R)
+        /// <summary>
+        /// Random play: share of runs that end stuck (no group can leave). Also reports loops.
+        /// <paramref name="ownBodyBlocks"/> true is the reference rule; false is the game's rule since 2026-12-14.
+        /// </summary>
+        public static StuckRateResult StuckRate(LevelData lv, int runs, XorShiftRng R, bool ownBodyBlocks = true)
         {
             int stuck = 0;
             bool loop = false;
@@ -169,7 +174,7 @@ namespace KoiPath.Core
                         if (st.Alive[i] == 0) continue;
                         if (pool.Count <= free.Count) pool.Add(new TraceResult());
                         var t = pool[free.Count];
-                        Rules.Trace(lv.Water, st.Mk, st.Occ, lv.Fams[i], t);
+                        Rules.Trace(lv.Water, st.Mk, st.Occ, lv.Fams[i], t, ownBodyBlocks ? -1 : i);
                         if (t.Loop) loop = true;
                         if (t.Clear) free.Add((i, t));
                     }
@@ -184,10 +189,15 @@ namespace KoiPath.Core
         /// <summary>
         /// Make one level: try seeds until every check passes, else return the closest one seen (or null).
         /// <paramref name="seed"/> is a JS number (level <c>n*131+7</c> or a daily <c>yyyymmdd</c>).
+        /// <paramref name="eased"/> false is the HTML5 reference (golden tests). True is what the game uses since the
+        /// PO review of 2026-12-14: the stuck rate is measured with the game's rule (a school never blocks itself),
+        /// with more random plays, against the lower <see cref="Recipe.EasedBand"/>, so early levels forgive most tap
+        /// orders. Everything else (boards tried, solver check, seeds) is the same, so levels stay fixed per seed.
         /// </summary>
-        public static LevelData Make(long seed, int d, string kind, int maxTries = MaxTries)
+        public static LevelData Make(long seed, int d, string kind, int maxTries = MaxTries, bool eased = false)
         {
             var cfg = Recipe.For(d, kind);
+            if (eased) (cfg.Lo, cfg.Hi) = Recipe.EasedBand(d, kind);
             LevelData best = null;
             double bestErr = 1e9;
             for (int t = 0; t < maxTries; t++)
@@ -202,9 +212,12 @@ namespace KoiPath.Core
                 int w = 0, m = 0;
                 foreach (var o in sol.Order) { if (o.Water) w++; if (o.Mir != 0) m++; }
                 if (w < cfg.MinW || m < cfg.MinM) continue;
-                var sr = StuckRate(lv, StuckRuns, new XorShiftRng(seed + t));
+                var sr = eased ? StuckRate(lv, EasedStuckRuns, new XorShiftRng(seed + t), ownBodyBlocks: false)
+                    : StuckRate(lv, StuckRuns, new XorShiftRng(seed + t));
                 if (sr.Loop) continue;
                 double err = sr.Rate < cfg.Lo ? cfg.Lo - sr.Rate : sr.Rate > cfg.Hi ? sr.Rate - cfg.Hi : 0;
+                // eased: when no try lands in the band, prefer a board a little above it to an order-free one
+                if (eased && sr.Rate < cfg.Lo) err *= 2;
                 lv.Stuck = sr.Rate;
                 lv.D = d;
                 lv.Sol = new int[sol.Order.Count];
