@@ -69,6 +69,8 @@ namespace KoiPath.UI
             Game.Result.WinIntercept = OnWin;
             Game.Event += OnEvent;
             Game.Stepped += Tick;
+            // updates install or ask only on the home screen, never over a level, a result or an ad
+            AppUpdates.Busy = () => Home == null || !Home.gameObject.activeSelf || InterstitialAds.Showing || RewardedAds.Showing;
         }
 
         void Tick(float now)

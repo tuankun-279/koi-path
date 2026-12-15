@@ -497,7 +497,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e4a714fd84ba1e4aa52b2e0a4077ad3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxWait: 3
   MinShow: 0.6
   FadeTime: 0.25
   Group: {fileID: 6836325309365422653}

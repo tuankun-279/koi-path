@@ -10,11 +10,19 @@ namespace KoiPath.Game
     /// Google's consent form (UMP) at start-up, then the Mobile Ads SDK. The form shows only where the law asks for it
     /// (the published "Koi Path Puzzle GDPR consent" message). <see cref="Answered"/> fires once the player has answered
     /// (or the check failed); analytics and crash reports start only then (release setup: consent before analytics).
+    /// The form opens only behind the launch screen: when it is ready after <see cref="CloseLaunch"/> it waits for the
+    /// next launch, with no ads and no analytics until then.
     /// The SDK starts only if <c>CanRequestAds</c> is true; no ad is requested before that.
     /// </summary>
     public static class AdConsent
     {
-        static bool _initStarted, _answered, _sdkStarted;
+        static bool _initStarted, _answered, _sdkStarted, _launchClosed;
+
+        /// <summary>The form is on screen (the launch wait stops counting).</summary>
+        public static bool FormOpen { get; private set; }
+
+        /// <summary>Play has started: no form opens any more in this session.</summary>
+        public static void CloseLaunch() => _launchClosed = true;
 
         /// <summary>The consent step is over (answered, not needed, or failed).</summary>
         public static bool IsAnswered => _answered;
@@ -68,11 +76,21 @@ namespace KoiPath.Game
                         Answer();
                         return;
                     }
-                    ConsentForm.LoadAndShowConsentFormIfRequired(formError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
+                    if (ConsentInformation.ConsentStatus != ConsentStatus.Required) { Done(null); return; }
+                    ConsentForm.Load((form, loadError) => MobileAdsEventExecutor.ExecuteInUpdate(() =>
                     {
-                        if (formError != null) Debug.LogWarning("[Ads] consent form failed: " + formError.Message);
-                        else Debug.Log("[Ads] consent step done, status=" + ConsentInformation.ConsentStatus + ", canRequestAds=" + ConsentInformation.CanRequestAds());
-                        Answer();
+                        if (loadError != null || form == null) { Done(loadError); return; }
+                        if (_launchClosed)
+                        {
+                            Debug.Log("[Ads] consent form ready after play started: shown at the next launch");
+                            return;
+                        }
+                        FormOpen = true;
+                        form.Show(formError => MobileAdsEventExecutor.ExecuteInUpdate(() =>
+                        {
+                            FormOpen = false;
+                            Done(formError);
+                        }));
                     }));
                 }));
             }
@@ -82,6 +100,13 @@ namespace KoiPath.Game
                 Answer();
             }
 #endif
+        }
+
+        static void Done(FormError error)
+        {
+            if (error != null) Debug.LogWarning("[Ads] consent form failed: " + error.Message);
+            else Debug.Log("[Ads] consent step done, status=" + ConsentInformation.ConsentStatus + ", canRequestAds=" + ConsentInformation.CanRequestAds());
+            Answer();
         }
 
         static void Answer()

@@ -51,7 +51,15 @@ namespace KoiPath.Tests
             Assert.IsNotNull(gate, "run Tools/KoiPath/Build Update Gate");
             Assert.IsNotNull(gate.Group);
             Assert.IsNotNull(gate.Logo);
-            Assert.LessOrEqual(gate.MaxWait, 4f, "the launch wait stays short");
+        }
+
+        [Test]
+        public void Updates_InterruptOnlyTheCalmHomeScreen()
+        {
+            Assert.IsTrue(AppUpdates.MayInterrupt(AppUpdates.Launch.Done, false));
+            Assert.IsFalse(AppUpdates.MayInterrupt(AppUpdates.Launch.Done, true), "a level is open");
+            Assert.IsFalse(AppUpdates.MayInterrupt(AppUpdates.Launch.Checking, false));
+            Assert.IsFalse(AppUpdates.MayInterrupt(AppUpdates.Launch.Updating, false));
         }
     }
 }

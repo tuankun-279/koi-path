@@ -12,7 +12,7 @@ namespace KoiPath.EditorTools
     /// <summary>
     /// Builds <c>Resources/UpdateGate.prefab</c>: the short launch screen shown while Google Play is asked for a newer
     /// version (owner 2026-12-14). Its own overlay canvas above everything, the pond gradient, the logo mark and
-    /// "Checking for updates...". <see cref="UpdateGate.Run"/> loads it at startup, so the scene needs no change.
+    /// "Checking for updates...". <see cref="UpdateGate.Show"/> loads it at startup, so the scene needs no change.
     /// </summary>
     public static class UpdateGateBuilder
     {
