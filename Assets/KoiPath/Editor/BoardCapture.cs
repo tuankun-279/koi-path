@@ -808,6 +808,43 @@ namespace KoiPath.EditorTools
             }
         }
 
+        /// <summary>
+        /// The launch update screen (owner 2026-12-14) over the home screen, light theme, Vietnamese and English.
+        /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchUpdateGate -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchUpdateGate()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureUpdateGate(dir); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureUpdateGate(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            Themes.Set(ctrl.Light);
+            var prefab = AssetDatabase.LoadAssetAtPath<UpdateGate>(UpdateGateBuilder.PrefabPath);
+            if (prefab == null) throw new Exception("run Tools/KoiPath/Build Update Gate first");
+            var gate = (UpdateGate)PrefabUtility.InstantiatePrefab(prefab);
+            // the gate is a screen-space overlay; draw it through the camera for the capture
+            var canvas = gate.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 1;
+            Loc.Persist = false;
+            GameText.Register();
+            foreach (var lang in new[] { "vi", "en" })
+            {
+                Loc.Set(lang);
+                foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+                Shot(cam, dir, "update_gate_" + lang + "_1080x1920");
+            }
+            Debug.Log("[KoiPath] Update gate captures written to " + dir);
+        }
+
         static void Shot(Camera cam, string dir, string name, int w = 1080, int h = 1920)
         {
             // ThemeRole recolours in OnEnable, which edit mode does not call for these objects

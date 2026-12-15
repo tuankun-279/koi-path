@@ -25,6 +25,9 @@ namespace KoiPath.Game
 
         static bool _started;
 
+        /// <summary>Version codes below this get the forced full-screen update (0 = none). Kept for the next launch's update check.</summary>
+        public const string KeyUpdateForceBelow = "update_force_below";
+
         public static Dictionary<string, object> Defaults()
         {
             var d = new AdRules();
@@ -55,6 +58,7 @@ namespace KoiPath.Game
                 { HintShopRules.KeyBonus, sh.Bonus },
                 { HintShopRules.KeyBonusDailyMax, sh.BonusDailyMax },
                 { HintShopRules.KeyBonusMinPack, sh.BonusMinPack },
+                { KeyUpdateForceBelow, 0 },
             };
         }
 
@@ -147,6 +151,7 @@ namespace KoiPath.Game
                     FreePerGame = (int)rc.GetValue(UndoRules.KeyFree).LongValue,
                     AdPerGame = (int)rc.GetValue(UndoRules.KeyAd).LongValue,
                 });
+                AppUpdates.SavedForceBelow = (int)rc.GetValue(KeyUpdateForceBelow).LongValue;
                 Debug.Log($"[RemoteConfig] undo free={UndoRules.Current.FreePerGame} ad={UndoRules.Current.AdPerGame}");
                 Debug.Log($"[RemoteConfig] shop on={shop.On} packs={shop.Packs.Count} buyDay={shop.BuyDailyMax} adDay={shop.AdDailyMax} bonus={shop.BonusOn}/{shop.Bonus}");
                 Debug.Log($"[RemoteConfig] hints adPerGame={hints.AdPerGame} week={hints.StreakWeek} month={hints.StreakMonth} max={hints.Max} lotusCost={hints.LotusCost}");

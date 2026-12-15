@@ -8,12 +8,15 @@ using Google.Play.Common;
 namespace KoiPath.Game
 {
     /// <summary>
-    /// Google Play in-app updates. At start the game asks Play whether a newer version is out:
+    /// Google Play in-app updates. At launch (<see cref="CheckAtLaunch"/>, behind the short <c>UpdateGate</c> screen)
+    /// the game asks Play whether a newer version is out:
     /// <list type="bullet">
-    /// <item>installed version code below the <c>forceBelow</c> value the game passes to <see cref="Check"/> (usually
-    /// read from its remote content): the full-screen Play update (Immediate); cancelled, it comes back the next time the game returns to the front;</item>
-    /// <item>otherwise at most once a day the Play prompt to download in the background (Flexible); once downloaded
-    /// the game offers a restart, and installs on its own the next time it goes to the background.</item>
+    /// <item>installed version code below <c>forceBelow</c> (Remote Config <c>update_force_below</c>, kept from the
+    /// last fetch): the full-screen Play update (Immediate); cancelled, it comes back each time the game returns to the front;</item>
+    /// <item>otherwise, at launch, the full-screen Play update too (owner 2026-12-14: players update when they open the
+    /// game, without a store link); cancelled, the game carries on and asks again at the next launch;</item>
+    /// <item>where Play does not allow Immediate, at most once a day the Play prompt to download in the background
+    /// (Flexible), installed on its own the next time the game goes to the background.</item>
     /// </list>
     /// Works only for a build installed from Google Play (testing tracks too); in the editor and in sideloaded builds
     /// it does nothing. Every failure is quiet: the game carries on.
@@ -22,25 +25,66 @@ namespace KoiPath.Game
     {
         public enum Mode { None, Immediate, Flexible }
 
+        /// <summary>Where the launch check is. The gate screen waits while it is <see cref="Launch.Checking"/> or <see cref="Launch.Updating"/>.</summary>
+        public enum Launch { Idle, Checking, Updating, Done }
+
+        /// <summary>State of the launch check (Done at once in the editor and in builds not installed from Play).</summary>
+        public static Launch LaunchState { get; private set; }
+
         /// <summary>The flexible update is downloaded and waits for a restart.</summary>
         public static bool ReadyToInstall { get; private set; }
         /// <summary>Raised once when a flexible update has finished downloading.</summary>
         public static event Action Downloaded;
 
         const string LastPromptKey = "st.updatePromptDay";
+        /// <summary>PlayerPrefs copy of Remote Config <c>update_force_below</c>, so the next launch knows it before any fetch.</summary>
+        public const string ForceBelowKey = "st.updateForceBelow";
         static int _forceBelow;
         static bool _checking, _forcedPending;
 
         /// <summary>
         /// Which flow to start. <paramref name="installed"/> below <paramref name="forceBelow"/> forces the immediate
-        /// one; a flexible prompt is offered once a day. Pure, for the tests.
+        /// one; at launch the immediate one is offered whenever Play allows it; otherwise a flexible prompt once a day.
+        /// Pure, for the tests.
         /// </summary>
-        public static Mode Decide(int installed, int available, int forceBelow, bool immediateAllowed, bool flexibleAllowed, bool promptedToday)
+        public static Mode Decide(int installed, int available, int forceBelow, bool immediateAllowed, bool flexibleAllowed, bool promptedToday, bool atLaunch = false)
         {
             if (available <= installed) return Mode.None;
             if (forceBelow > 0 && installed < forceBelow && immediateAllowed) return Mode.Immediate;
+            if (atLaunch && immediateAllowed) return Mode.Immediate;
             if (flexibleAllowed && !promptedToday) return Mode.Flexible;
             return Mode.None;
+        }
+
+        /// <summary>The <c>update_force_below</c> value from the last Remote Config fetch (0 = none).</summary>
+        public static int SavedForceBelow
+        {
+            get { try { return PlayerPrefs.GetInt(ForceBelowKey, 0); } catch (Exception) { return 0; } }
+            set { try { PlayerPrefs.SetInt(ForceBelowKey, value); PlayerPrefs.Save(); } catch (Exception) { } }
+        }
+
+        static bool _atLaunch;
+
+        /// <summary>
+        /// The launch check: ask Play now and offer the full-screen update if one is out. <see cref="LaunchState"/>
+        /// says when the game may go on. Outside a Play-installed Android build it is Done at once.
+        /// </summary>
+        public static void CheckAtLaunch()
+        {
+            LaunchState = Launch.Checking;
+            _atLaunch = true;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Check(SavedForceBelow);
+            if (!_checking) LaunchDone();   // the request could not even start
+#else
+            LaunchDone();
+#endif
+        }
+
+        static void LaunchDone()
+        {
+            _atLaunch = false;
+            LaunchState = Launch.Done;
         }
 
         static int Today => (int)(DateTime.UtcNow - new DateTime(2026, 1, 1)).TotalDays;
@@ -111,6 +155,7 @@ namespace KoiPath.Game
         static void Fail(string step, string why)
         {
             _checking = false;
+            if (LaunchState != Launch.Done && LaunchState != Launch.Idle) LaunchDone();
             Debug.LogWarning("[Update] " + step + " failed: " + why);
         }
 
@@ -133,24 +178,27 @@ namespace KoiPath.Game
         static void OnInfo(PlayAsyncOperation<AppUpdateInfo, AppUpdateErrorCode> op)
         {
             _checking = false;
-            if (!op.IsSuccessful) { Debug.Log("[Update] no update info: " + op.Error); return; }
+            if (!op.IsSuccessful) { Debug.Log("[Update] no update info: " + op.Error); LaunchDone(); return; }
             var info = op.GetResult();
             int installed = InstalledVersionCode;
             bool resuming = info.UpdateAvailability == UpdateAvailability.DeveloperTriggeredUpdateInProgress;
             bool available = info.UpdateAvailability == UpdateAvailability.UpdateAvailable || resuming;
-            if (!available) { _forcedPending = false; return; }
+            if (!available) { _forcedPending = false; LaunchDone(); return; }
             var immediate = AppUpdateOptions.ImmediateAppUpdateOptions();
             var flexible = AppUpdateOptions.FlexibleAppUpdateOptions();
             var mode = Decide(installed, Math.Max(info.AvailableVersionCode, installed + 1), _forceBelow,
-                info.IsUpdateTypeAllowed(immediate), info.IsUpdateTypeAllowed(flexible), PromptedToday && !resuming);
+                info.IsUpdateTypeAllowed(immediate), info.IsUpdateTypeAllowed(flexible), PromptedToday && !resuming, _atLaunch);
             if (resuming && mode == Mode.None && info.IsUpdateTypeAllowed(immediate)) mode = Mode.Immediate;   // finish what was started
-            if (mode == Mode.None) return;
-            _forcedPending = mode == Mode.Immediate;
+            if (mode == Mode.None) { LaunchDone(); return; }
+            _forcedPending = mode == Mode.Immediate && _forceBelow > 0 && installed < _forceBelow;
             if (mode == Mode.Flexible) { try { PlayerPrefs.SetInt(LastPromptKey, Today); PlayerPrefs.Save(); } catch (Exception) { } }
             GameAnalytics.LogEvent("update_prompt", ("mode", mode == Mode.Immediate ? "immediate" : "flexible"),
                 ("installed", installed), ("available", info.AvailableVersionCode));
             _requestMode = mode;
             _request = Manager.StartUpdate(info, mode == Mode.Immediate ? immediate : flexible);
+            // the gate waits while Play's full-screen update is up; a flexible download runs behind the game
+            if (mode == Mode.Immediate && LaunchState == Launch.Checking) LaunchState = Launch.Updating;
+            else LaunchDone();
         }
 #endif
 
@@ -175,6 +223,7 @@ namespace KoiPath.Game
             if (!_request.IsDone) return;
             if (status == AppUpdateStatus.Canceled) GameAnalytics.LogEvent("update_declined", ("mode", _requestMode == Mode.Immediate ? "immediate" : "flexible"));
             else if (status == AppUpdateStatus.Failed) Debug.LogWarning("[Update] update failed: " + _request.Error);
+            if (LaunchState == Launch.Updating) LaunchDone();   // cancelled or failed: the game carries on
             if (status != AppUpdateStatus.Downloaded) _request = null;
 #endif
         }

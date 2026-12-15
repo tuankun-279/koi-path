@@ -113,6 +113,7 @@ namespace KoiPath.UI
 
         // ----- home -----
         public const string Tagline = "A calm koi pond";
+        public const string CheckingUpdates = "Checking for updates...";
         public const string Play = "Play";
         public const string Days = "{0} days";
         public const string DayOne = "{0} day";
@@ -253,6 +254,7 @@ namespace KoiPath.UI
             { Next, "Màn tiếp" },
             { SeeStreak, "Xem chuỗi ngày" },
             { Tagline, "Hồ cá yên tĩnh" },
+            { CheckingUpdates, "Đang kiểm tra cập nhật..." },
             { Play, "Chơi" },
             { Days, "{0} ngày" },
             { DayOne, "{0} ngày" },
