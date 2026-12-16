@@ -23,7 +23,13 @@ namespace KoiPath.Game
         /// <summary>After fetched values were applied.</summary>
         public static event Action Changed;
 
-        static bool _started;
+        static bool _started, _launchClosed;
+
+        /// <summary>The launch fetch is over (applied, failed or not built in): the rules stay as they are for this session.</summary>
+        public static bool IsReady { get; private set; }
+
+        /// <summary>Play has started: values that arrive later are used from the next launch, so rules never change mid-game.</summary>
+        public static void CloseLaunch() => _launchClosed = true;
 
         /// <summary>Version codes below this get the forced full-screen update (0 = none). Kept for the next launch's update check.</summary>
         public const string KeyUpdateForceBelow = "update_force_below";
@@ -96,18 +102,35 @@ namespace KoiPath.Game
             {
                 FirebaseCheck.Run().ContinueWithOnMainThread(dep =>
                 {
-                    if (dep.IsFaulted || dep.Result != DependencyStatus.Available) { Debug.LogWarning("[RemoteConfig] off: " + (dep.IsFaulted ? dep.Exception?.Message : dep.Result.ToString())); return; }
+                    if (dep.IsFaulted || dep.Result != DependencyStatus.Available) { IsReady = true; Debug.LogWarning("[RemoteConfig] off: " + (dep.IsFaulted ? dep.Exception?.Message : dep.Result.ToString())); return; }
                     var rc = FirebaseRemoteConfig.DefaultInstance;
                     rc.SetDefaultsAsync(Defaults()).ContinueWithOnMainThread(_ =>
-                        rc.FetchAndActivateAsync().ContinueWithOnMainThread(fetch =>
+                        // first the values of the last fetch, then new ones if they arrive before play starts
+                        rc.ActivateAsync().ContinueWithOnMainThread(cached =>
                         {
-                            if (fetch.IsFaulted) Debug.LogWarning("[RemoteConfig] fetch failed: " + fetch.Exception?.Message);
-                            else Debug.Log("[RemoteConfig] fetch ok, source=" + rc.GetValue(AdRules.KeyEnabled).Source);
                             Apply(rc);
+                            rc.FetchAsync().ContinueWithOnMainThread(fetch =>
+                            {
+                                if (fetch.IsFaulted || fetch.IsCanceled)
+                                {
+                                    Debug.LogWarning("[RemoteConfig] fetch failed: " + fetch.Exception?.Message);
+                                    IsReady = true;
+                                    return;
+                                }
+                                if (_launchClosed) { Debug.Log("[RemoteConfig] fetched after play started: used at the next launch"); return; }
+                                rc.ActivateAsync().ContinueWithOnMainThread(activated =>
+                                {
+                                    Debug.Log("[RemoteConfig] fetch ok, source=" + rc.GetValue(AdRules.KeyEnabled).Source);
+                                    Apply(rc);
+                                    IsReady = true;
+                                });
+                            });
                         }));
                 });
             }
-            catch (Exception e) { Debug.LogWarning("[RemoteConfig] off: " + e.Message); }
+            catch (Exception e) { IsReady = true; Debug.LogWarning("[RemoteConfig] off: " + e.Message); }
+#else
+            IsReady = true;
 #endif
         }
 

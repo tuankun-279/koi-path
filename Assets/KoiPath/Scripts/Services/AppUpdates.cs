@@ -12,12 +12,14 @@ namespace KoiPath.Game
     /// the game asks Play whether a newer version is out:
     /// <list type="bullet">
     /// <item>installed version code below <c>forceBelow</c> (Remote Config <c>update_force_below</c>, kept from the
-    /// last fetch): the full-screen Play update (Immediate); cancelled, it comes back each time the game returns to the front;</item>
+    /// last fetch): the full-screen Play update (Immediate); cancelled, it comes back when the game returns to the front on the home screen;</item>
     /// <item>otherwise, at launch, the full-screen Play update too (owner 2026-12-14: players update when they open the
     /// game, without a store link); cancelled, the game carries on and asks again at the next launch;</item>
     /// <item>where Play does not allow Immediate, at most once a day the Play prompt to download in the background
-    /// (Flexible), installed on its own the next time the game goes to the background.</item>
+    /// (Flexible), installed on its own when the player leaves the game from the home screen, or at the next launch.</item>
     /// </list>
+    /// Nothing is asked or installed during play (owner 2026-12-15): an answer from Play that comes after the launch
+    /// wait is kept for the next launch (<see cref="CloseLaunch"/>), and <see cref="Busy"/> holds back the rest.
     /// Works only for a build installed from Google Play (testing tracks too); in the editor and in sideloaded builds
     /// it does nothing. Every failure is quiet: the game carries on.
     /// </summary>
@@ -65,6 +67,17 @@ namespace KoiPath.Game
 
         static bool _atLaunch;
 
+        /// <summary>Set by the game: true while an install or a prompt would interrupt the player (a level, a result, an ad).</summary>
+        public static Func<bool> Busy;
+
+        /// <summary>May the update touch the screen now, outside the launch check? Pure, for the tests.</summary>
+        public static bool MayInterrupt(Launch launch, bool busy) => launch == Launch.Done && !busy;
+
+        static bool Calm => MayInterrupt(LaunchState, Busy != null && Busy());
+
+        /// <summary>The launch wait is over: an answer that comes later asks nothing until the next launch.</summary>
+        public static void CloseLaunch() => LaunchDone();
+
         /// <summary>
         /// The launch check: ask Play now and offer the full-screen update if one is out. <see cref="LaunchState"/>
         /// says when the game may go on. Outside a Play-installed Android build it is Done at once.
@@ -109,13 +122,13 @@ namespace KoiPath.Game
         /// <summary>The game is back in front: a forced update that was cancelled asks again.</summary>
         public static void OnResume()
         {
-            if (_forcedPending) Check(_forceBelow);
+            if (_forcedPending && Calm) Check(_forceBelow);
         }
 
-        /// <summary>The game went to the background: a downloaded flexible update installs now, without a prompt.</summary>
+        /// <summary>The game went to the background: a downloaded flexible update installs now, unless a level is open.</summary>
         public static void OnPause()
         {
-            if (ReadyToInstall) Complete();
+            if (ReadyToInstall && Calm) Complete();
         }
 
         /// <summary>Install the downloaded update; Android restarts the game.</summary>
@@ -184,6 +197,19 @@ namespace KoiPath.Game
             bool resuming = info.UpdateAvailability == UpdateAvailability.DeveloperTriggeredUpdateInProgress;
             bool available = info.UpdateAvailability == UpdateAvailability.UpdateAvailable || resuming;
             if (!available) { _forcedPending = false; LaunchDone(); return; }
+            if (!_atLaunch && !(_forcedPending && Calm))
+            {
+                Debug.Log("[Update] a new version is out, but the game has started: asked at the next launch");
+                return;
+            }
+            if (info.AppUpdateStatus == AppUpdateStatus.Downloaded)
+            {
+                // downloaded in an earlier session: install it now, before play starts
+                ReadyToInstall = true;
+                if (_atLaunch) LaunchState = Launch.Updating;
+                Complete();
+                return;
+            }
             var immediate = AppUpdateOptions.ImmediateAppUpdateOptions();
             var flexible = AppUpdateOptions.FlexibleAppUpdateOptions();
             var mode = Decide(installed, Math.Max(info.AvailableVersionCode, installed + 1), _forceBelow,
@@ -196,9 +222,8 @@ namespace KoiPath.Game
                 ("installed", installed), ("available", info.AvailableVersionCode));
             _requestMode = mode;
             _request = Manager.StartUpdate(info, mode == Mode.Immediate ? immediate : flexible);
-            // the gate waits while Play's full-screen update is up; a flexible download runs behind the game
-            if (mode == Mode.Immediate && LaunchState == Launch.Checking) LaunchState = Launch.Updating;
-            else LaunchDone();
+            // the launch screen waits for the player's answer, so the prompt never lies over a running game
+            if (_atLaunch) LaunchState = Launch.Updating;
         }
 #endif
 
@@ -220,8 +245,11 @@ namespace KoiPath.Game
                 GameAnalytics.LogEvent("update_downloaded");
                 Downloaded?.Invoke();
             }
+            // a background download was accepted: it runs behind the game
+            if (LaunchState == Launch.Updating && _requestMode == Mode.Flexible && status >= AppUpdateStatus.Pending) LaunchDone();
             if (!_request.IsDone) return;
-            if (status == AppUpdateStatus.Canceled) GameAnalytics.LogEvent("update_declined", ("mode", _requestMode == Mode.Immediate ? "immediate" : "flexible"));
+            // the plugin reports a cancel as Failed with this error
+            if (_request.Error == AppUpdateErrorCode.ErrorUserCanceled) GameAnalytics.LogEvent("update_declined", ("mode", _requestMode == Mode.Immediate ? "immediate" : "flexible"));
             else if (status == AppUpdateStatus.Failed) Debug.LogWarning("[Update] update failed: " + _request.Error);
             if (LaunchState == Launch.Updating) LaunchDone();   // cancelled or failed: the game carries on
             if (status != AppUpdateStatus.Downloaded) _request = null;
