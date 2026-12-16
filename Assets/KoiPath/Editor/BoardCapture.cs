@@ -372,18 +372,18 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>
-        /// "Reset turntables" on the stuck sheet (PO review 2026-12-14, Remote Config turntable_reset_per_game), light
-        /// theme, Vietnamese and English: the sheet with the small link under Restart + hint, the board while the
-        /// turntables turn back, and the board after it. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchTurntableReset -captureOut &lt;dir&gt;</c>.
+        /// The Turntable tool (owner 2026-12-16), light theme, Vietnamese and English: locked, ready, choosing, turning,
+        /// the stuck sheet with its three choices, the glowing tools after it was closed, a wrong turn, and all used.
+        /// Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchTurntableTool -captureOut &lt;dir&gt;</c>.
         /// </summary>
-        public static void BatchTurntableReset()
+        public static void BatchTurntableTool()
         {
             string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
-            try { CaptureTurntableReset(dir); EditorApplication.Exit(0); }
+            try { CaptureTurntableTool(dir); EditorApplication.Exit(0); }
             catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
         }
 
-        public static void CaptureTurntableReset(string dir)
+        public static void CaptureTurntableTool(string dir)
         {
             Directory.CreateDirectory(dir);
             EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
@@ -396,65 +396,94 @@ namespace KoiPath.EditorTools
             const double rating = 4.5;
             var (n, moves) = FindStuck(rating);
             double t = 0;
-            // the owner's model (2026-12-14): no free one, a stock of up to 5, 1 per level, 12 lotus, then an ad
-            app.Wire();
-            var owner = new TurntableResetRules { FreePerGame = 0, MaxPerGame = 1, StartStock = 0, StockMax = 5, LotusCost = 12, AdPerGame = 1, AdDailyMax = 3 };
-            var cases = new (string name, TurntableResetRules rules, int stock, int lotus, int used)[]
+            foreach (var lang in new[] { "vi", "en" })
             {
-                ("default_free", new TurntableResetRules(), 0, 3, 0),
-                ("owner_stock", owner, 2, 3, 0),
-                ("owner_lotus", owner, 0, 15, 0),
-                ("owner_ad", owner, 0, 3, 0),
-                ("owner_used", owner, 1, 3, 1),
-            };
-            try
-            {
-                foreach (var lang in new[] { "vi", "en" })
+                Loc.Set(lang);
+                foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+                var flow = Begin();
+                Run(ctrl, ref t, 1.8);
+                flow.RequestTurn(t);
+                Run(ctrl, ref t, 0.4);
+                Shot(cam, dir, $"turn_{lang}_1_locked");
+                foreach (int g in moves)
                 {
-                    Loc.Set(lang);
-                    foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
-                    foreach (var c in cases)
-                    {
-                        TurntableResetRules.Current.CopyFrom(c.rules);
-                        var save = new SaveData { Lvl = n, R = rating, Hints = 3, Lotus = c.lotus, ResetStock = c.stock, ResetStartGiven = 5 };
-                        save.Tips["undo_hand"] = 2;
-                        foreach (var k in new[] { "tile", "canal" }) save.Tips[k] = 9;
-                        ctrl.Boot(save);
-                        app.PlayScreen.SetActive(true);
-                        app.Home.gameObject.SetActive(false);
-                        var flow = ctrl.Flow;
-                        flow.StartMain(n, t);
-                        Run(ctrl, ref t, 1.5);
-                        if (c.used > 0) flow.SetResetsUsedForTools(c.used, 0, 0);
-                        foreach (int g in moves) { flow.TapGroup(g, t); Run(ctrl, ref t, 0.1); }
-                        Run(ctrl, ref t, 3.0);
-                        Shot(cam, dir, $"reset_{lang}_{c.name}_sheet_1080x1920");
-                        if (c.name == "default_free")
-                        {
-                            ctrl.Modals.View.Close();
-                            flow.ChooseOnStuck(StuckChoice.ResetTables, t);
-                            Run(ctrl, ref t, 0.25);
-                            Shot(cam, dir, $"reset_{lang}_turning_1080x1920");
-                            Run(ctrl, ref t, 1.0);
-                            Shot(cam, dir, $"reset_{lang}_after_1080x1920");
-                        }
-                        if (c.name == "owner_stock")
-                        {
-                            ctrl.Modals.View.Close();
-                            flow.CloseModal();
-                            save.Lotus = 30;
-                            app.ShowHome();
-                            Run(ctrl, ref t, 1.0);
-                            app.Home.LotusButton.onClick.Invoke();
-                            Run(ctrl, ref t, 0.5);
-                            Shot(cam, dir, $"reset_{lang}_shop_owner_1080x1920");
-                            app.Sheet.Close();
-                        }
-                    }
+                    flow.TapGroup(g, t);
+                    Run(ctrl, ref t, 1.6);
+                    if (flow.Session.FishTurnedTable) break;
                 }
+                Run(ctrl, ref t, 1.5);
+                Shot(cam, dir, $"turn_{lang}_2_ready");
+                flow.RequestTurn(t);
+                Run(ctrl, ref t, 1.0);
+                Shot(cam, dir, $"turn_{lang}_3_choosing");
+
+                flow = Begin();
+                Run(ctrl, ref t, 1.5);
+                foreach (int g in moves) { flow.TapGroup(g, t); Run(ctrl, ref t, 0.1); }
+                Run(ctrl, ref t, 3.0);
+                Shot(cam, dir, $"turn_{lang}_4_stuck_sheet");
+                ctrl.Modals.View.Dismiss();
+                Run(ctrl, ref t, 1.0);
+                Shot(cam, dir, $"turn_{lang}_5_glow");
+
+                // which single turn opens the board again, and which does not (tried on a copy of the rules)
+                int right = -1, wrong = -1;
+                for (int c = 0; c < Board.N; c++)
+                {
+                    if (flow.Session.MirrorKind(c) < 0) continue;
+                    if (OpensBoard(flow.Session, c)) right = c; else wrong = c;
+                }
+                if (wrong >= 0)
+                {
+                    flow.RequestTurn(t);
+                    flow.TapCell(wrong, t);
+                    Run(ctrl, ref t, 1.2);
+                    Shot(cam, dir, $"turn_{lang}_6_wrong_turn");
+                    flow.RequestUndo(t);
+                    Run(ctrl, ref t, 3.0);
+                }
+                flow.SetUndosUsedForTools(9, 9);
+                flow.SetTurnsForTools(1, 1);
+                Run(ctrl, ref t, 1.0);
+                Shot(cam, dir, $"turn_{lang}_7_none_left");
+                flow.SetUndosUsedForTools(0, 0);
+                flow.SetTurnsForTools(1, 0);
+                flow.RequestTurn(t);
+                flow.TapCell(right, t);
+                Run(ctrl, ref t, 0.2);
+                Shot(cam, dir, $"turn_{lang}_8_right_turn");
+                Run(ctrl, ref t, 1.5);
+                Shot(cam, dir, $"turn_{lang}_9_after");
             }
-            finally { TurntableResetRules.Current.CopyFrom(new TurntableResetRules()); }
-            Debug.Log("[KoiPath] Turntable reset captures written to " + dir);
+            // a level without a turntable: three tools
+            ctrl.Flow.StartMain(1, t);
+            Run(ctrl, ref t, 1.0);
+            Shot(cam, dir, "turn_en_level1");
+            Debug.Log("[KoiPath] Turntable tool captures written to " + dir);
+
+            GameFlow Begin()
+            {
+                var save = new SaveData { Lvl = n, R = rating, Hints = 3 };
+                save.Tips["undo_hand"] = 2;
+                foreach (var k in new[] { "tile", "canal" }) save.Tips[k] = 9;
+                ctrl.Boot(save);
+                app.PlayScreen.SetActive(true);
+                app.Home.gameObject.SetActive(false);
+                ctrl.Flow.StartMain(n, t);
+                return ctrl.Flow;
+            }
+        }
+
+        /// <summary>After turning the turntable at <paramref name="cell"/> some school of a stuck board can leave.</summary>
+        static bool OpensBoard(PlaySession s, int cell)
+        {
+            var mk = new int[Board.N];
+            var occ = new int[Board.N];
+            for (int c = 0; c < Board.N; c++) { mk[c] = s.MirrorKind(c); occ[c] = s.GroupAt(c); }
+            mk[cell] ^= 1;
+            for (int g = 0; g < s.GroupCount; g++)
+                if (s.StateOf(g) == GroupState.Idle && Rules.Trace(s.Level.Water, mk, occ, s.Level.Fams[g], g).Clear) return true;
+            return false;
         }
 
         /// <summary>

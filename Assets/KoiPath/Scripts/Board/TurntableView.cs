@@ -13,10 +13,14 @@ namespace KoiPath.UI
     {
         public RectTransform Disc, Ghost, Badge;
         public CanvasGroup GhostGroup, BadgeGroup;
+        [Tooltip("Teal ring while the player chooses a turntable to turn (owner 2026-12-16).")]
+        public CanvasGroup Ring;
 
         float _from, _to, _start = -10;
         bool _preview;
         float _previewAt = -10, _ghostOff, _badgeOff;
+        bool _choosing;
+        float _choosingAt;
 
         public int Cell { get; private set; }
 
@@ -30,6 +34,7 @@ namespace KoiPath.UI
             _preview = false;
             _previewAt = -10;
             _ghostOff = _badgeOff = 0;
+            SetChoosing(false, 0);
             Apply(_to, 0, 0);
         }
 
@@ -48,6 +53,13 @@ namespace KoiPath.UI
             _ghostOff = GhostGroup.alpha;
             _badgeOff = BadgeGroup.alpha;
             _previewAt = now;
+        }
+
+        public void SetChoosing(bool on, float now)
+        {
+            _choosing = on;
+            _choosingAt = now;
+            if (Ring != null) Ring.gameObject.SetActive(on);
         }
 
         float Current(float now)
@@ -77,6 +89,14 @@ namespace KoiPath.UI
             }
             Apply(Current(now), ghostA, badgeA);
             Badge.localScale = new Vector3(badgeS, badgeS, 1);
+            if (_choosing && Ring != null)
+            {
+                // opacity 0.6 <-> 1 and scale 0.94 <-> 1.08, 1 s each way
+                float w = 0.5f - 0.5f * Mathf.Cos((now - _choosingAt) * Mathf.PI);
+                Ring.alpha = Mathf.Lerp(0.6f, 1f, w);
+                float s = Mathf.Lerp(0.94f, 1.08f, w);
+                Ring.transform.localScale = new Vector3(s, s, 1);
+            }
         }
 
         void Apply(float rot, float ghostA, float badgeA)

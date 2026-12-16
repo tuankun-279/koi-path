@@ -18,6 +18,8 @@ namespace KoiPath.Game
         {
             public bool[] Idle;
             public int[] Mk;
+            /// <summary>Taken before a turn of the Turntable tool (not before a school left).</summary>
+            public bool Turn;
         }
 
         sealed class Timer
@@ -68,6 +70,12 @@ namespace KoiPath.Game
         public int IdleCount { get { int n = 0; foreach (var s in _state) if (s == GroupState.Idle) n++; return n; } }
         public bool AnySwimming { get { foreach (var s in _state) if (s == GroupState.Swimming) return true; return false; } }
         public bool HasHistory => _hist.Count > 0;
+
+        /// <summary>The next undo takes back a turn of the Turntable tool.</summary>
+        public bool UndoIsTurn => _hist.Count > 0 && _hist[_hist.Count - 1].Turn;
+
+        /// <summary>A school has turned a turntable in this attempt: the Turntable tool opens (owner 2026-12-16).</summary>
+        public bool FishTurnedTable { get; private set; }
 
         /// <summary>Undo is possible now (the button is enabled): history, not finished, nothing swimming, lives rule.</summary>
         public bool CanUndo => _hist.Count > 0 && !Done && !AnySwimming && (!Policy.UndoCostsLife || Lives > 1);
@@ -123,17 +131,17 @@ namespace KoiPath.Game
                     Done = true;
                     After(now, Timing.LoseDelay, () => Emit(new GameEvent { Kind = GameEventKind.Lost, Lives = 0 }));
                 }
+                else CheckStuck(now);   // the player tapped on a stuck board: tell them again
                 return true;
             }
 
-            var snap = new Snapshot { Idle = new bool[_state.Length], Mk = (int[])_mk.Clone() };
-            for (int i = 0; i < _state.Length; i++) snap.Idle[i] = _state[i] == GroupState.Idle;
-            _hist.Add(snap);
+            Remember(false);
             // Owner 2026-12-07: any move ends the hint (the next hint needs a move first).
             ClearHint();
 
             var flips = Rules.FlipsOf(_mk, t);
             foreach (int c in flips) _mk[c] ^= 1;
+            if (flips.Count > 0) FishTurnedTable = true;
             _state[g] = GroupState.Swimming;
             Combo = now - _lastOk < Timing.ComboWindow ? Combo + 1 : 1;
             _lastOk = now;
@@ -141,12 +149,22 @@ namespace KoiPath.Game
             Emit(new GameEvent { Kind = GameEventKind.GroupLeaving, Group = g, Trace = t, Flips = flips, Combo = Combo });
             if (Combo >= 2) Emit(new GameEvent { Kind = GameEventKind.ComboPop, Group = g, Combo = Combo });
 
-            if (IdleCount > 0)
-            {
-                if (IsStuck()) After(now, Timing.StuckDelay, FireStuck);
-            }
+            if (IdleCount > 0) CheckStuck(now);
             else After(now, Timing.WinAfterLastTap, TryWin);
             return true;
+        }
+
+        void Remember(bool turn)
+        {
+            var snap = new Snapshot { Idle = new bool[_state.Length], Mk = (int[])_mk.Clone(), Turn = turn };
+            for (int i = 0; i < _state.Length; i++) snap.Idle[i] = _state[i] == GroupState.Idle;
+            _hist.Add(snap);
+        }
+
+        /// <summary>On a stuck board the <see cref="GameEventKind.Stuck"/> event follows after <see cref="Timing.StuckDelay"/>.</summary>
+        public void CheckStuck(double now)
+        {
+            if (!Done && IsStuck()) After(now, Timing.StuckDelay, FireStuck);
         }
 
         /// <summary>Groups remain but none can leave.</summary>
@@ -210,25 +228,18 @@ namespace KoiPath.Game
             return true;
         }
 
-        /// <summary>Some turntable is not at the level's start position.</summary>
-        public bool TurntablesMoved
-        {
-            get { for (int c = 0; c < _mk.Length; c++) if (_mk[c] != Level.Mk[c]) return true; return false; }
-        }
-
         /// <summary>
-        /// Turn every turntable back to the level's start position; the schools stay where they are (stuck sheet, PO
-        /// review 2026-12-14). Not a move: the undo history is kept, so a later undo still steps back one tap. Returns
-        /// false when not allowed now (finished, a school still swims, or nothing to reset).
+        /// The Turntable tool (owner 2026-12-16): turns one turntable 90 degrees; the schools stay. It goes into the undo
+        /// history like a move. Returns false when not allowed now (finished, a school still swims, no turntable there).
         /// </summary>
-        public bool ResetTurntables(double now)
+        public bool TurnTable(int cell, double now)
         {
-            if (Done || AnySwimming || !TurntablesMoved) return false;
+            if (Done || AnySwimming || IdleCount == 0 || cell < 0 || cell >= _mk.Length || _mk[cell] < 0) return false;
+            Remember(true);
             ClearHint();
-            Array.Copy(Level.Mk, _mk, _mk.Length);
-            Emit(new GameEvent { Kind = GameEventKind.TurntablesReset });
-            Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_tables_reset" });
-            if (IsStuck()) After(now, Timing.StuckDelay, FireStuck);
+            _mk[cell] ^= 1;
+            Emit(new GameEvent { Kind = GameEventKind.TurntableTurned, Cell = cell });
+            CheckStuck(now);
             return true;
         }
 

@@ -19,8 +19,8 @@ namespace KoiPath.Game
         Stuck,
         /// <summary>Undo done: Lives after.</summary>
         Undone,
-        /// <summary>Every turntable is back at the level's start position; the schools stay where they are.</summary>
-        TurntablesReset,
+        /// <summary>The player turned one turntable 90 degrees with the Turntable tool: Cell.</summary>
+        TurntableTurned,
         /// <summary>Hint ring on Group; Free says whether a hint was spent.</summary>
         HintShown,
         /// <summary>Hint ring removed (the hinted group left, or the board changed).</summary>

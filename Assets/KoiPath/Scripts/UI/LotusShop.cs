@@ -25,23 +25,18 @@ namespace KoiPath.UI
 
         public Row[] Rows = new Row[0];
         public Sprite LotusIcon;
-        /// <summary>Row icons: a hint pack, and the turntable reset row (2026-12-14).</summary>
-        public Sprite HintIcon, ResetIcon;
+        public Sprite HintIcon;
 
         /// <summary>
-        /// Show the packs of <paramref name="flow"/>; <paramref name="buy"/> runs when a row's button is tapped. When the
-        /// golden lotus trade for "Reset turntables" is on (Remote Config turntable_reset_lotus_cost), the row after the
-        /// hint packs sells one into the stock and shows how many the player has.
+        /// Show the packs of <paramref name="flow"/>; <paramref name="buy"/> runs when a row's button is tapped.
         /// </summary>
-        public void Fill(GameFlow flow, Action<HintPack> buy, Action buyReset = null)
+        public void Fill(GameFlow flow, Action<HintPack> buy)
         {
             gameObject.SetActive(true);
             var packs = flow.ShopPacks;
-            bool resetRow = buyReset != null && TurntableResetRules.Current.LotusOn && packs.Count < Rows.Length;
             for (int i = 0; i < Rows.Length; i++)
             {
                 var r = Rows[i];
-                if (resetRow && i == packs.Count) { FillReset(flow, r, buyReset); continue; }
                 bool show = i < packs.Count;
                 r.Root.SetActive(show);
                 if (!show) continue;
@@ -55,22 +50,6 @@ namespace KoiPath.UI
                 r.Buy.Set(flow.PackPrice(p).ToString(), LotusIcon, () => buy(p));
                 r.Buy.SetEnabled(block == PackBlock.None);
             }
-        }
-
-        void FillReset(GameFlow flow, Row r, Action buyReset)
-        {
-            var rules = TurntableResetRules.Current;
-            var block = flow.ResetBuyState;
-            r.Root.SetActive(true);
-            if (r.Icon != null && ResetIcon != null) r.Icon.sprite = ResetIcon;
-            r.Amount.text = Loc.T(GameText.ShopReset);
-            string note = block == PackBlock.Lotus ? Loc.F(GameText.ShopNeed, rules.LotusCost - flow.Save.Lotus)
-                : block == PackBlock.Full ? Loc.T(GameText.ShopResetFull)
-                : Loc.F(GameText.ShopResetHave, flow.Save.ResetStock, rules.StockMax);
-            r.Note.gameObject.SetActive(true);
-            r.Note.text = note;
-            r.Buy.Set(rules.LotusCost.ToString(), LotusIcon, buyReset);
-            r.Buy.SetEnabled(block == PackBlock.None);
         }
 
         static string NoteFor(GameFlow flow, HintPack p, PackBlock block)

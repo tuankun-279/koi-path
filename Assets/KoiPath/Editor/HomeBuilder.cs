@@ -521,7 +521,6 @@ namespace KoiPath.EditorTools
             var shop = sh.gameObject.AddComponent<LotusShop>();
             shop.LotusIcon = ArtPaths.Sprite("Icons/ic_lotus");
             shop.HintIcon = ArtPaths.Sprite("Icons/ic_hint");
-            shop.ResetIcon = ArtPaths.Sprite("Board/turn_glyph");
             shop.Rows = new LotusShop.Row[KoiPath.Core.HintShop.MaxPacks];
             for (int i = 0; i < shop.Rows.Length; i++)
             {

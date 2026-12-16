@@ -33,7 +33,10 @@ namespace KoiPath.Game
         GlassTop, GlassBottom, GlassLine, GlassHi,
         CanalTop, CanalBottom, CanalWall, Stripe,
         Shadow, Spot, BadgeBack, BadgeText, FishShadow,
-        Ripple, RippleEdge, AccentSoft, BackgroundTop, BackgroundBottom, Tube
+        Ripple, RippleEdge, AccentSoft, BackgroundTop, BackgroundBottom, Tube,
+
+        // the Turntable tool (owner 2026-12-16): teal, so it never reads as Undo
+        Turn, TurnHi, OnTurn
     }
 
     [Serializable]

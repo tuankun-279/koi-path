@@ -240,6 +240,13 @@ namespace KoiPath.EditorTools
             Role(Img(Stretch(Node("Edge", badge)), "Common/circle"), UiRole.AccentSoft);
             Role(Img(At(Node("Disc", badge), Vector2.zero, new Vector2(34, 34)), "Common/circle"), UiRole.BadgeBack);
             Role(Img(At(Node("Glyph", badge), Vector2.zero, new Vector2(26, 26)), "Board/turn_glyph"), UiRole.Accent);
+            // choosing mode (owner 2026-12-16): a teal ring that shows around the disc
+            var ring = At(Node("Ring", root), Vector2.zero, new Vector2(124, 124));
+            ring.SetAsFirstSibling();
+            Role(Img(Stretch(Node("Edge", ring)), "Common/circle"), UiRole.Turn);
+            view.Ring = ring.gameObject.AddComponent<CanvasGroup>();
+            view.Ring.blocksRaycasts = false;
+            ring.gameObject.SetActive(false);
             view.Disc = disc;
             view.Ghost = ghost;
             view.Badge = badge;
@@ -306,6 +313,8 @@ namespace KoiPath.EditorTools
             view.LineGlow = Batch("LineGlow", content, "Common/circle");
             view.LineDots = Batch("LineDots", content, "Common/circle");
             view.Pieces = Layer(Node("Koi", content));
+            view.PiecesGroup = view.Pieces.gameObject.AddComponent<CanvasGroup>();
+            view.PiecesGroup.blocksRaycasts = false;
             var hand = Img(At(Node("HintHand", content), Vector2.zero, new Vector2(120, 120)), "Fx/hint_hand");
             hand.rectTransform.anchorMin = hand.rectTransform.anchorMax = new Vector2(0, 1);
             hand.rectTransform.pivot = new Vector2(0.3f, 0.88f);   // the fingertip

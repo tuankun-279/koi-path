@@ -40,7 +40,7 @@ namespace KoiPath.Game
             var h = new HintRules();
             var sh = new HintShopRules();
             var u = new UndoRules();
-            var tr = new TurntableResetRules();
+            var tr = new TurnRules();
             return new Dictionary<string, object>
             {
                 { AdRules.KeyEnabled, d.Enabled },
@@ -57,13 +57,8 @@ namespace KoiPath.Game
                 { HintRules.KeyWinRow, h.WinRow },
                 { UndoRules.KeyFree, u.FreePerGame },
                 { UndoRules.KeyAd, u.AdPerGame },
-                { TurntableResetRules.KeyFreePerGame, tr.FreePerGame },
-                { TurntableResetRules.KeyMaxPerGame, tr.MaxPerGame },
-                { TurntableResetRules.KeyStockMax, tr.StockMax },
-                { TurntableResetRules.KeyStartStock, tr.StartStock },
-                { TurntableResetRules.KeyLotusCost, tr.LotusCost },
-                { TurntableResetRules.KeyAdPerGame, tr.AdPerGame },
-                { TurntableResetRules.KeyAdDailyMax, tr.AdDailyMax },
+                { TurnRules.KeyPerLevel, tr.PerLevel },
+                { TurnRules.KeyMax, tr.Max },
                 { HintShopRules.KeyOn, 1 },
                 { HintShopRules.KeyPacks, HintShopRules.DefaultPacksJson },
                 { HintShopRules.KeyBuyDailyMax, sh.BuyDailyMax },
@@ -184,18 +179,12 @@ namespace KoiPath.Game
                 });
                 AppUpdates.SavedForceBelow = (int)rc.GetValue(KeyUpdateForceBelow).LongValue;
                 Debug.Log($"[RemoteConfig] undo free={UndoRules.Current.FreePerGame} ad={UndoRules.Current.AdPerGame}");
-                TurntableResetRules.Current.CopyFrom(new TurntableResetRules
+                TurnRules.Current.CopyFrom(new TurnRules
                 {
-                    FreePerGame = (int)rc.GetValue(TurntableResetRules.KeyFreePerGame).LongValue,
-                    MaxPerGame = (int)rc.GetValue(TurntableResetRules.KeyMaxPerGame).LongValue,
-                    StockMax = (int)rc.GetValue(TurntableResetRules.KeyStockMax).LongValue,
-                    StartStock = (int)rc.GetValue(TurntableResetRules.KeyStartStock).LongValue,
-                    LotusCost = (int)rc.GetValue(TurntableResetRules.KeyLotusCost).LongValue,
-                    AdPerGame = (int)rc.GetValue(TurntableResetRules.KeyAdPerGame).LongValue,
-                    AdDailyMax = (int)rc.GetValue(TurntableResetRules.KeyAdDailyMax).LongValue,
+                    PerLevel = (int)rc.GetValue(TurnRules.KeyPerLevel).LongValue,
+                    Max = (int)rc.GetValue(TurnRules.KeyMax).LongValue,
                 });
-                var trc = TurntableResetRules.Current;
-                Debug.Log($"[RemoteConfig] turntable reset free={trc.FreePerGame} max={trc.MaxPerGame} stock={trc.StartStock}/{trc.StockMax} lotus={trc.LotusCost} ad={trc.AdPerGame}/{trc.AdDailyMax}");
+                Debug.Log($"[RemoteConfig] turntable turns={TurnRules.Current.PerLevel} max={TurnRules.Current.Max}");
                 Debug.Log($"[RemoteConfig] shop on={shop.On} packs={shop.Packs.Count} buyDay={shop.BuyDailyMax} adDay={shop.AdDailyMax} bonus={shop.BonusOn}/{shop.Bonus}");
                 Debug.Log($"[RemoteConfig] hints adPerGame={hints.AdPerGame} week={hints.StreakWeek} month={hints.StreakMonth} max={hints.Max} lotusCost={hints.LotusCost}");
                 Changed?.Invoke();

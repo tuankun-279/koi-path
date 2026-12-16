@@ -20,7 +20,7 @@ namespace KoiPath.UI
         [Header("Icons (white sprites, tinted by role)")]
         public Sprite Pause, Pearl, Stuck, Hint;
         [Header("Button icons")]
-        public Sprite Play, Restart, Home, Undo, Daily, Settings, Ad, Lotus;
+        public Sprite Play, Restart, Home, Undo, Daily, Settings, Ad, Lotus, TurnArrows;
 
         /// <summary>The player asked for the home screen (Quit, Home).</summary>
         public event Action HomeRequested;
@@ -109,51 +109,38 @@ namespace KoiPath.UI
 
         void OpenStuck(GameEvent e)
         {
-            // owner 2026-12-10: only two choices. 1) Undo: free, then one for a rewarded ad, then none (greyed, the note
+            // owner 2026-12-10: 1) Undo: free, then one for a rewarded ad, then none (greyed, the note
             // says why); never costs a pearl. 2) Restart + hint: the level again from the start, then the first move of
             // a real solution (with no hints left, the out-of-hints sheet comes first).
             _pauseOpen = false;
             var kind = Flow.UndoNext;
+            var turn = Flow.TurnNext;
             bool canUndo = e.CanUndo && kind != UndoKind.None;
             string note = kind == UndoKind.None ? Loc.T(GameText.ToastUndoNone)
                 : Loc.F(e.Lives == 1 ? GameText.PearlLeftOne : kind == UndoKind.Ad ? GameText.StuckPearlsAd : GameText.StuckPearls, e.Lives);
-            View.Begin(Loc.T(GameText.Stuck), Loc.T(GameText.StuckText), note, Stuck, UiRole.Accent, _now);
+            View.Begin(Loc.T(GameText.Stuck), Loc.T(turn == TurnState.Hidden ? GameText.StuckText : GameText.StuckTextTurn), note, Stuck, UiRole.Accent, _now);
             if (kind == UndoKind.Ad) View.Primary.Set(Loc.T(GameText.UndoAd), Ad, WatchAdForUndo);
             else View.Primary.Set(Loc.T(GameText.Undo), Undo, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Undo, Clock); });
             View.Primary.SetEnabled(canUndo);
             View.Wide.Set(Loc.T(GameText.RestartHint), Hint, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Hint, Clock); });
-            // PO review 2026-12-14: "Reset turntables" as a small link under the two main choices, with its state; all
-            // numbers from Remote Config turntable_reset_* (max per game 0 hides it)
-            SetResetLink();
+            // owner 2026-12-16: the Turntable tool, as bright as Undo but teal; the sheet can be closed
+            if (turn != TurnState.Hidden)
+            {
+                bool left = turn == TurnState.Ready;
+                View.Turn.Set(left ? Loc.F(GameText.TurnLeft, Flow.TurnsLeft) : Loc.T(GameText.TurnUsed), TurnArrows, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Turn, Clock); });
+                View.Turn.SetEnabled(left);
+            }
+            View.SetDismiss(CloseStuck);
             View.Done();
             // owner 2026-12-08/09: the first stuck board ever shows the tutorial hand on Undo (no level-4 card)
             if (canUndo && kind == UndoKind.Free && Flow.TakeUndoHand()) View.PointAt((RectTransform)View.Primary.transform, _now);
         }
 
-        void SetResetLink()
+        /// <summary>X or a tap outside: look at the board again; the usable tools glow until a school is tapped.</summary>
+        void CloseStuck()
         {
-            var kind = Flow.ResetNext;
-            if (kind == ResetKind.Hidden) return;
-            var r = TurntableResetRules.Current;
-            string label;
-            switch (kind)
-            {
-                case ResetKind.Free: label = Loc.T(GameText.ResetFree); break;
-                case ResetKind.Stock: label = Loc.F(GameText.ResetStock, Flow.Save.ResetStock); break;
-                case ResetKind.Lotus: label = Loc.F(GameText.ResetLotus, r.LotusCost); break;
-                case ResetKind.Ad: label = Loc.T(GameText.ResetAd); break;
-                case ResetKind.UsedUp: label = Loc.T(GameText.ResetUsed); break;
-                default: label = r.LotusOn ? Loc.F(GameText.ResetNeed, r.LotusCost - Flow.Save.Lotus) : Loc.T(GameText.ResetNone); break;
-            }
-            if (kind == ResetKind.Ad) View.Link.Set(label, null, WatchAdForReset);
-            else View.Link.Set(label, null, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.ResetTables, Clock); });
-            View.Link.SetEnabled(Flow.ResetLeft);
-        }
-
-        void WatchAdForReset()
-        {
-            if (RewardedAds.Showing) return;
-            RewardedAds.Show(AdsConfig.ResetPlacement, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.ResetTables, Clock); }, null);
+            View.Close();
+            Flow.ChooseOnStuck(StuckChoice.Close, Clock);
         }
 
         void WatchAdForUndo()

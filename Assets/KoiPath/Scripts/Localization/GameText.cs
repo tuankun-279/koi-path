@@ -17,6 +17,10 @@ namespace KoiPath.UI
         public const string Daily = "Daily";
         public const string DailyStreak = "{0}-day streak";
         public const string Undo = "Undo";
+        /// <summary>The tool that turns one chosen turntable (owner 2026-12-16).</summary>
+        public const string Turn = "Turntable";
+        public const string TurnChoose = "Tap the turntable you want to turn";
+        public const string TurnChooseCancel = "Tap anywhere else to stop, your turn is kept";
         public const string Hint = "Hint";
         public const string Restart = "Restart";
         public const string Combo = "Combo x{0}";
@@ -40,6 +44,10 @@ namespace KoiPath.UI
         public const string LostGift = "This time you get 1 free hint";
         public const string Stuck = "Stuck!";
         public const string StuckText = "The turntables have closed every way out. Step back or try another order.";
+        /// <summary>Stuck sheet text when the Turntable tool is on, and its button.</summary>
+        public const string StuckTextTurn = "The turntables have closed every way out. Step back, turn one yourself, or try another order.";
+        public const string TurnLeft = "Turntable · {0} left";
+        public const string TurnUsed = "Turntable · used";
         /// <summary>Stuck sheet note (owner 2026-12-10: undo is free, then one for an ad, never a pearl).</summary>
         public const string StuckPearls = "{0} pearls left · Undo is free";
         public const string StuckPearlsAd = "{0} pearls left · Undo with an ad";
@@ -48,19 +56,6 @@ namespace KoiPath.UI
         public const string ToastUndoNone = "No undo left on this level";
         /// <summary>Stuck sheet: start the level again and show the first move (owner 2026-12-10).</summary>
         public const string RestartHint = "Restart + hint";
-        /// <summary>Stuck sheet link: every turntable back to its start, the koi stay (PO review 2026-12-14, Remote Config).</summary>
-        public const string ResetTables = "Reset turntables";
-        public const string ResetFree = "Reset turntables · Free";
-        public const string ResetStock = "Reset turntables · {0} left";
-        public const string ResetLotus = "Reset turntables · {0} lotus";
-        public const string ResetAd = "Watch an ad · Reset turntables";
-        public const string ResetUsed = "Reset turntables · used on this level";
-        public const string ResetNeed = "Reset turntables · {0} more lotus";
-        public const string ResetNone = "Reset turntables · none left";
-        /// <summary>Golden lotus shop row: one reset into the stock (Remote Config turntable_reset_lotus_cost).</summary>
-        public const string ShopReset = "+1 reset";
-        public const string ShopResetHave = "Turntables · {0}/{1}";
-        public const string ShopResetFull = "Resets are full";
         public const string StuckPearlsNoUndo = "{0} pearls left";
         public const string PearlLeftOne = "{0} pearl left";
         public const string HintCount = "Hint ({0})";
@@ -181,7 +176,11 @@ namespace KoiPath.UI
         // ----- toasts -----
         public const string ToastUndoLife = "Undone · -1 pearl";
         public const string ToastUndo = "Undone";
-        public const string ToastTablesReset = "Turntables are back at the start";
+        public const string ToastTurnLocked = "Opens once a koi has turned a turntable";
+        public const string ToastTurnUsed = "Turntable already used on this level";
+        public const string ToastTurnCancel = "Your turn is still there";
+        public const string ToastTurnStillStuck = "Still stuck";
+        public const string ToastStuckTurn = "No way to finish from here · try Turntable or Undo";
         public const string ToastFreeHint = "A free hint for you";
         public const string ToastStuckUndo = "This board is stuck · try Undo";
         public const string ToastFreezeUsed = "Used {0} streak saver(s)";
@@ -202,6 +201,9 @@ namespace KoiPath.UI
             { PausedText, "Hồ cá đang chờ bạn." },
             { PausedLevel, "Màn {0} · còn {1} đàn" },
             { PausedLevelOne, "Màn {0} · còn {1} đàn" },
+            { Turn, "Bàn xoay" },
+            { TurnChoose, "Chạm bàn xoay bạn muốn xoay" },
+            { TurnChooseCancel, "Chạm chỗ khác để thôi, không mất lượt" },
             { PausedDaily, "Thử thách ngày · còn {0} đàn" },
             { PausedDailyOne, "Thử thách ngày · còn {0} đàn" },
             { Resume, "Tiếp tục" },
@@ -214,22 +216,14 @@ namespace KoiPath.UI
             { LostGift, "Lần này tặng 1 gợi ý miễn phí" },
             { Stuck, "Kẹt rồi!" },
             { StuckText, "Ô xoay đã chặn hết lối ra. Lùi một bước hoặc thử thứ tự khác." },
+            { StuckTextTurn, "Ô xoay đã chặn hết lối ra. Lùi một bước, tự xoay một bàn, hoặc thử thứ tự khác." },
+            { TurnLeft, "Bàn xoay · còn {0}" },
+            { TurnUsed, "Bàn xoay · đã dùng" },
             { StuckPearls, "Còn {0} ngọc trai · hoàn tác miễn phí" },
             { StuckPearlsAd, "Còn {0} ngọc trai · hoàn tác bằng quảng cáo" },
             { UndoAd, "Quảng cáo · Hoàn tác" },
             { ToastUndoNone, "Hết lượt hoàn tác ở màn này" },
             { RestartHint, "Chơi lại + gợi ý" },
-            { ResetTables, "Đặt lại ô xoay" },
-            { ResetFree, "Đặt lại ô xoay · Miễn phí" },
-            { ResetStock, "Đặt lại ô xoay · còn {0}" },
-            { ResetLotus, "Đặt lại ô xoay · {0} sen" },
-            { ResetAd, "Quảng cáo · Đặt lại ô xoay" },
-            { ResetUsed, "Đặt lại ô xoay · đã dùng ở màn này" },
-            { ResetNeed, "Đặt lại ô xoay · cần thêm {0} sen" },
-            { ResetNone, "Đặt lại ô xoay · hết lượt" },
-            { ShopReset, "+1 đặt lại" },
-            { ShopResetHave, "Ô xoay · có {0}/{1}" },
-            { ShopResetFull, "Lượt đặt lại đã đầy" },
             { StuckPearlsNoUndo, "Còn {0} ngọc trai" },
             { PearlLeftOne, "Còn {0} ngọc trai" },
             { HintCount, "Gợi ý ({0})" },
@@ -318,7 +312,11 @@ namespace KoiPath.UI
             { Tut4, "Từ giờ có thể <b>bị kẹt</b> nếu đi sai thứ tự. Kẹt thì dùng <b>Hoàn tác</b> (miễn phí 1 lần mỗi màn) hoặc <b>Gợi ý</b>." },
             { ToastUndoLife, "Đã hoàn tác · -1 ngọc trai" },
             { ToastUndo, "Đã hoàn tác" },
-            { ToastTablesReset, "Ô xoay đã về vị trí ban đầu" },
+            { ToastTurnLocked, "Mở sau khi cá làm xoay bàn đầu tiên" },
+            { ToastTurnUsed, "Đã dùng lượt bàn xoay ở màn này" },
+            { ToastTurnCancel, "Chưa dùng lượt bàn xoay" },
+            { ToastTurnStillStuck, "Vẫn còn kẹt" },
+            { ToastStuckTurn, "Không còn lời giải · thử Bàn xoay hoặc Hoàn tác" },
             { ToastFreeHint, "Tặng 1 gợi ý miễn phí" },
             { ToastStuckUndo, "Bàn này đã kẹt · hãy Hoàn tác" },
             { ToastFreezeUsed, "Đã dùng {0} lần giữ chuỗi" },
@@ -345,7 +343,11 @@ namespace KoiPath.UI
             {
                 case "toast_undo_life": return ToastUndoLife;
                 case "toast_undo": return ToastUndo;
-                case "toast_tables_reset": return ToastTablesReset;
+                case "toast_turn_locked": return ToastTurnLocked;
+                case "toast_turn_used": return ToastTurnUsed;
+                case "toast_turn_cancel": return ToastTurnCancel;
+                case "toast_turn_still_stuck": return ToastTurnStillStuck;
+                case "toast_board_stuck_turn": return ToastStuckTurn;
                 case "toast_undo_none": return ToastUndoNone;
                 case "toast_free_hint": return ToastFreeHint;
                 case "toast_board_stuck_undo": return ToastStuckUndo;

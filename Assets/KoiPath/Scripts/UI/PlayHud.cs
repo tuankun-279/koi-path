@@ -37,6 +37,20 @@ namespace KoiPath.UI
         public TMP_Text UndoCount;
         public GameObject UndoAdBadge;
         public CanvasGroup UndoDim;
+        [Tooltip("Turntable tool (owner 2026-12-16): turns left as a number, greyed until a school has turned a turntable.")]
+        public Button Turn;
+        public CanvasGroup TurnDim;
+        public GameObject TurnCountBadge;
+        public TMP_Text TurnCount;
+        [Tooltip("Teal outline of the button while the player chooses a turntable.")]
+        public GameObject TurnSelected;
+        public ToolGlow UndoGlow, TurnGlow, RestartGlow;
+        [Tooltip("Undo, Turntable, Hint, Restart: buttons and their labels, placed for four tools or for three without Turntable.")]
+        public RectTransform[] ToolButtons = new RectTransform[0];
+        public RectTransform[] ToolLabels = new RectTransform[0];
+        [Tooltip("The instruction bar of the choosing mode; it takes the place of the chips below, which hide meanwhile.")]
+        public GameObject ChooseBar;
+        public GameObject[] ChooseHides = new GameObject[0];
 
         [Header("Intro (M3): top items drop in, the tool bar rises")]
         public CanvasGroup[] DropIn = new CanvasGroup[0];
@@ -68,7 +82,8 @@ namespace KoiPath.UI
         readonly Dictionary<int, int> _comboOf = new Dictionary<int, int>();
 
         PlaySession _session;
-        int _lives = -1, _idle = -1, _total = -1, _hints = -1, _hintOn = -1, _undoState = -1;
+        int _lives = -1, _idle = -1, _total = -1, _hints = -1, _hintOn = -1, _undoState = -1, _turnState = -1, _toolCount = -1;
+        bool _choosing;
         float _tipAt = -10, _toastAt = -10;
         bool _tutorialDimmed;
         string _accentHex;
@@ -87,6 +102,7 @@ namespace KoiPath.UI
             GameText.Register();
             Pause.onClick.AddListener(() => Game.Flow?.RequestPause(Time.unscaledTimeAsDouble));
             Undo.onClick.AddListener(OnUndo);
+            Turn.onClick.AddListener(() => Game.Flow?.RequestTurn(Time.unscaledTimeAsDouble));
             Hint.onClick.AddListener(() => Game.Flow?.RequestHint(Time.unscaledTimeAsDouble));
             Restart.onClick.AddListener(() => Game.Flow?.RequestRestart(Time.unscaledTimeAsDouble));
             ComboTemplate.gameObject.SetActive(false);
@@ -242,12 +258,66 @@ namespace KoiPath.UI
                 if (UndoDim != null) UndoDim.alpha = undo != UndoKind.None && s.CanUndo ? 1f : 0.45f;
             }
 
+            TickTurn(flow, s, now);
+
             foreach (var p in Pearls) p.Tick(now);
             foreach (var p in _combos) p.Tick(now);
             foreach (var p in _floats) p.Tick(now);
             TickTip(now);
             TickToast(now);
         }
+
+        /// <summary>The Turntable tool: button state, the choosing mode, and the glow after the stuck sheet was closed.</summary>
+        void TickTurn(GameFlow flow, PlaySession s, float now)
+        {
+            var turn = flow.TurnNext;
+            int state = (int)turn * 100 + flow.TurnsLeft;
+            if (state != _turnState)
+            {
+                _turnState = state;
+                LayoutTools(turn != TurnState.Hidden);
+                TurnCountBadge.SetActive(flow.TurnsLeft > 0);
+                TurnCount.text = flow.TurnsLeft.ToString();
+                TurnDim.alpha = turn == TurnState.Ready ? 1f : 0.45f;
+            }
+            if (flow.Choosing != _choosing)
+            {
+                _choosing = flow.Choosing;
+                TurnSelected.SetActive(_choosing);
+                ChooseBar.SetActive(_choosing);
+                foreach (var g in ChooseHides) g.SetActive(!_choosing);
+            }
+            bool glow = flow.StuckGlow;
+            bool undo = flow.UndoNext != UndoKind.None && s.CanUndo, ready = turn == TurnState.Ready;
+            UndoGlow.Set(glow && undo, now);
+            TurnGlow.Set(glow && ready, now);
+            RestartGlow.Set(glow && !undo && !ready, now);
+            UndoGlow.Tick(now);
+            TurnGlow.Tick(now);
+            RestartGlow.Tick(now);
+        }
+
+        static readonly float[] FourTools = { 165, 415, 665, 915 }, ThreeTools = { 240, 0, 540, 840 };
+
+        /// <summary>Four tools in a row, or the three without Turntable (a level with no turntable, or switched off).</summary>
+        void LayoutTools(bool turn)
+        {
+            int count = turn ? 4 : 3;
+            if (count == _toolCount) return;
+            _toolCount = count;
+            var x = turn ? FourTools : ThreeTools;
+            for (int i = 0; i < ToolButtons.Length; i++)
+            {
+                bool show = turn || i != 1;
+                ToolButtons[i].gameObject.SetActive(show);
+                ToolLabels[i].gameObject.SetActive(show);
+                if (!show) continue;
+                Place(ToolButtons[i], x[i]);
+                Place(ToolLabels[i], x[i]);
+            }
+        }
+
+        static void Place(RectTransform rt, float cx) => rt.anchoredPosition = new Vector2(cx, rt.anchoredPosition.y);
 
         void Bind(PlaySession s)
         {

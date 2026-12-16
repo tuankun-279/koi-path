@@ -4,7 +4,7 @@ using KoiPath.Core;
 
 namespace KoiPath.Game
 {
-    public enum StuckChoice { Undo, Retry, Hint, ResetTables }
+    public enum StuckChoice { Undo, Retry, Hint, Turn, Close }
 
     /// <summary>
     /// The game state machine above one board: level and daily starts, retry, hints, win/lose progression, daily
@@ -15,7 +15,7 @@ namespace KoiPath.Game
     /// </summary>
     public sealed class GameFlow
     {
-        enum Pending { None, Undo, Restart, Pause, ResetTables }
+        enum Pending { None, Undo, Restart, Pause, Turn }
 
         public SaveData Save { get; private set; }
         public RulesPolicy Policy { get; }
@@ -102,9 +102,10 @@ namespace KoiPath.Game
             _pending = Pending.None;
             // One game = one level: a retry of the same board keeps the rewarded-hint count, another level resets it.
             string game = mode == PlayMode.Daily ? "d" + DailyStreak.DayStr(_localNow()) : "m" + n;
-            if (game != _adHintGame) { _adHintGame = game; _adHintsUsed = 0; _undoFree = 0; _undoAd = 0; _reset = default; }
-            TurntableReset.Sync(Save, TurntableResetRules.Current);
+            if (game != _adHintGame) { _adHintGame = game; _adHintsUsed = 0; _undoFree = 0; _undoAd = 0; _turnsUsed = 0; TurnsTotal = TurnRules.Current.For(lv); }
             _stuckShownAt = -1;
+            _stuckTold = _stuckOwed = _stuckNow = false;
+            Choosing = false;
             Session = new PlaySession(lv, n, mode, Policy);
             Emit(new GameEvent { Kind = GameEventKind.LevelStarted });
             var m = Levels.Meta(n);
@@ -144,7 +145,7 @@ namespace KoiPath.Game
             var s = Session;
             s.After(now, Timing.TutorialIdleHint, () =>
             {
-                if (Session != s || s.Done || s.ModalOpen || taps != _tutorialTaps || s.HintGroup >= 0) return;
+                if (Session != s || s.Done || s.ModalOpen || Choosing || taps != _tutorialTaps || s.HintGroup >= 0) return;
                 ShowHint(true);
             });
         }
@@ -213,6 +214,7 @@ namespace KoiPath.Game
         public void TapCell(int cell, double now)
         {
             if (Session == null) return;
+            if (Choosing) { ChooseTable(cell, now); return; }
             int g = Session.GroupAt(cell);
             if (g >= 0) TapGroup(g, now);
         }
@@ -229,7 +231,8 @@ namespace KoiPath.Game
         public void TapGroup(int g, double now)
         {
             if (Session == null) return;
-            Session.Tap(g, now);
+            // a tap on a school, moving or blocked, lets the stuck sheet show again (owner 2026-12-16)
+            if (Session.Tap(g, now)) { _stuckTold = false; _stuckNow = Session.IsStuck(); }
             ArmTutorialHand(now);
             Pump(now);
         }
@@ -247,6 +250,7 @@ namespace KoiPath.Game
         {
             if (Session == null) return;
             Session.Update(now);
+            if (_stuckOwed && CanTellStuck) { _stuckOwed = false; Session.CheckStuck(now); }
             Pump(now);
         }
 
@@ -261,17 +265,27 @@ namespace KoiPath.Game
         public void RequestUndo(double now)
         {
             if (Session == null) return;
+            EndChoosing();
             // owner 2026-12-10: no undo left in this level: say so instead of a silent button
             if (UndoNext == UndoKind.None) { Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_undo_none" }); Pump(now); return; }
             Queue(Pending.Undo, now);
         }
 
-        public void RequestRestart(double now) => Queue(Pending.Restart, now);
+        public void RequestRestart(double now)
+        {
+            EndChoosing();
+            Queue(Pending.Restart, now);
+        }
 
-        public void RequestPause(double now) => Queue(Pending.Pause, now);
+        public void RequestPause(double now)
+        {
+            EndChoosing();
+            Queue(Pending.Pause, now);
+        }
 
         public void RequestHint(double now)
         {
+            EndChoosing();
             ShowHint(false);
             Pump(now);
         }
@@ -302,20 +316,31 @@ namespace KoiPath.Game
                 case Pending.Undo:
                 {
                     var kind = UndoNext;
-                    if (kind != UndoKind.None && Session.Undo(now)) CountUndo(kind);
+                    bool turn = Session.UndoIsTurn;
+                    if (kind == UndoKind.None || !Session.Undo(now)) break;
+                    CountUndo(kind);
+                    if (turn)
+                    {
+                        // the undone turn can be used again (owner 2026-12-16)
+                        _turnsUsed = Math.Max(0, _turnsUsed - 1);
+                        Log("turntable_turn_undone", ("level", Session.N));
+                    }
+                    _stuckNow = Session.IsStuck();
+                    Session.CheckStuck(now);
                     break;
                 }
                 case Pending.Restart:
                     Retry(now);
                     break;
-                case Pending.ResetTables:
+                case Pending.Turn:
                 {
-                    var kind = ResetNext;
-                    if (Session.Done || !Session.TurntablesMoved) break;
-                    if (!TurntableReset.Pay(Save, ref _reset, kind, Today, TurntableResetRules.Current)) break;
-                    Session.ResetTurntables(now);
-                    Log("turntable_reset_used", ("level", Session.N), ("kind", KindName(kind)));
-                    Persist();
+                    if (TurnsLeft <= 0) break;
+                    bool wasStuck = Session.IsStuck();
+                    if (!Session.TurnTable(_turnCell, now)) break;
+                    _turnsUsed++;
+                    _stuckNow = Session.IsStuck();
+                    if (wasStuck && _stuckNow) Session.Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_turn_still_stuck" });
+                    Log("turntable_turn_used", ("level", Session.N), ("was_stuck", wasStuck ? 1 : 0), ("is_stuck", _stuckNow ? 1 : 0), ("used", _turnsUsed), ("total", TurnsTotal));
                     break;
                 }
                 case Pending.Pause:
@@ -330,8 +355,8 @@ namespace KoiPath.Game
         {
             if (Session == null) return;
             CloseModal();
-            _stuckShownAt = -1;
-            Log("stuck_choice", ("level", Session.N), ("choice", choice == StuckChoice.Undo ? "undo" : choice == StuckChoice.ResetTables ? "reset" : choice == StuckChoice.Hint ? "restart_hint" : "restart"));
+            if (choice != StuckChoice.Close) _stuckShownAt = -1;   // closed and then left within 60 s still counts as "quit"
+            Log("stuck_choice", ("level", Session.N), ("choice", ChoiceName(choice)));
             switch (choice)
             {
                 case StuckChoice.Undo:
@@ -343,7 +368,7 @@ namespace KoiPath.Game
                     Queue(Pending.Undo, now);
                     break;
                 case StuckChoice.Retry: Retry(now); break;
-                case StuckChoice.ResetTables: Queue(Pending.ResetTables, now); break;
+                case StuckChoice.Turn: RequestTurn(now); break;
                 case StuckChoice.Hint:
                 {
                     // owner 2026-12-10: Hint on a stuck board always starts the level again, then shows the first move
@@ -357,36 +382,84 @@ namespace KoiPath.Game
             }
         }
 
-        string _adHintGame;
-        int _adHintsUsed;
-        int _undoFree, _undoAd;
-        ResetUse _reset;
-        double _stuckShownAt = -1;
-
-        /// <summary>
-        /// The next "Reset turntables" of this game (Remote Config turntable_reset_*): free, from the stock, for golden
-        /// lotus, for an ad, used up, none left, or hidden (off, or no turntable has turned).
-        /// </summary>
-        public ResetKind ResetNext
+        static string ChoiceName(StuckChoice c)
         {
-            get
+            switch (c)
             {
-                var r = TurntableResetRules.Current;
-                if (Session == null || !r.On || !Session.TurntablesMoved) return ResetKind.Hidden;
-                return TurntableReset.Next(Save, _reset, Today, r);
+                case StuckChoice.Undo: return "undo";
+                case StuckChoice.Turn: return "turn";
+                case StuckChoice.Hint: return "restart_hint";
+                case StuckChoice.Close: return "close";
+                default: return "restart";
             }
         }
 
-        /// <summary>A reset can be used now (the view shows the ad first for <see cref="ResetKind.Ad"/>).</summary>
-        public bool ResetLeft
+        string _adHintGame;
+        int _adHintsUsed;
+        int _undoFree, _undoAd;
+        int _turnsUsed, _turnCell = -1;
+        // the stuck sheet shows once per stuck board (owner 2026-12-16): told = shown, owed = due while another sheet or
+        // the choosing mode was up, now = the board is stuck
+        bool _stuckTold, _stuckOwed, _stuckNow;
+        double _stuckShownAt = -1;
+
+        // ---------- Turntable tool (owner 2026-12-16) ----------
+
+        /// <summary>Turns this level gives (Remote Config and the level's need, see <see cref="TurnRules"/>); retries do not refill them.</summary>
+        public int TurnsTotal { get; private set; }
+
+        public int TurnsLeft => Math.Max(0, TurnsTotal - _turnsUsed);
+
+        public TurnState TurnNext =>
+            Session == null || TurnsTotal <= 0 ? TurnState.Hidden
+            : TurnsLeft <= 0 ? TurnState.Used
+            : Session.FishTurnedTable ? TurnState.Ready : TurnState.Locked;
+
+        /// <summary>The player is choosing a turntable: the next tap on one turns it, any other tap cancels for free.</summary>
+        public bool Choosing { get; private set; }
+
+        /// <summary>The Turntable button: starts choosing, or cancels it.</summary>
+        public void RequestTurn(double now)
         {
-            get { var k = ResetNext; return k == ResetKind.Free || k == ResetKind.Stock || k == ResetKind.Lotus || k == ResetKind.Ad; }
+            if (Session == null || Session.Done || Session.ModalOpen || _pending == Pending.Turn) return;
+            if (Choosing) CancelChoosing();
+            else if (Session.IdleCount > 0)
+            {
+                switch (TurnNext)
+                {
+                    case TurnState.Ready: Choosing = true; break;
+                    case TurnState.Locked: Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_turn_locked" }); break;
+                    case TurnState.Used: Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_turn_used" }); break;
+                }
+            }
+            Pump(now);
         }
 
-        static string KindName(ResetKind k) => k == ResetKind.Free ? "free" : k == ResetKind.Stock ? "stock" : k == ResetKind.Lotus ? "lotus" : "ad";
+        void ChooseTable(int cell, double now)
+        {
+            if (cell < 0 || Session.MirrorKind(cell) < 0) { CancelChoosing(); Pump(now); return; }
+            Choosing = false;
+            _turnCell = cell;
+            Queue(Pending.Turn, now);   // waits for a school that is still swimming
+        }
 
-        /// <summary>Tools and screenshots: set the resets already used in this game.</summary>
-        public void SetResetsUsedForTools(int total, int free, int ad) => _reset = new ResetUse { Total = total, Free = free, Ad = ad };
+        void CancelChoosing()
+        {
+            Choosing = false;
+            Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_turn_cancel" });
+            Log("turntable_turn_cancel", ("level", Session.N));
+        }
+
+        /// <summary>Another button was used: leave the choosing mode without a word; nothing is spent.</summary>
+        void EndChoosing() => Choosing = false;
+
+        bool CanTellStuck => !Session.ModalOpen && !Choosing && _pending != Pending.Turn;
+
+        /// <summary>The stuck sheet was closed and the board is still stuck: the usable tools glow instead.</summary>
+        public bool StuckGlow => _stuckTold && _stuckNow && Session != null && !Session.Done && !Session.ModalOpen && !Choosing && !Session.AnySwimming;
+
+        /// <summary>Tools and screenshots: set the turns of this level and how many are used.</summary>
+        public void SetTurnsForTools(int total, int used) { TurnsTotal = total; _turnsUsed = used; }
 
         /// <summary>
         /// The app went to the background (or quit). Within 60 s of a stuck sheet that is still open, sends
@@ -394,27 +467,12 @@ namespace KoiPath.Game
         /// </summary>
         public void AppLeft(double now)
         {
-            if (_stuckShownAt < 0 || Session == null || !Session.ModalOpen) return;
+            if (_stuckShownAt < 0 || Session == null || !(Session.ModalOpen || StuckGlow)) return;
             if (now - _stuckShownAt <= StuckQuitWindow) Log("stuck_choice", ("level", Session.N), ("choice", "quit"));
             _stuckShownAt = -1;
         }
 
         public const double StuckQuitWindow = 60;
-
-        // ---------- "Reset turntables" in the golden lotus shop ----------
-
-        /// <summary>Why the shop's reset row cannot buy one now (None = it can).</summary>
-        public PackBlock ResetBuyState => TurntableReset.CheckBuy(Save, TurntableResetRules.Current);
-
-        /// <summary>Buys one reset into the stock with golden lotus. Sends <c>hint_pack_buy</c> with pack_id turntable_reset.</summary>
-        public bool BuyReset(string from)
-        {
-            int before = Save.Lotus, price = TurntableResetRules.Current.LotusCost;
-            if (!TurntableReset.Buy(Save, TurntableResetRules.Current)) return false;
-            Log("hint_pack_buy", ("pack_id", "turntable_reset"), ("hints", 0), ("price", price), ("lotus_before", before), ("ad", 0), ("from", from));
-            Persist();
-            return true;
-        }
 
         /// <summary>
         /// What the next undo of this game costs (owner 2026-12-10): free, a rewarded ad, or none left. The view shows
@@ -506,7 +564,6 @@ namespace KoiPath.Game
         public void ShopOpened(string from)
         {
             HintShop.Roll(Save, Today);
-            TurntableReset.Sync(Save, TurntableResetRules.Current);
             Log("hint_shop_open", ("from", from), ("lotus", Save.Lotus), ("hints", Save.Hints), ("level", Session != null ? Session.N : NextLevel));
         }
 
@@ -592,7 +649,7 @@ namespace KoiPath.Game
                 return;
             }
             int g = s.SolveFirstMove();
-            if (g < 0) { Emit(new GameEvent { Kind = GameEventKind.Toast, Text = "toast_board_stuck_undo" }); return; }
+            if (g < 0) { Emit(new GameEvent { Kind = GameEventKind.Toast, Text = TurnNext == TurnState.Ready ? "toast_board_stuck_turn" : "toast_board_stuck_undo" }); return; }
             if (!free) { Save.Hints--; Persist(); }
             s.SetHint(g, free);
         }
@@ -607,6 +664,9 @@ namespace KoiPath.Game
                 switch (e.Kind)
                 {
                     case GameEventKind.Stuck:
+                        if (_stuckTold) continue;
+                        if (!CanTellStuck) { _stuckOwed = true; continue; }
+                        _stuckTold = true;
                         Session.ModalOpen = true;
                         _stuckShownAt = now;
                         break;

@@ -102,10 +102,6 @@ namespace KoiPath.Core
         /// <summary>Chapters cleared (the reference's lotus nests); each gave the chapter gift of hints.</summary>
         public int Nests;
         public int Lotus;
-        /// <summary>Stored "Reset turntables" (Remote Config turntable_reset_*; not refilled per level).</summary>
-        public int ResetStock;
-        /// <summary>The start stock already given (turntable_reset_start_stock; a higher value later adds the difference).</summary>
-        public int ResetStartGiven;
         /// <summary>Today's golden lotus shop counters (owner 2026-12-10).</summary>
         public ShopDay Shop = new ShopDay();
         /// <summary>How many times each mechanic tip ("tile", "canal") has shown by itself.</summary>

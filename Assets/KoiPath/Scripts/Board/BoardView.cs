@@ -32,6 +32,8 @@ namespace KoiPath.UI
         public QuadBatch HintFill, HintLine;
         public RectTransform HintHand;
         public RectTransform Marks, Tables, Pieces;
+        [Tooltip("On the koi layer: the koi dim a little while the player chooses a turntable.")]
+        public CanvasGroup PiecesGroup;
         public FxLayer Fx;
         public Image Vignette;
 
@@ -188,6 +190,7 @@ namespace KoiPath.UI
             ClearCanals();
             Fx.Clear();
             _active = -1;
+            _choosing = false;
             _holdCell = -1;
             _shakeStart = -10;
             _introOn = false;
@@ -332,7 +335,15 @@ namespace KoiPath.UI
                 case GameEventKind.Blocked:
                     Blocked(e.Group);
                     break;
-                case GameEventKind.TurntablesReset:
+                case GameEventKind.TurntableTurned:
+                    if (_tables.TryGetValue(e.Cell, out var turned))
+                    {
+                        turned.Turn(_now, +1);
+                        _shownKind[e.Cell] = _s.MirrorKind(e.Cell);
+                    }
+                    Fx.SwirlAt(CellPos(e.Cell));
+                    RefreshLines();
+                    break;
                 case GameEventKind.Undone:
                     for (int g = 0; g < _schools.Count; g++)
                         if (_s.StateOf(g) == GroupState.Idle) Rest(g);
@@ -393,6 +404,7 @@ namespace KoiPath.UI
             double now = _nowD;
             Fx.TapRipple(local);
             int cell = CellAt(local);
+            if (_flow.Choosing) { _flow.TapCell(cell, now); return; }   // a turntable turns, anything else cancels
             if (cell < 0) return;
             int g = _s.GroupAt(cell);
             if (g >= 0) SetActive(g, PressPreview);
@@ -404,7 +416,7 @@ namespace KoiPath.UI
 
         public void OnPointerMove(PointerEventData e)
         {
-            if (_s == null || IsTouch(e)) return;
+            if (_s == null || _choosing || IsTouch(e)) return;
             if (!ToBoard(e, out var local)) return;
             int cell = CellAt(local);
             int g = cell >= 0 ? _s.GroupAt(cell) : -1;
@@ -445,7 +457,29 @@ namespace KoiPath.UI
             _tmpTables.Clear();
             AddTables(_active);
             if (_s != null) AddTables(_s.HintGroup);
-            foreach (var kv in _tables) kv.Value.SetPreview(_tmpTables.Contains(kv.Key), _now);
+            foreach (var kv in _tables) kv.Value.SetPreview(_choosing || _tmpTables.Contains(kv.Key), _now);
+        }
+
+        // ---------- choosing a turntable (owner 2026-12-16) ----------
+
+        const float ChoosingAlpha = 0.75f, ChoosingFade = 0.2f;
+        bool _choosing;
+        float _choosingTick;
+
+        /// <summary>Every turntable gets the teal ring and its next blade; the koi dim a little.</summary>
+        void TickChoosing()
+        {
+            bool on = _flow != null && _flow.Choosing;
+            if (on != _choosing)
+            {
+                _choosing = on;
+                SetActive(-1);
+                foreach (var t in _tables.Values) t.SetChoosing(on, _now);
+            }
+            float to = on ? ChoosingAlpha : 1f;
+            if (PiecesGroup != null && PiecesGroup.alpha != to)
+                PiecesGroup.alpha = Mathf.MoveTowards(PiecesGroup.alpha, to, (1f - ChoosingAlpha) * Mathf.Max(0f, _now - _choosingTick) / ChoosingFade);
+            _choosingTick = _now;
         }
 
         void AddTables(int g)
@@ -493,6 +527,7 @@ namespace KoiPath.UI
                 _flow?.HoldCell(cell);
             }
 
+            TickChoosing();
             for (int g = 0; g < _schools.Count; g++)
             {
                 var sc = _schools[g];

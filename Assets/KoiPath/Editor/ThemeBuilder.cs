@@ -37,6 +37,7 @@ namespace KoiPath.EditorTools
             { "shadow", UiRole.Shadow }, { "scrim", UiRole.Overlay }, { "spot", UiRole.Spot },
             { "badge-bg", UiRole.BadgeBack }, { "badge-text", UiRole.BadgeText }, { "fish-shadow", UiRole.FishShadow },
             { "ripple", UiRole.Ripple }, { "ripple-edge", UiRole.RippleEdge }, { "tube", UiRole.Tube },
+            { "turn", UiRole.Turn }, { "turn-hi", UiRole.TurnHi }, { "on-turn", UiRole.OnTurn },
         };
 
         /// <summary>
@@ -46,6 +47,8 @@ namespace KoiPath.EditorTools
         {
             // 2026-12-06 owner: tone down the light caustics on the pond floor; the locked value was .5
             { "caustic-op", "0.3" },
+            // 2026-12-16 owner: the Turntable tool as bright as Undo, in another colour
+            { "turn", "#35c9c4" }, { "turn-hi", "#a5f5ea" }, { "on-turn", "#07333d" },
         };
 
         [MenuItem("Tools/KoiPath/Art/Build Themes")]

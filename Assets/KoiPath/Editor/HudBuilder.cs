@@ -64,12 +64,14 @@ namespace KoiPath.EditorTools
             for (int i = 0; i < 3; i++)
                 hud.Pearls[i] = Pearl(Box(Node("Pearl" + (i + 1), lives), pad + i * (pearl + gap), (108 - pearl) / 2, pearl, pearl));
 
-            // tools (.tools): lilac circles 150 at top 1640, centres 240 / 540 / 840; labels 36 px muted at top 1802
+            // tools (.tools): lilac circles 150 at top 1640, centres 165 / 415 / 665 / 915 (PlayHud.LayoutTools uses
+            // 240 / 540 / 840 when Turntable is hidden); labels 36 px muted at top 1802
             var tools = Stretch(Node("Tools", root));
             hud.ToolBar = tools.gameObject.AddComponent<CanvasGroup>();
-            hud.Undo = Tool(tools, "Undo", "Icons/ic_undo", 240, GameText.Undo);
-            hud.Hint = Tool(tools, "Hint", "Icons/ic_hint", 540, GameText.Hint);
-            hud.Restart = Tool(tools, "Restart", "Icons/ic_restart", 840, GameText.Restart);
+            hud.Undo = Tool(tools, "Undo", "Icons/ic_undo", 165, GameText.Undo);
+            hud.Turn = Tool(tools, "Turn", "Board/turn_arrows", 415, GameText.Turn);
+            hud.Hint = Tool(tools, "Hint", "Icons/ic_hint", 665, GameText.Hint);
+            hud.Restart = Tool(tools, "Restart", "Icons/ic_restart", 915, GameText.Restart);
             hud.HintDim = hud.Hint.gameObject.AddComponent<CanvasGroup>();
             // .cnt: 56 px at right -6 top -6, primary, 4 px rim, 38 px
             var cnt = Box(Node("Count", (RectTransform)hud.Hint.transform), 150 - 56 + 6, -6, 56, 56);
@@ -87,6 +89,40 @@ namespace KoiPath.EditorTools
             Role(Img(At(Node("Icon", uad), Vector2.zero, new Vector2(34, 34)), "Icons/ic_ad"), UiRole.OnPrimary);
             hud.UndoAdBadge = uad.gameObject;
             uad.gameObject.SetActive(false);
+
+            // Turntable (owner 2026-12-16): full-colour turn arrows, turns left in the same badge, teal outline while choosing
+            var turnRt = (RectTransform)hud.Turn.transform;
+            hud.TurnDim = hud.Turn.gameObject.AddComponent<CanvasGroup>();
+            var arrows = (RectTransform)turnRt.Find("Icon");
+            Object.DestroyImmediate(arrows.GetComponent<ThemeRole>());
+            arrows.GetComponent<Image>().color = Color.white;
+            arrows.sizeDelta = new Vector2(96, 96);
+            var tcnt = Box(Node("Count", turnRt), 150 - 56 + 6, -6, 56, 56);
+            PrimarySurface(tcnt, 28, 4);
+            hud.TurnCount = Text(Stretch(Node("Text", tcnt)), "1", Fonts.Display, 38, UiRole.OnPrimary, TextAlignmentOptions.Center);
+            hud.TurnCountBadge = tcnt.gameObject;
+            var sel = Role(Img(At(Node("Selected", turnRt), Vector2.zero, new Vector2(168, 168)), "Common/circle"), UiRole.Turn);
+            sel.transform.SetAsFirstSibling();
+            hud.TurnSelected = sel.gameObject;
+            sel.gameObject.SetActive(false);
+
+            hud.UndoGlow = Glow(hud.Undo, UiRole.PrimaryHi, UiRole.Primary, true);
+            hud.TurnGlow = Glow(hud.Turn, UiRole.TurnHi, UiRole.Turn, false);
+            hud.RestartGlow = Glow(hud.Restart, UiRole.PrimaryHi, UiRole.Primary, true);
+            hud.ToolButtons = new[] { undoRt, turnRt, (RectTransform)hud.Hint.transform, (RectTransform)hud.Restart.transform };
+            hud.ToolLabels = new RectTransform[4];
+            for (int i = 0; i < 4; i++) hud.ToolLabels[i] = (RectTransform)tools.Find(hud.ToolButtons[i].name + "Label");
+
+            // choosing mode: one bar over the place of the schools and pearls chips
+            var bar = Box(Node("ChooseBar", root), 60, 222, 960, 108);
+            Shadow(bar, 54, 10, 26);
+            Role(Pill(Stretch(Node("Border", bar)), "Common/ui_pill", 54), UiRole.Turn);
+            Role(Pill(Stretch(Node("Fill", bar), 4), "Common/ui_pill", 50), UiRole.BadgeBack);
+            Text(Box(Node("Title", bar), 30, 8, 900, 52), GameText.TurnChoose, Fonts.Display, 40, UiRole.Text, TextAlignmentOptions.Center).gameObject.AddComponent<LocText>();
+            Text(Box(Node("Cancel", bar), 30, 56, 900, 40), GameText.TurnChooseCancel, Fonts.Body, 30, UiRole.TextMuted, TextAlignmentOptions.Center).gameObject.AddComponent<LocText>();
+            hud.ChooseBar = bar.gameObject;
+            hud.ChooseHides = new[] { grp.gameObject, lives.gameObject };
+            bar.gameObject.SetActive(false);
 
             hud.LevelChip = lvl;
             hud.DropIn = new[]
@@ -340,6 +376,7 @@ namespace KoiPath.EditorTools
             modals.Settings = ArtPaths.Sprite("Icons/ic_settings");
             modals.Ad = ArtPaths.Sprite("Icons/ic_ad");
             modals.Lotus = ArtPaths.Sprite("Icons/ic_lotus");
+            modals.TurnArrows = ArtPaths.Sprite("Board/turn_arrows");
         }
 
         /// <summary>The sheet prefab part, shared by the play sheets and the app sheets (daily, settings).</summary>
@@ -351,6 +388,9 @@ namespace KoiPath.EditorTools
             var scrim = Role(Img(Stretch(Node("Scrim", m)), null), UiRole.Overlay);
             scrim.raycastTarget = true;
             view.Scrim = scrim.gameObject.AddComponent<CanvasGroup>();
+            view.ScrimTap = scrim.gameObject.AddComponent<Button>();
+            view.ScrimTap.transition = Selectable.Transition.None;
+            view.ScrimTap.interactable = false;
 
             var card = Node("Card", m);
             card.anchorMin = card.anchorMax = new Vector2(0.5f, 1);
@@ -417,6 +457,9 @@ namespace KoiPath.EditorTools
 
             view.Primary = SheetButton(card, "Primary", 740, 160, 58, true, "Icons/ic_play");
             view.Primary.Fade = view.Primary.gameObject.AddComponent<CanvasGroup>();   // greyed: no undo left (stuck sheet)
+            // Turntable on the stuck sheet (owner 2026-12-16): the primary button in teal, with the full-colour arrows
+            view.Turn = SheetButton(card, "Turn", 740, 160, 58, true, "Board/turn_arrows", true);
+            view.Turn.Fade = view.Turn.gameObject.AddComponent<CanvasGroup>();
             // golden lotus trade (out-of-hints sheet, owner 2026-12-09); the canvas group greys it when short of lotus
             view.Trade = SheetButton(card, "Trade", 740, 140, 46, false, "Icons/ic_lotus");
             view.Trade.Fade = view.Trade.gameObject.AddComponent<CanvasGroup>();
@@ -446,16 +489,33 @@ namespace KoiPath.EditorTools
             lb.Label = Text(Stretch(Node("Label", link)), "Settings", Fonts.Display, 46, UiRole.TextMuted, TextAlignmentOptions.Center);
             view.Link = lb;
 
+            // the X of a sheet that may be closed (stuck sheet): 116 px circle, 34 px from the card's corner
+            var x = Node("CloseX", card);
+            Ignore(x);
+            x.anchorMin = x.anchorMax = x.pivot = Vector2.one;
+            x.anchoredPosition = new Vector2(-34, -34);
+            x.sizeDelta = new Vector2(116, 116);
+            var xd = Role(Img(Stretch(Node("Disc", x)), "Common/circle"), UiRole.Surface);
+            xd.raycastTarget = true;
+            Role(Pill(Stretch(Node("Line", x)), "Common/ui_pill_line", 58), UiRole.GlassLine);
+            foreach (float a in new[] { 45f, -45f })
+            {
+                var bar = Role(Pill(At(Node("Bar", x), Vector2.zero, new Vector2(48, 8)), "Common/ui_pill", 4), UiRole.Text);
+                bar.rectTransform.localEulerAngles = new Vector3(0, 0, a);
+            }
+            view.CloseX = Press(x, xd);
+            x.gameObject.SetActive(false);
+
             m.gameObject.SetActive(false);
             return view;
         }
 
-        internal static ModalButton SheetButton(RectTransform parent, string name, float w, float h, float size, bool primary, string icon)
+        internal static ModalButton SheetButton(RectTransform parent, string name, float w, float h, float size, bool primary, string icon, bool teal = false)
         {
             var rt = Node(name, parent);
             rt.sizeDelta = new Vector2(w, h);
             Prefer(rt, w, h);
-            var hit = primary ? PrimarySurface(rt, h / 2, 8, 22, 34) : LilacSurface(rt, h / 2);
+            var hit = primary ? PrimarySurface(rt, h / 2, 8, 22, 34, teal ? UiRole.TurnHi : UiRole.PrimaryHi, teal ? UiRole.Turn : UiRole.Primary) : LilacSurface(rt, h / 2);
             hit.raycastTarget = true;
             var b = rt.gameObject.AddComponent<ModalButton>();
             b.Button = Press(rt, hit);
@@ -468,10 +528,11 @@ namespace KoiPath.EditorTools
             hl.childForceExpandWidth = hl.childForceExpandHeight = false;
             Fit(content, true, true);
             float isz = primary ? 80 : 56;
-            b.Icon = Role(Img(Node("Icon", content), icon), primary ? UiRole.OnPrimary : UiRole.OnLilac);
+            b.Icon = Img(Node("Icon", content), icon);
+            if (!teal) Role(b.Icon, primary ? UiRole.OnPrimary : UiRole.OnLilac);   // the teal button has a full-colour icon
             b.Icon.preserveAspect = true;
             Prefer(b.Icon.rectTransform, isz, isz);
-            b.Label = Text(Node("Label", content), name, Fonts.Display, size, primary ? UiRole.OnPrimary : UiRole.OnLilac, TextAlignmentOptions.Center);
+            b.Label = Text(Node("Label", content), name, Fonts.Display, size, teal ? UiRole.OnTurn : primary ? UiRole.OnPrimary : UiRole.OnLilac, TextAlignmentOptions.Center);
             return b;
         }
 
@@ -513,12 +574,43 @@ namespace KoiPath.EditorTools
             return p;
         }
 
+        /// <summary>The bright face and the halo of a tool that can get the player out of a stuck board (<see cref="ToolGlow"/>).</summary>
+        static ToolGlow Glow(Button tool, UiRole top, UiRole bottom, bool tintIcon)
+        {
+            var rt = (RectTransform)tool.transform;
+            var glow = tool.gameObject.AddComponent<ToolGlow>();
+            var halo = At(Node("Halo", rt), Vector2.zero, new Vector2(150, 150));
+            halo.SetAsFirstSibling();
+            Role(Img(At(Node("Glow", halo), Vector2.zero, new Vector2(330, 330)), "Board/glow"), bottom);
+            Role(Img(At(Node("Spread", halo), Vector2.zero, new Vector2(180, 180)), "Common/circle"), bottom, 0.4f);
+            glow.Halo = halo;
+            glow.HaloGroup = halo.gameObject.AddComponent<CanvasGroup>();
+            var face = Stretch(Node("LitFace", rt));
+            face.SetSiblingIndex(rt.Find("Face").GetSiblingIndex() + 1);
+            Role(Img(Stretch(Node("Rim", face)), "Common/circle"), UiRole.ButtonRim);
+            Gradient(Img(Stretch(Node("Fill", face), 6), "Common/circle"), top, bottom);
+            glow.Face = face.gameObject;
+            if (tintIcon) glow.Icon = rt.Find("Icon").GetComponent<ThemeRole>();
+            halo.gameObject.SetActive(false);
+            face.gameObject.SetActive(false);
+            return glow;
+        }
+
         static Button Tool(RectTransform root, string name, string icon, float cx, string label)
         {
-            var b = LilacCircle(Box(Node(name, root), cx - 75, 1640, 150, 150), icon, 72);
-            var l = Text(Box(Node(name + "Label", root), cx - 130, 1802, 260, 50), label, Fonts.Body, 36, UiRole.TextMuted, TextAlignmentOptions.Center);
+            // pivots in the middle: the glow scales about the centre, and the HUD moves a tool by its centre
+            var b = LilacCircle(Centre(Box(Node(name, root), cx - 75, 1640, 150, 150)), icon, 72);
+            var l = Text(Centre(Box(Node(name + "Label", root), cx - 130, 1802, 260, 50)), label, Fonts.Body, 36, UiRole.TextMuted, TextAlignmentOptions.Center);
             l.gameObject.AddComponent<LocText>();
             return b;
+        }
+
+        /// <summary>Moves the pivot of a <see cref="Box"/> to its centre; it stays where it is.</summary>
+        static RectTransform Centre(RectTransform rt)
+        {
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition += new Vector2(rt.sizeDelta.x * 0.5f, -rt.sizeDelta.y * 0.5f);
+            return rt;
         }
 
         /// <summary>.lilac.circle: 6 px lilac-line ring, lilac gradient, inner top highlight, drop shadow; icon on-lilac.</summary>
@@ -536,13 +628,14 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>.primary surface: btn-rim border, primary-hi to primary gradient.</summary>
-        internal static Image PrimarySurface(RectTransform rt, float radius, float rim, float drop = 6, float blur = 14)
+        internal static Image PrimarySurface(RectTransform rt, float radius, float rim, float drop = 6, float blur = 14,
+            UiRole top = UiRole.PrimaryHi, UiRole bottom = UiRole.Primary)
         {
             Shadow(rt, radius, drop, blur);
             var r = Role(Pill(Stretch(Node("Rim", rt)), "Common/ui_pill", radius), UiRole.ButtonRim);
             Ignore(r.rectTransform);
             var face = Pill(Stretch(Node("Face", rt), rim), "Common/ui_pill", radius - rim);
-            Gradient(face, UiRole.PrimaryHi, UiRole.Primary);
+            Gradient(face, top, bottom);
             Ignore(face.rectTransform);
             return r;
         }

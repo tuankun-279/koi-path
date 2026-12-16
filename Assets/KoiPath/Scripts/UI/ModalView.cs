@@ -25,6 +25,10 @@ namespace KoiPath.UI
         public ModalButton Primary, Left, Right, Wide, Link;
         [Tooltip("Wide lilac slot under the primary button: the golden lotus trade on the out-of-hints sheet (owner 2026-12-09).")]
         public ModalButton Trade;
+        [Tooltip("Teal slot under the primary button: Turntable on the stuck sheet (owner 2026-12-16).")]
+        public ModalButton Turn;
+        [Tooltip("The X in the corner and the dimmed area around the card; both work only on a sheet that calls SetDismiss.")]
+        public Button CloseX, ScrimTap;
         [Tooltip("Optional content blocks between the texts and the buttons (app sheets only).")]
         public DailyWeek Week;
         /// <summary>Daily sheet streak block, locked design E "Hồ đầy dần" (replaces the week strip).</summary>
@@ -44,6 +48,26 @@ namespace KoiPath.UI
 
         public bool IsOpen => gameObject.activeSelf;
 
+        System.Action _dismiss;
+        bool _dismissWired;
+
+        /// <summary>The player may close this sheet with the X or a tap outside the card (call after <see cref="Begin"/>).</summary>
+        public void SetDismiss(System.Action on)
+        {
+            if (!_dismissWired && CloseX != null)
+            {
+                _dismissWired = true;
+                CloseX.onClick.AddListener(Dismiss);
+                ScrimTap.onClick.AddListener(Dismiss);
+            }
+            _dismiss = on;
+            if (CloseX != null) CloseX.gameObject.SetActive(on != null);
+            if (ScrimTap != null) ScrimTap.interactable = on != null;
+        }
+
+        /// <summary>Close it as if the X was tapped (tools and tests).</summary>
+        public void Dismiss() => _dismiss?.Invoke();
+
         /// <summary>Start a sheet: set the texts (null hides a line) and the icon, hide every button.</summary>
         public void Begin(string title, string body, string note, Sprite icon, UiRole iconRole, float now)
         {
@@ -57,11 +81,12 @@ namespace KoiPath.UI
             if (Settings != null) Settings.gameObject.SetActive(false);
             if (Shop != null) Shop.gameObject.SetActive(false);
             if (Chip != null) Chip.SetActive(false);
+            SetDismiss(null);
             _handTarget = null;
             if (Hand != null) Hand.gameObject.SetActive(false);
             Icon.sprite = icon;
             Icon.color = Themes.Current != null && iconRole != UiRole.None ? Themes.Current.Get(iconRole) : Color.white;
-            foreach (var b in new[] { Primary, Left, Right, Wide, Link, Trade }) if (b != null) b.Hide();
+            foreach (var b in new[] { Primary, Left, Right, Wide, Link, Trade, Turn }) if (b != null) b.Hide();
             if (!gameObject.activeSelf) Sfx.Play(SfxId.SheetOpen);   // not when an open sheet is redrawn
             gameObject.SetActive(true);
             _openAt = now;
