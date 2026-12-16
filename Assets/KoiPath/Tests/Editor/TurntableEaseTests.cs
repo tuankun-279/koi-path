@@ -9,8 +9,8 @@ namespace KoiPath.Tests
 {
     /// <summary>
     /// PO review 2026-12-14 (closed-test feedback: stuck after turntables turn). The game keeps the turn after a school
-    /// passes, but generates early levels that forgive most tap orders (eased generator), and the stuck sheet can turn
-    /// every turntable back to its start once per game (Remote Config turntable_reset_per_game).
+    /// passes, but generates early levels that forgive most tap orders (eased generator). Owner 2026-12-16: the player can
+    /// turn one turntable of their choice (Turntable tool, Remote Config turntable_turns_*).
     /// </summary>
     public class TurntableEaseTests
     {
@@ -68,147 +68,270 @@ namespace KoiPath.Tests
             return f;
         }
 
-        [Test]
-        public void ResetTurntables_PutsEveryTableBack_SchoolsStay_HistoryKept()
+        // ---------- the Turntable tool (owner 2026-12-16) ----------
+
+        static bool Opens(PlaySession s, int cell)
         {
-            var f = StuckFlow(out double t);
+            var mk = Tables(s);
+            var occ = Enumerable.Range(0, Board.N).Select(s.GroupAt).ToArray();
+            mk[cell] ^= 1;
+            return Enumerable.Range(0, s.GroupCount).Any(g => s.StateOf(g) == GroupState.Idle && Rules.Trace(s.Level.Water, mk, occ, s.Level.Fams[g], g).Clear);
+        }
+
+        static List<int> TableCells(PlaySession s) => Enumerable.Range(0, Board.N).Where(c => s.MirrorKind(c) >= 0).ToList();
+
+        static bool Has(List<GameEvent> ev, GameEventKind k, string text = null) => ev.Any(e => e.Kind == k && (text == null || e.Text == text));
+
+        [Test]
+        public void Turn_LockedUntilASchoolTurnsATable_ThenTurnsOnlyTheChosenOne()
+        {
+            var (n, moves) = FindStuck(4.5);
+            var log = new List<string>();
+            var f = NewFlow(new SaveData { R = 4.5 }, log);
+            f.StartMain(n, 0);
+            Drain(f);
+            Assert.AreEqual(TurnState.Locked, f.TurnNext);
+            f.RequestTurn(1);
+            Assert.IsFalse(f.Choosing);
+            Assert.IsTrue(Has(Drain(f), GameEventKind.Toast, "toast_turn_locked"));
+            double t = 1;
+            foreach (int g in moves)
+            {
+                f.TapGroup(g, t);
+                f.SwimFinished(g, t + 0.05);
+                t += 0.1;
+                if (f.Session.FishTurnedTable) break;
+            }
+            Assert.AreEqual(TurnState.Ready, f.TurnNext);
+            Drain(f);
+
+            // cancel with a school, with an empty cell, with the button, outside: nothing spent, no pearl, no swim
             var s = f.Session;
-            Assert.IsTrue(s.TurntablesMoved);
-            var idle = Enumerable.Range(0, s.GroupCount).Select(s.StateOf).ToArray();
-            Assert.IsTrue(f.ResetLeft);
-            f.ChooseOnStuck(StuckChoice.ResetTables, t);
-            var ev = Drain(f);
-            Assert.That(ev.Any(e => e.Kind == GameEventKind.TurntablesReset));
-            Assert.That(ev.Any(e => e.Kind == GameEventKind.Toast && e.Text == "toast_tables_reset"));
-            CollectionAssert.AreEqual(s.Level.Mk, Tables(s), "every turntable at its start");
-            CollectionAssert.AreEqual(idle, Enumerable.Range(0, s.GroupCount).Select(s.StateOf).ToArray(), "the koi stay");
-            Assert.IsTrue(s.HasHistory, "undo still steps back a tap");
-            Assert.IsFalse(f.ResetLeft, "once per game");
+            int school = s.Level.Fams[Enumerable.Range(0, s.GroupCount).First(g => s.StateOf(g) == GroupState.Idle)].Cells[0];
+            int empty = Enumerable.Range(0, Board.N).First(c => s.MirrorKind(c) < 0 && s.GroupAt(c) < 0);
+            var before = Tables(s);
+            int idle = s.IdleCount;
+            foreach (int cell in new[] { school, empty, -1 })
+            {
+                f.RequestTurn(t);
+                Assert.IsTrue(f.Choosing);
+                f.TapCell(cell, t);
+                Assert.IsFalse(f.Choosing);
+                Assert.IsTrue(Has(Drain(f), GameEventKind.Toast, "toast_turn_cancel"));
+            }
+            f.RequestTurn(t);
+            f.RequestTurn(t);
+            Assert.IsFalse(f.Choosing);
+            CollectionAssert.AreEqual(before, Tables(s));
+            Assert.AreEqual(1, f.TurnsLeft);
+            Assert.AreEqual(Timing.StartLives, s.Lives);
+            Assert.AreEqual(idle, s.IdleCount);
+            Drain(f);
+
+            int pick = TableCells(s)[0];
+            f.RequestTurn(t);
+            f.TapCell(pick, t);
+            Assert.AreEqual(pick, Drain(f).Single(e => e.Kind == GameEventKind.TurntableTurned).Cell);
+            for (int c = 0; c < Board.N; c++) Assert.AreEqual(c == pick ? before[c] ^ 1 : before[c], s.MirrorKind(c), "cell " + c);
+            Assert.AreEqual(TurnState.Used, f.TurnNext);
+            Assert.AreEqual(1, log.Count(l => l == "turntable_turn_used"));
+            f.RequestTurn(t);
+            Assert.IsTrue(Has(Drain(f), GameEventKind.Toast, "toast_turn_used"));
+            Assert.IsFalse(f.Choosing);
         }
 
         [Test]
-        public void Default_OneFreePerGame_RetryKeepsTheCount_AndLogs()
+        public void Turn_UndoGivesItBack_RetryDoesNot_AnotherLevelDoes()
         {
             var log = new List<string>();
             var f = StuckFlow(out double t, log);
-            Assert.AreEqual(ResetKind.Free, f.ResetNext);
-            f.ChooseOnStuck(StuckChoice.ResetTables, t);
-            Drain(f);
-            Assert.AreEqual(1, log.Count(l => l == "turntable_reset_used"));
-            Assert.AreEqual(1, log.Count(l => l == "stuck_choice"));
-            f.ChooseOnStuck(StuckChoice.ResetTables, t + 1);
-            Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.TurntablesReset), "no second reset in this game");
-            Assert.AreEqual(1, log.Count(l => l == "turntable_reset_used"));
-            Assert.AreEqual(0, f.Save.ResetStock, "the default has no stock");
-            f.Retry(t + 2);
-            Drain(f);
-            Assert.AreNotEqual(ResetKind.Free, TurntableReset.Next(f.Save, new ResetUse { Total = 1, Free = 1 }, "2026-12-14", TurntableResetRules.Current));
+            int n = f.Session.N;
+            var before = Tables(f.Session);
+            f.ChooseOnStuck(StuckChoice.Turn, t);
+            Assert.IsTrue(f.Choosing);
+            f.TapCell(TableCells(f.Session)[0], t);
+            Assert.AreEqual(0, f.TurnsLeft);
+            f.RequestUndo(t);
+            CollectionAssert.AreEqual(before, Tables(f.Session));
+            Assert.AreEqual(1, f.TurnsLeft, "the turn is back");
+            Assert.AreEqual(UndoKind.Ad, f.UndoNext, "the undo is spent");
+            Assert.AreEqual(1, log.Count(l => l == "turntable_turn_undone"));
+            f.RequestTurn(t);
+            f.TapCell(TableCells(f.Session)[0], t);
+            Assert.AreEqual(0, f.TurnsLeft);
+            f.Retry(t + 1);
+            Assert.AreEqual(0, f.TurnsLeft, "retries share the turns");
+            Assert.AreEqual(TurnState.Used, f.TurnNext);
+            f.StartMain(n + 1, t + 2);
+            Assert.AreEqual(f.TurnsTotal, f.TurnsLeft);
+            Assert.AreEqual(TurnState.Locked, f.TurnNext);
         }
 
         [Test]
-        public void Default_LotusAndAdAreOff_OnTheStuckSheet()
+        public void Turn_WaitsForTheSchoolThatSwims()
         {
-            var r = new TurntableResetRules();
-            var s = new SaveData { Lotus = 100 };
-            var used = new ResetUse { Total = 0, Free = 1 };
-            // max 1 per game: after the free one it is used up; nothing to buy and no ad by default
-            Assert.AreEqual(ResetKind.UsedUp, TurntableReset.Next(s, new ResetUse { Total = 1, Free = 1 }, "d", r));
-            Assert.IsFalse(r.LotusOn, "no shop row by default");
-            r.MaxPerGame = 2;
-            Assert.AreEqual(ResetKind.NoneLeft, TurntableReset.Next(s, used, "d", r), "no lotus, no ad by default");
-            r.LotusCost = 8;
-            Assert.AreEqual(ResetKind.Lotus, TurntableReset.Next(s, used, "d", r));
-            r.MaxPerGame = 1;
-            Assert.IsFalse(r.LotusOn, "a bought reset could never be used with max = free");
-        }
-
-        [Test]
-        public void OwnersModel_StockThenLotusThenAd_OncePerGame_NotRefilled()
-        {
-            try
+            var (n, moves) = FindStuck(4.5);
+            var f = NewFlow(new SaveData { R = 4.5 });
+            f.StartMain(n, 0);
+            double t = 1;
+            int last = -1;
+            foreach (int g in moves)
             {
-                // owner 2026-12-14: no free one, a stock of up to 5 kept across levels, 1 per level, lotus dearer than a
-                // hint (12 > 8), then a rewarded ad when the stock is empty
-                TurntableResetRules.Current.CopyFrom(new TurntableResetRules
-                {
-                    FreePerGame = 0, MaxPerGame = 1, StartStock = 2, StockMax = 5, LotusCost = 12, AdPerGame = 1, AdDailyMax = 3,
-                });
-                var log = new List<string>();
-                var f = StuckFlow(out double t, log);
-                Assert.AreEqual(2, f.Save.ResetStock, "the start stock");
-                Assert.AreEqual(ResetKind.Stock, f.ResetNext);
-                f.ChooseOnStuck(StuckChoice.ResetTables, t);
-                Assert.That(Drain(f).Any(e => e.Kind == GameEventKind.TurntablesReset));
-                Assert.AreEqual(1, f.Save.ResetStock);
-                Assert.AreEqual(ResetKind.UsedUp, TurntableReset.Next(f.Save, new ResetUse { Total = 1 }, "d", TurntableResetRules.Current), "1 per level");
-
-                var s = f.Save;
-                var r = TurntableResetRules.Current;
-                // a new level: the stock is not refilled, the start stock is given only once
-                TurntableReset.Sync(s, r);
-                Assert.AreEqual(1, s.ResetStock);
-                // stock empty: lotus (12), else an ad, else none
-                s.ResetStock = 0;
-                s.Lotus = 12;
-                Assert.AreEqual(ResetKind.Lotus, TurntableReset.Next(s, default, "d", r));
-                var used = default(ResetUse);
-                Assert.IsTrue(TurntableReset.Pay(s, ref used, ResetKind.Lotus, "d", r));
-                Assert.AreEqual(0, s.Lotus);
-                used = default;
-                Assert.AreEqual(ResetKind.Ad, TurntableReset.Next(s, used, "d", r));
-                Assert.IsTrue(TurntableReset.Pay(s, ref used, ResetKind.Ad, "d", r));
-                Assert.AreEqual(1, s.Shop.ResetAds, "its own daily ad count");
-                Assert.AreEqual(0, s.Shop.Ads, "not the hint ads");
-                // shop: buy into the stock up to the cap
-                s.Lotus = 100;
-                for (int i = 0; i < 7; i++) TurntableReset.Buy(s, r);
-                Assert.AreEqual(5, s.ResetStock);
-                Assert.AreEqual(PackBlock.Full, TurntableReset.CheckBuy(s, r));
-                Assert.AreEqual(100 - 5 * 12, s.Lotus);
-                // a higher start stock from Remote Config later tops up the difference (within the cap)
-                s.ResetStock = 1;
-                r.StartStock = 4;
-                TurntableReset.Sync(s, r);
-                Assert.AreEqual(3, s.ResetStock);
+                f.TapGroup(g, t);
+                last = g;
+                if (f.Session.FishTurnedTable) break;
+                f.SwimFinished(g, t += 0.05);
             }
-            finally { TurntableResetRules.Current.CopyFrom(new TurntableResetRules()); }
+            Drain(f);
+            f.RequestTurn(t);
+            f.TapCell(TableCells(f.Session)[0], t);
+            Assert.IsFalse(Has(Drain(f), GameEventKind.TurntableTurned));
+            foreach (int g in moves) f.SwimFinished(g, t + 1);
+            Assert.AreEqual(GroupState.Gone, f.Session.StateOf(last));
+            Assert.IsTrue(Has(Drain(f), GameEventKind.TurntableTurned));
+            Assert.AreEqual(0, f.TurnsLeft);
         }
 
         [Test]
-        public void AdResets_HaveTheirOwnDailyCap()
+        public void StuckSheet_ShowsOnce_ThenToolsGlow_UntilASchoolIsTapped()
         {
-            var r = new TurntableResetRules { FreePerGame = 0, MaxPerGame = 1, LotusCost = 0, AdPerGame = 1, AdDailyMax = 2 };
-            var s = new SaveData();
-            for (int i = 0; i < 2; i++)
+            var f = StuckFlow(out double t);
+            var s = f.Session;
+            Assert.IsFalse(f.StuckGlow, "not under the sheet");
+            f.ChooseOnStuck(StuckChoice.Close, t);
+            Assert.IsTrue(f.StuckGlow);
+            // choose, cancel: no sheet again
+            f.RequestTurn(t);
+            Assert.IsFalse(f.StuckGlow);
+            f.TapCell(-1, t);
+            for (int i = 0; i < 5; i++) f.Update(t += 1);
+            Assert.IsFalse(Has(Drain(f), GameEventKind.Stuck), "told once");
+            Assert.IsTrue(f.StuckGlow);
+            // a turn that does not help: a toast, no sheet
+            var wrong = TableCells(s).Where(c => !Opens(s, c)).ToList();
+            if (wrong.Count > 0)
             {
-                var u = default(ResetUse);
-                Assert.IsTrue(TurntableReset.Pay(s, ref u, ResetKind.Ad, "2026-12-14", r));
+                f.RequestTurn(t);
+                f.TapCell(wrong[0], t);
+                for (int i = 0; i < 5; i++) f.Update(t += 1);
+                var ev = Drain(f);
+                Assert.IsTrue(Has(ev, GameEventKind.Toast, "toast_turn_still_stuck"));
+                Assert.IsFalse(Has(ev, GameEventKind.Stuck));
+                Assert.IsTrue(f.StuckGlow);
             }
-            Assert.AreEqual(ResetKind.NoneLeft, TurntableReset.Next(s, default, "2026-12-14", r));
-            Assert.AreEqual(ResetKind.Ad, TurntableReset.Next(s, default, "2026-12-15", r), "a new day");
+            // a tap on a school costs a pearl and brings the sheet back
+            f.TapGroup(Enumerable.Range(0, s.GroupCount).First(g => s.StateOf(g) == GroupState.Idle), t);
+            Assert.AreEqual(Timing.StartLives - 1, s.Lives);
+            f.Update(t += 1);
+            Assert.IsTrue(Has(Drain(f), GameEventKind.Stuck));
+            Assert.IsTrue(s.ModalOpen);
         }
 
         [Test]
-        public void RemoteConfig_KeysAndDefaults_ZeroHidesIt()
+        public void StuckWhileChoosing_TellsAfterwards()
+        {
+            var (n, moves) = FindStuck(4.5);
+            var f = NewFlow(new SaveData { R = 4.5 });
+            f.StartMain(n, 0);
+            double t = 1;
+            foreach (int g in moves) { f.TapGroup(g, t); f.SwimFinished(g, t + 0.05); t += 0.1; }
+            f.RequestTurn(t);
+            Assert.IsTrue(f.Choosing);
+            f.Update(t += 2);
+            Assert.IsFalse(Has(Drain(f), GameEventKind.Stuck));
+            Assert.IsTrue(f.Choosing);
+            f.TapCell(-1, t);
+            f.Update(t += 0.01);
+            f.Update(t += 1);
+            Assert.IsTrue(Has(Drain(f), GameEventKind.Stuck));
+        }
+
+        [Test]
+        public void GoodTurn_OpensTheBoard_AndTheGameCanBeWon()
+        {
+            var f = StuckFlow(out double t);
+            var s = f.Session;
+            // the turn that the solver can finish from
+            int good = TableCells(s).First(c =>
+            {
+                Assert.IsTrue(s.TurnTable(c, t));
+                bool ok = s.SolveFirstMove() >= 0;
+                Assert.IsTrue(s.Undo(t));
+                return ok;
+            });
+            f.ChooseOnStuck(StuckChoice.Turn, t);
+            f.TapCell(good, t);
+            Assert.IsFalse(f.StuckGlow);
+            while (s.IdleCount > 0)
+            {
+                int g = s.SolveFirstMove();
+                Assert.GreaterOrEqual(g, 0);
+                f.TapGroup(g, t += 0.1);
+                f.SwimFinished(g, t += 0.1);
+            }
+            Drain(f);
+            f.Update(t + 5);
+            Assert.IsTrue(Has(Drain(f), GameEventKind.Won));
+            Assert.AreEqual(Timing.StartLives, s.Lives);
+        }
+
+        [Test]
+        public void Hint_OnADeadBoard_NamesTheToolOnlyWhenItIsLeft()
+        {
+            var f = StuckFlow(out double t);
+            f.ChooseOnStuck(StuckChoice.Close, t);
+            f.RequestHint(t);
+            Assert.IsTrue(Has(Drain(f), GameEventKind.Toast, "toast_board_stuck_turn"));
+            f.SetTurnsForTools(1, 1);
+            f.RequestHint(t);
+            Assert.IsTrue(Has(Drain(f), GameEventKind.Toast, "toast_board_stuck_undo"));
+            Assert.AreEqual(SaveData.StartHints, f.Save.Hints);
+        }
+
+        [Test]
+        public void TurnRules_KeysDefaults_OffAndNoTables()
         {
             var d = RemoteRules.Defaults();
-            Assert.AreEqual(1, d[TurntableResetRules.KeyFreePerGame]);
-            Assert.AreEqual(1, d[TurntableResetRules.KeyMaxPerGame]);
-            Assert.AreEqual(5, d[TurntableResetRules.KeyStockMax]);
-            Assert.AreEqual(0, d[TurntableResetRules.KeyStartStock]);
-            Assert.AreEqual(0, d[TurntableResetRules.KeyLotusCost]);
-            Assert.AreEqual(0, d[TurntableResetRules.KeyAdPerGame]);
-            Assert.AreEqual(3, d[TurntableResetRules.KeyAdDailyMax]);
-            Assert.AreEqual("turntable_reset_max_per_game", TurntableResetRules.KeyMaxPerGame);
+            Assert.AreEqual(1, d["turntable_turns_per_level"]);
+            Assert.AreEqual(2, d["turntable_turns_max"]);
+            Assert.IsFalse(d.Keys.Any(k => k.StartsWith("turntable_reset")));
+            var flat = Levels.Generate(1, 4.5);
+            var lv = Levels.Generate(FindStuck(4.5).n, 4.5);
+            Assert.AreEqual(0, new TurnRules().For(flat), "level 1 has no turntable");
+            Assert.AreEqual(0, new TurnRules { PerLevel = 0 }.For(lv));
+            Assert.AreEqual(3, new TurnRules { PerLevel = 3 }.For(lv));
+            Assert.AreEqual(1, new TurnRules { Max = 1 }.For(lv));
             try
             {
-                TurntableResetRules.Current.CopyFrom(new TurntableResetRules { MaxPerGame = 0 });
+                TurnRules.Current.PerLevel = 0;
                 var f = StuckFlow(out double t);
-                Assert.AreEqual(ResetKind.Hidden, f.ResetNext, "0 = the stuck sheet shows only Undo and Restart + hint");
-                f.ChooseOnStuck(StuckChoice.ResetTables, t);
-                Assert.IsFalse(Drain(f).Any(e => e.Kind == GameEventKind.TurntablesReset));
+                Assert.AreEqual(TurnState.Hidden, f.TurnNext);
+                f.ChooseOnStuck(StuckChoice.Turn, t);
+                Assert.IsFalse(f.Choosing);
             }
-            finally { TurntableResetRules.Current.CopyFrom(new TurntableResetRules()); }
+            finally { TurnRules.Current.CopyFrom(new TurnRules()); }
+        }
+
+        [Test]
+        public void TurnNeed_IsStable_MostlyOne_AndCheap()
+        {
+            var two = new List<int>();
+            var watch = new System.Diagnostics.Stopwatch();
+            double worst = 0;
+            TurnNeed.Of(Levels.Generate(5, 4.5));   // warm up
+            foreach (double rating in new[] { 1.0, 4.5, 9.0 })
+            for (int n = 2; n <= 200; n++)
+            {
+                var lv = Levels.Generate(n, rating);
+                watch.Restart();
+                int need = TurnNeed.Of(lv);
+                worst = Math.Max(worst, watch.Elapsed.TotalMilliseconds);
+                Assert.AreEqual(need, TurnNeed.Of(lv), "level " + n);
+                if (need == 2) two.Add((int)(rating * 10) * 1000 + n);
+            }
+            UnityEngine.Debug.Log($"[TurnNeed] levels 2-200 at three ratings: two turns on [{string.Join(", ", two)}], slowest {worst:0.0} ms");
+            Assert.LessOrEqual(two.Count, 12, "one turn is the rule, two the exception");
+            Assert.Less(worst, 400);
         }
 
         [Test]
@@ -220,17 +343,6 @@ namespace KoiPath.Tests
             Assert.AreEqual(1, log.Count(l => l == "stuck_choice"));
             f.AppLeft(t + 20);
             Assert.AreEqual(1, log.Count(l => l == "stuck_choice"), "once per sheet");
-        }
-
-        [Test]
-        public void NothingToReset_OnAFreshBoard()
-        {
-            var f = NewFlow(new SaveData());
-            f.StartMain(6, 0);
-            Drain(f);
-            Assert.IsFalse(f.Session.TurntablesMoved);
-            Assert.IsFalse(f.ResetLeft);
-            Assert.IsFalse(f.Session.ResetTurntables(1));
         }
 
         [Test]

@@ -34,8 +34,6 @@ namespace KoiPath.Core
         public int Ads;
         /// <summary>Bonus hints from the optional ad after a pack today.</summary>
         public int Bonus;
-        /// <summary>"Reset turntables" from rewarded ads today (a cap of its own, turntable_reset_ad_daily_max).</summary>
-        public int ResetAds;
         /// <summary>Times each pack id was bought today.</summary>
         public Dictionary<string, int> Packs = new Dictionary<string, int>();
     }

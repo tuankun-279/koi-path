@@ -292,7 +292,7 @@ namespace KoiPath.UI
             int max = HintRules.Current.Max;
             Sheet.Begin(Loc.T(GameText.ShopTitle), null, max > 0 ? Loc.F(GameText.ShopHints, s.Hints, max) : null, null, UiRole.Accent, _now);
             Sheet.SetChip(Sheet.Shop.LotusIcon, s.Lotus.ToString());
-            Sheet.Shop.Fill(Flow, BuyPack, BuyReset);
+            Sheet.Shop.Fill(Flow, BuyPack);
             // one ad slot below the packs (never above them: lotus first, PO review P2-4)
             if (_bonusPack != null && Flow.BonusOffered(_bonusPack))
                 Sheet.Wide.Set(Loc.F(GameText.ShopBonus, HintShopRules.Current.Bonus), AdIcon, WatchShopBonus);
@@ -320,13 +320,6 @@ namespace KoiPath.UI
             if (!Flow.BuyHintPack(p, _shopFrom)) return;
             Sfx.Play(SfxId.HintGain);
             _bonusPack = Flow.BonusOffered(p) ? p : null;
-            DrawShop();
-        }
-
-        void BuyReset()
-        {
-            if (!Flow.BuyReset(_shopFrom)) return;
-            Sfx.Play(SfxId.HintGain);
             DrawShop();
         }
 

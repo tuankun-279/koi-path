@@ -52,7 +52,7 @@ namespace KoiPath.Tests
         [Test]
         public void FlowKeys_MapToTexts()
         {
-            foreach (var key in new[] { "toast_undo_life", "toast_undo", "toast_free_hint", "toast_board_stuck_undo", "toast_freeze_used" })
+            foreach (var key in new[] { "toast_undo_life", "toast_undo", "toast_free_hint", "toast_board_stuck_undo", "toast_board_stuck_turn", "toast_turn_locked", "toast_turn_used", "toast_turn_cancel", "toast_turn_still_stuck", "toast_freeze_used" })
                 Assert.That(GameText.ToastSource(key), Is.Not.EqualTo(key));
             foreach (var key in new[] { "tile", "canal", "t1", "t2", "t3", "t4" })
                 Assert.That(GameText.TipSource(key), Is.Not.Null);
