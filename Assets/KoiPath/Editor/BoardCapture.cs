@@ -372,6 +372,92 @@ namespace KoiPath.EditorTools
         }
 
         /// <summary>
+        /// "Reset turntables" on the stuck sheet (PO review 2026-12-14, Remote Config turntable_reset_per_game), light
+        /// theme, Vietnamese and English: the sheet with the small link under Restart + hint, the board while the
+        /// turntables turn back, and the board after it. Batch: <c>-executeMethod KoiPath.EditorTools.BoardCapture.BatchTurntableReset -captureOut &lt;dir&gt;</c>.
+        /// </summary>
+        public static void BatchTurntableReset()
+        {
+            string dir = Arg("-captureOut") ?? Path.GetFullPath("Captures");
+            try { CaptureTurntableReset(dir); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+
+        public static void CaptureTurntableReset(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene(BoardPrefabBuilder.ScenePath, OpenSceneMode.Single);
+            var ctrl = UnityEngine.Object.FindFirstObjectByType<PlayController>();
+            var cam = Camera.main;
+            var app = UnityEngine.Object.FindFirstObjectByType<AppFlow>();
+            Loc.Persist = false;
+            GameText.Register();
+            Themes.Set(ctrl.Light);
+            const double rating = 4.5;
+            var (n, moves) = FindStuck(rating);
+            double t = 0;
+            // the owner's model (2026-12-14): no free one, a stock of up to 5, 1 per level, 12 lotus, then an ad
+            app.Wire();
+            var owner = new TurntableResetRules { FreePerGame = 0, MaxPerGame = 1, StartStock = 0, StockMax = 5, LotusCost = 12, AdPerGame = 1, AdDailyMax = 3 };
+            var cases = new (string name, TurntableResetRules rules, int stock, int lotus, int used)[]
+            {
+                ("default_free", new TurntableResetRules(), 0, 3, 0),
+                ("owner_stock", owner, 2, 3, 0),
+                ("owner_lotus", owner, 0, 15, 0),
+                ("owner_ad", owner, 0, 3, 0),
+                ("owner_used", owner, 1, 3, 1),
+            };
+            try
+            {
+                foreach (var lang in new[] { "vi", "en" })
+                {
+                    Loc.Set(lang);
+                    foreach (var lt in UnityEngine.Object.FindObjectsByType<LocText>(FindObjectsInactive.Include, FindObjectsSortMode.None)) lt.Refresh();
+                    foreach (var c in cases)
+                    {
+                        TurntableResetRules.Current.CopyFrom(c.rules);
+                        var save = new SaveData { Lvl = n, R = rating, Hints = 3, Lotus = c.lotus, ResetStock = c.stock, ResetStartGiven = 5 };
+                        save.Tips["undo_hand"] = 2;
+                        foreach (var k in new[] { "tile", "canal" }) save.Tips[k] = 9;
+                        ctrl.Boot(save);
+                        app.PlayScreen.SetActive(true);
+                        app.Home.gameObject.SetActive(false);
+                        var flow = ctrl.Flow;
+                        flow.StartMain(n, t);
+                        Run(ctrl, ref t, 1.5);
+                        if (c.used > 0) flow.SetResetsUsedForTools(c.used, 0, 0);
+                        foreach (int g in moves) { flow.TapGroup(g, t); Run(ctrl, ref t, 0.1); }
+                        Run(ctrl, ref t, 3.0);
+                        Shot(cam, dir, $"reset_{lang}_{c.name}_sheet_1080x1920");
+                        if (c.name == "default_free")
+                        {
+                            ctrl.Modals.View.Close();
+                            flow.ChooseOnStuck(StuckChoice.ResetTables, t);
+                            Run(ctrl, ref t, 0.25);
+                            Shot(cam, dir, $"reset_{lang}_turning_1080x1920");
+                            Run(ctrl, ref t, 1.0);
+                            Shot(cam, dir, $"reset_{lang}_after_1080x1920");
+                        }
+                        if (c.name == "owner_stock")
+                        {
+                            ctrl.Modals.View.Close();
+                            flow.CloseModal();
+                            save.Lotus = 30;
+                            app.ShowHome();
+                            Run(ctrl, ref t, 1.0);
+                            app.Home.LotusButton.onClick.Invoke();
+                            Run(ctrl, ref t, 0.5);
+                            Shot(cam, dir, $"reset_{lang}_shop_owner_1080x1920");
+                            app.Sheet.Close();
+                        }
+                    }
+                }
+            }
+            finally { TurntableResetRules.Current.CopyFrom(new TurntableResetRules()); }
+            Debug.Log("[KoiPath] Turntable reset captures written to " + dir);
+        }
+
+        /// <summary>
         /// The golden lotus shop (owner 2026-12-10), light theme, Vietnamese and English: the home lotus chip with its
         /// "+", the shop with enough and with too few golden lotus, the bonus ad offer right after a 3-hint pack, a pack
         /// that does not fit under the hint cap, and the out-of-hints sheet with the shop button and the shop over play.
@@ -617,6 +703,8 @@ namespace KoiPath.EditorTools
             const double rating = 3.45;   // difficulty 6 at level 14, the reported board
             var save = new SaveData { Lvl = 14, R = rating, Hints = 3 };
             foreach (var k in new[] { "tile", "canal" }) save.Tips[k] = 9;
+            // the reported board came from the reference generator (closed-test build); the game now uses the eased one
+            save.Cache[14] = EncodedLevel.Encode(Generator.Make(Levels.Seed(14), 6, null));
             ctrl.Boot(save);
             app.PlayScreen.SetActive(true);
             app.Home.gameObject.SetActive(false);

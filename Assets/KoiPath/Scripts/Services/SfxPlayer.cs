@@ -94,7 +94,8 @@ namespace KoiPath.UI
                     Sfx.Play(SfxId.Blocked);
                     if (e.Lives > 0) Sfx.Play(SfxId.LifeLost, 1f, true, 0.15f);   // a blocked tap always costs a pearl
                     break;
-                case GameEventKind.Undone: Sfx.Play(SfxId.Undo); break;
+                case GameEventKind.Undone:
+                case GameEventKind.TurntablesReset: Sfx.Play(SfxId.Undo); break;
                 case GameEventKind.HintShown: if (!e.Free) Sfx.Play(SfxId.Hint); break;   // not the tutorial hand
                 case GameEventKind.Lost: Sfx.Play(SfxId.OutOfLives); break;
                 case GameEventKind.Won:

@@ -45,9 +45,11 @@ namespace KoiPath.Core
         {
             var m = Meta(n);
             int d = Adaptive.LevelD(m, rating);
-            return Generator.Make(Seed(n), d, m.Kind);
+            return Generator.Make(Seed(n), d, m.Kind, eased: true);
         }
 
+        /// <summary>The daily challenge keeps the reference generator (a fixed difficulty-5 challenge, the same board for
+        /// everyone; only main levels are eased, PO review 2026-12-14).</summary>
         public static LevelData GenerateDaily(DateTime localDay) => Generator.Make(DailySeed(localDay), DailyDifficulty, null);
     }
 

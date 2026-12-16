@@ -122,9 +122,38 @@ namespace KoiPath.UI
             else View.Primary.Set(Loc.T(GameText.Undo), Undo, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Undo, Clock); });
             View.Primary.SetEnabled(canUndo);
             View.Wide.Set(Loc.T(GameText.RestartHint), Hint, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.Hint, Clock); });
+            // PO review 2026-12-14: "Reset turntables" as a small link under the two main choices, with its state; all
+            // numbers from Remote Config turntable_reset_* (max per game 0 hides it)
+            SetResetLink();
             View.Done();
             // owner 2026-12-08/09: the first stuck board ever shows the tutorial hand on Undo (no level-4 card)
             if (canUndo && kind == UndoKind.Free && Flow.TakeUndoHand()) View.PointAt((RectTransform)View.Primary.transform, _now);
+        }
+
+        void SetResetLink()
+        {
+            var kind = Flow.ResetNext;
+            if (kind == ResetKind.Hidden) return;
+            var r = TurntableResetRules.Current;
+            string label;
+            switch (kind)
+            {
+                case ResetKind.Free: label = Loc.T(GameText.ResetFree); break;
+                case ResetKind.Stock: label = Loc.F(GameText.ResetStock, Flow.Save.ResetStock); break;
+                case ResetKind.Lotus: label = Loc.F(GameText.ResetLotus, r.LotusCost); break;
+                case ResetKind.Ad: label = Loc.T(GameText.ResetAd); break;
+                case ResetKind.UsedUp: label = Loc.T(GameText.ResetUsed); break;
+                default: label = r.LotusOn ? Loc.F(GameText.ResetNeed, r.LotusCost - Flow.Save.Lotus) : Loc.T(GameText.ResetNone); break;
+            }
+            if (kind == ResetKind.Ad) View.Link.Set(label, null, WatchAdForReset);
+            else View.Link.Set(label, null, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.ResetTables, Clock); });
+            View.Link.SetEnabled(Flow.ResetLeft);
+        }
+
+        void WatchAdForReset()
+        {
+            if (RewardedAds.Showing) return;
+            RewardedAds.Show(AdsConfig.ResetPlacement, () => { View.Close(); Flow.ChooseOnStuck(StuckChoice.ResetTables, Clock); }, null);
         }
 
         void WatchAdForUndo()

@@ -4,7 +4,7 @@ using KoiPath.Core;
 
 namespace KoiPath.Game
 {
-    public enum StuckChoice { Undo, Retry, Hint }
+    public enum StuckChoice { Undo, Retry, Hint, ResetTables }
 
     /// <summary>
     /// The game state machine above one board: level and daily starts, retry, hints, win/lose progression, daily
@@ -15,7 +15,7 @@ namespace KoiPath.Game
     /// </summary>
     public sealed class GameFlow
     {
-        enum Pending { None, Undo, Restart, Pause }
+        enum Pending { None, Undo, Restart, Pause, ResetTables }
 
         public SaveData Save { get; private set; }
         public RulesPolicy Policy { get; }
@@ -102,7 +102,9 @@ namespace KoiPath.Game
             _pending = Pending.None;
             // One game = one level: a retry of the same board keeps the rewarded-hint count, another level resets it.
             string game = mode == PlayMode.Daily ? "d" + DailyStreak.DayStr(_localNow()) : "m" + n;
-            if (game != _adHintGame) { _adHintGame = game; _adHintsUsed = 0; _undoFree = 0; _undoAd = 0; }
+            if (game != _adHintGame) { _adHintGame = game; _adHintsUsed = 0; _undoFree = 0; _undoAd = 0; _reset = default; }
+            TurntableReset.Sync(Save, TurntableResetRules.Current);
+            _stuckShownAt = -1;
             Session = new PlaySession(lv, n, mode, Policy);
             Emit(new GameEvent { Kind = GameEventKind.LevelStarted });
             var m = Levels.Meta(n);
@@ -306,6 +308,16 @@ namespace KoiPath.Game
                 case Pending.Restart:
                     Retry(now);
                     break;
+                case Pending.ResetTables:
+                {
+                    var kind = ResetNext;
+                    if (Session.Done || !Session.TurntablesMoved) break;
+                    if (!TurntableReset.Pay(Save, ref _reset, kind, Today, TurntableResetRules.Current)) break;
+                    Session.ResetTurntables(now);
+                    Log("turntable_reset_used", ("level", Session.N), ("kind", KindName(kind)));
+                    Persist();
+                    break;
+                }
                 case Pending.Pause:
                     if (Session.Done) return;
                     Session.ModalOpen = true;
@@ -318,6 +330,8 @@ namespace KoiPath.Game
         {
             if (Session == null) return;
             CloseModal();
+            _stuckShownAt = -1;
+            Log("stuck_choice", ("level", Session.N), ("choice", choice == StuckChoice.Undo ? "undo" : choice == StuckChoice.ResetTables ? "reset" : choice == StuckChoice.Hint ? "restart_hint" : "restart"));
             switch (choice)
             {
                 case StuckChoice.Undo:
@@ -329,6 +343,7 @@ namespace KoiPath.Game
                     Queue(Pending.Undo, now);
                     break;
                 case StuckChoice.Retry: Retry(now); break;
+                case StuckChoice.ResetTables: Queue(Pending.ResetTables, now); break;
                 case StuckChoice.Hint:
                 {
                     // owner 2026-12-10: Hint on a stuck board always starts the level again, then shows the first move
@@ -345,6 +360,61 @@ namespace KoiPath.Game
         string _adHintGame;
         int _adHintsUsed;
         int _undoFree, _undoAd;
+        ResetUse _reset;
+        double _stuckShownAt = -1;
+
+        /// <summary>
+        /// The next "Reset turntables" of this game (Remote Config turntable_reset_*): free, from the stock, for golden
+        /// lotus, for an ad, used up, none left, or hidden (off, or no turntable has turned).
+        /// </summary>
+        public ResetKind ResetNext
+        {
+            get
+            {
+                var r = TurntableResetRules.Current;
+                if (Session == null || !r.On || !Session.TurntablesMoved) return ResetKind.Hidden;
+                return TurntableReset.Next(Save, _reset, Today, r);
+            }
+        }
+
+        /// <summary>A reset can be used now (the view shows the ad first for <see cref="ResetKind.Ad"/>).</summary>
+        public bool ResetLeft
+        {
+            get { var k = ResetNext; return k == ResetKind.Free || k == ResetKind.Stock || k == ResetKind.Lotus || k == ResetKind.Ad; }
+        }
+
+        static string KindName(ResetKind k) => k == ResetKind.Free ? "free" : k == ResetKind.Stock ? "stock" : k == ResetKind.Lotus ? "lotus" : "ad";
+
+        /// <summary>Tools and screenshots: set the resets already used in this game.</summary>
+        public void SetResetsUsedForTools(int total, int free, int ad) => _reset = new ResetUse { Total = total, Free = free, Ad = ad };
+
+        /// <summary>
+        /// The app went to the background (or quit). Within 60 s of a stuck sheet that is still open, sends
+        /// <c>stuck_choice</c> with choice "quit" (PO review 2026-12-14: do players leave when stuck?).
+        /// </summary>
+        public void AppLeft(double now)
+        {
+            if (_stuckShownAt < 0 || Session == null || !Session.ModalOpen) return;
+            if (now - _stuckShownAt <= StuckQuitWindow) Log("stuck_choice", ("level", Session.N), ("choice", "quit"));
+            _stuckShownAt = -1;
+        }
+
+        public const double StuckQuitWindow = 60;
+
+        // ---------- "Reset turntables" in the golden lotus shop ----------
+
+        /// <summary>Why the shop's reset row cannot buy one now (None = it can).</summary>
+        public PackBlock ResetBuyState => TurntableReset.CheckBuy(Save, TurntableResetRules.Current);
+
+        /// <summary>Buys one reset into the stock with golden lotus. Sends <c>hint_pack_buy</c> with pack_id turntable_reset.</summary>
+        public bool BuyReset(string from)
+        {
+            int before = Save.Lotus, price = TurntableResetRules.Current.LotusCost;
+            if (!TurntableReset.Buy(Save, TurntableResetRules.Current)) return false;
+            Log("hint_pack_buy", ("pack_id", "turntable_reset"), ("hints", 0), ("price", price), ("lotus_before", before), ("ad", 0), ("from", from));
+            Persist();
+            return true;
+        }
 
         /// <summary>
         /// What the next undo of this game costs (owner 2026-12-10): free, a rewarded ad, or none left. The view shows
@@ -436,6 +506,7 @@ namespace KoiPath.Game
         public void ShopOpened(string from)
         {
             HintShop.Roll(Save, Today);
+            TurntableReset.Sync(Save, TurntableResetRules.Current);
             Log("hint_shop_open", ("from", from), ("lotus", Save.Lotus), ("hints", Save.Hints), ("level", Session != null ? Session.N : NextLevel));
         }
 
@@ -536,6 +607,9 @@ namespace KoiPath.Game
                 switch (e.Kind)
                 {
                     case GameEventKind.Stuck:
+                        Session.ModalOpen = true;
+                        _stuckShownAt = now;
+                        break;
                     case GameEventKind.Paused:
                         Session.ModalOpen = true;
                         break;

@@ -41,8 +41,10 @@ namespace KoiPath.Game
         /// <summary>The ad undo (owner 2026-12-10). No AdMob unit of its own: it loads the hint unit (see <see cref="UnitFor"/>);
         /// analytics still report placement "undo".</summary>
         public const string UndoPlacement = "undo";
+        /// <summary>The ad "Reset turntables" on the stuck sheet (2026-12-14). Loads the hint unit too.</summary>
+        public const string ResetPlacement = "turntable_reset";
 
-        public static readonly string[] GamePlacements = { HintPlacement, LotusPlacement, StreakPlacement, UndoPlacement };
+        public static readonly string[] GamePlacements = { HintPlacement, LotusPlacement, StreakPlacement, UndoPlacement, ResetPlacement };
 
         [Tooltip("Show Google's test ads. Turn off only after the real ad unit IDs below are filled in.")]
         public bool UseTestAds = true;
@@ -75,7 +77,7 @@ namespace KoiPath.Game
         {
             AdPlacementUnit unit = null;
             foreach (var p in Placements) if (p != null && p.Name == placement) { unit = p; break; }
-            if (unit == null && placement == UndoPlacement) return UnitFor(HintPlacement);   // one unit serves both
+            if (unit == null && (placement == UndoPlacement || placement == ResetPlacement)) return UnitFor(HintPlacement);   // one unit serves all three
 #if UNITY_IOS
             string real = unit != null ? unit.Ios : "";
             string test = TestRewardedIos;

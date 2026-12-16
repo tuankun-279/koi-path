@@ -61,6 +61,11 @@ namespace KoiPath.UI
 
         void Update() => Step(Now);
 
+        // a stuck sheet left within 60 s counts as stuck_choice "quit" (PO review 2026-12-14)
+        void OnApplicationPause(bool paused) { if (paused) Flow?.AppLeft(Now); }
+
+        void OnApplicationQuit() => Flow?.AppLeft(Now);
+
         /// <summary>One frame: timers, events, animations. Tools call it with their own clock.</summary>
         public void Step(double now)
         {

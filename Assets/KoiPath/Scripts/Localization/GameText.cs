@@ -48,6 +48,19 @@ namespace KoiPath.UI
         public const string ToastUndoNone = "No undo left on this level";
         /// <summary>Stuck sheet: start the level again and show the first move (owner 2026-12-10).</summary>
         public const string RestartHint = "Restart + hint";
+        /// <summary>Stuck sheet link: every turntable back to its start, the koi stay (PO review 2026-12-14, Remote Config).</summary>
+        public const string ResetTables = "Reset turntables";
+        public const string ResetFree = "Reset turntables · Free";
+        public const string ResetStock = "Reset turntables · {0} left";
+        public const string ResetLotus = "Reset turntables · {0} lotus";
+        public const string ResetAd = "Watch an ad · Reset turntables";
+        public const string ResetUsed = "Reset turntables · used on this level";
+        public const string ResetNeed = "Reset turntables · {0} more lotus";
+        public const string ResetNone = "Reset turntables · none left";
+        /// <summary>Golden lotus shop row: one reset into the stock (Remote Config turntable_reset_lotus_cost).</summary>
+        public const string ShopReset = "+1 reset";
+        public const string ShopResetHave = "Turntables · {0}/{1}";
+        public const string ShopResetFull = "Resets are full";
         public const string StuckPearlsNoUndo = "{0} pearls left";
         public const string PearlLeftOne = "{0} pearl left";
         public const string HintCount = "Hint ({0})";
@@ -160,14 +173,15 @@ namespace KoiPath.UI
         public const string TipCanal = "<b>Current</b>: koi that touch it are carried along the water and come out at the arrow. The current never blocks koi.";
 
         // ----- tutorial card (levels 1-4) -----
-        public const string Tut1 = "Tap a <b>school of koi</b>: the leader swims straight where its nose points and the school follows. The way ahead must be clear to the edge, <b>its own school included</b>. A blocked tap costs 1 pearl.";
+        public const string Tut1 = "Tap a <b>school of koi</b>: the leader swims straight where its nose points and the school follows. The way ahead must be clear of other schools to the edge (its own body never blocks). A blocked tap costs 1 pearl.";
         public const string Tut2 = "A <b>turntable</b> turns koi 90° along its blade. Each time a school swims through, it <b>turns 90°</b>, so the order matters.";
         public const string Tut3 = "<b>Current</b>: koi that touch it are carried along the water and come out at the <b>arrow</b>. It never blocks and never turns.";
-        public const string Tut4 = "From now on you can <b>get stuck</b> by playing in the wrong order. Then use <b>Undo</b> (costs 1 pearl) or a <b>Hint</b>.";
+        public const string Tut4 = "From now on you can <b>get stuck</b> by playing in the wrong order. Then use <b>Undo</b> (free once per level) or a <b>Hint</b>.";
 
         // ----- toasts -----
         public const string ToastUndoLife = "Undone · -1 pearl";
         public const string ToastUndo = "Undone";
+        public const string ToastTablesReset = "Turntables are back at the start";
         public const string ToastFreeHint = "A free hint for you";
         public const string ToastStuckUndo = "This board is stuck · try Undo";
         public const string ToastFreezeUsed = "Used {0} streak saver(s)";
@@ -205,6 +219,17 @@ namespace KoiPath.UI
             { UndoAd, "Quảng cáo · Hoàn tác" },
             { ToastUndoNone, "Hết lượt hoàn tác ở màn này" },
             { RestartHint, "Chơi lại + gợi ý" },
+            { ResetTables, "Đặt lại ô xoay" },
+            { ResetFree, "Đặt lại ô xoay · Miễn phí" },
+            { ResetStock, "Đặt lại ô xoay · còn {0}" },
+            { ResetLotus, "Đặt lại ô xoay · {0} sen" },
+            { ResetAd, "Quảng cáo · Đặt lại ô xoay" },
+            { ResetUsed, "Đặt lại ô xoay · đã dùng ở màn này" },
+            { ResetNeed, "Đặt lại ô xoay · cần thêm {0} sen" },
+            { ResetNone, "Đặt lại ô xoay · hết lượt" },
+            { ShopReset, "+1 đặt lại" },
+            { ShopResetHave, "Ô xoay · có {0}/{1}" },
+            { ShopResetFull, "Lượt đặt lại đã đầy" },
             { StuckPearlsNoUndo, "Còn {0} ngọc trai" },
             { PearlLeftOne, "Còn {0} ngọc trai" },
             { HintCount, "Gợi ý ({0})" },
@@ -287,12 +312,13 @@ namespace KoiPath.UI
             { ResetAll, "Xoá hết" },
             { TipTile, "<b>Ô xoay</b>: cá rẽ 90° theo lưỡi kính. Mỗi lần có đàn đi qua, ô xoay thêm 90°." },
             { TipCanal, "<b>Dòng chảy</b>: cá chạm vào sẽ bị cuốn theo chiều nước và ra ở chỗ có mũi tên. Dòng chảy không chặn cá." },
-            { Tut1, "Chạm vào một <b>đàn cá</b>: cá đầu đàn bơi thẳng theo hướng mũi, cả đàn theo sau. Đường phía trước phải trống tới mép hồ, <b>kể cả thân đàn mình</b>. Bị chặn thì mất 1 ngọc trai." },
+            { Tut1, "Chạm vào một <b>đàn cá</b>: cá đầu đàn bơi thẳng theo hướng mũi, cả đàn theo sau. Đường phía trước tới mép hồ không được có đàn khác (thân đàn mình không chặn). Bị chặn thì mất 1 ngọc trai." },
             { Tut2, "<b>Ô xoay</b> làm đàn cá rẽ 90° theo lưỡi kính. Mỗi khi một đàn bơi qua, ô xoay <b>thêm 90°</b>, nên thứ tự đi rất quan trọng." },
             { Tut3, "<b>Dòng chảy</b>: cá chạm vào sẽ bị cuốn theo chiều nước và ra ở chỗ có <b>mũi tên</b>. Dòng chảy không chặn và không xoay." },
-            { Tut4, "Từ giờ có thể <b>bị kẹt</b> nếu đi sai thứ tự. Kẹt thì dùng <b>Hoàn tác</b> (mất 1 ngọc trai) hoặc <b>Gợi ý</b>." },
+            { Tut4, "Từ giờ có thể <b>bị kẹt</b> nếu đi sai thứ tự. Kẹt thì dùng <b>Hoàn tác</b> (miễn phí 1 lần mỗi màn) hoặc <b>Gợi ý</b>." },
             { ToastUndoLife, "Đã hoàn tác · -1 ngọc trai" },
             { ToastUndo, "Đã hoàn tác" },
+            { ToastTablesReset, "Ô xoay đã về vị trí ban đầu" },
             { ToastFreeHint, "Tặng 1 gợi ý miễn phí" },
             { ToastStuckUndo, "Bàn này đã kẹt · hãy Hoàn tác" },
             { ToastFreezeUsed, "Đã dùng {0} lần giữ chuỗi" },
@@ -319,6 +345,7 @@ namespace KoiPath.UI
             {
                 case "toast_undo_life": return ToastUndoLife;
                 case "toast_undo": return ToastUndo;
+                case "toast_tables_reset": return ToastTablesReset;
                 case "toast_undo_none": return ToastUndoNone;
                 case "toast_free_hint": return ToastFreeHint;
                 case "toast_board_stuck_undo": return ToastStuckUndo;

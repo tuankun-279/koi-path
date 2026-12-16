@@ -520,6 +520,8 @@ namespace KoiPath.EditorTools
             sh.GetComponent<VerticalLayoutGroup>().spacing = 18;
             var shop = sh.gameObject.AddComponent<LotusShop>();
             shop.LotusIcon = ArtPaths.Sprite("Icons/ic_lotus");
+            shop.HintIcon = ArtPaths.Sprite("Icons/ic_hint");
+            shop.ResetIcon = ArtPaths.Sprite("Board/turn_glyph");
             shop.Rows = new LotusShop.Row[KoiPath.Core.HintShop.MaxPacks];
             for (int i = 0; i < shop.Rows.Length; i++)
             {
@@ -543,7 +545,7 @@ namespace KoiPath.EditorTools
                 brt.pivot = new Vector2(1, 0.5f);
                 brt.anchoredPosition = new Vector2(-14, 0);
                 buy.Fade = buy.gameObject.AddComponent<CanvasGroup>();
-                shop.Rows[i] = new LotusShop.Row { Root = row.gameObject, Amount = amount, Note = note, Buy = buy };
+                shop.Rows[i] = new LotusShop.Row { Root = row.gameObject, Icon = icon, Amount = amount, Note = note, Buy = buy };
             }
             sh.gameObject.SetActive(false);
             return shop;
