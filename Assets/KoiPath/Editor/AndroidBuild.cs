@@ -30,6 +30,9 @@ namespace KoiPath.EditorTools
     /// Real AdMob ids (release only): <see cref="LocalAdIds"/> writes them from <c>ads.local.json</c> before every Android
     /// build; development builds always load Google's test units (<see cref="AdsConfig"/>).
     /// Building is not uploading: the owner uploads to Play Console.
+    /// Version code (2026-12-18, Play refused a second upload of code 6): the Release AAB never reuses a code. It builds
+    /// with at least <see cref="LastUploadedCode"/> + 1 and one more than the last Release AAB built on this computer,
+    /// and raises Player Settings to that number before the Save dialog, so the file name shows it.
     /// </summary>
     public static class AndroidBuild
     {
@@ -39,6 +42,14 @@ namespace KoiPath.EditorTools
         public const string DevMenu = "Tools/KoiPath/Build/Android Dev APK";
         public const string ReleaseApkMenu = "Tools/KoiPath/Build/Android Release APK (phone test)";
         public const string ReleaseAabMenu = "Tools/KoiPath/Build/Android Release AAB";
+
+        /// <summary>The highest version code Play Console already has (0.3.0 was code 6). Raise it after each upload.</summary>
+        public const int LastUploadedCode = 6;
+
+        static string LastBuiltKey => "KoiPath.LastReleaseAabCode." + PlayerSettings.applicationIdentifier;
+
+        /// <summary>The code the next Release AAB builds with: never one Play has, never one built here before.</summary>
+        public static int NextReleaseCode(int current, int lastUploaded, int lastBuilt) => Math.Max(current, Math.Max(lastUploaded, lastBuilt) + 1);
 
         [Serializable] sealed class Signing { public string keystore = ""; public string alias = ""; }
 
@@ -81,7 +92,17 @@ namespace KoiPath.EditorTools
             // Firebase: without the file Analytics and Crashlytics would not start in the release
             if (!File.Exists(ServicesFile))
                 return Fail(kind, ServicesFile + " is missing. Download it from Firebase > Project settings > Your apps and put it in Assets/.");
-            // the name and folder first: Cancel leaves every setting untouched
+            if (bundle)
+            {
+                int code = NextReleaseCode(PlayerSettings.Android.bundleVersionCode, LastUploadedCode, EditorPrefs.GetInt(LastBuiltKey, 0));
+                if (code != PlayerSettings.Android.bundleVersionCode)
+                {
+                    Debug.Log("[AndroidBuild] version code " + PlayerSettings.Android.bundleVersionCode + " is already used, building with " + code);
+                    PlayerSettings.Android.bundleVersionCode = code;
+                    AssetDatabase.SaveAssets();
+                }
+            }
+            // the name and folder first: Cancel leaves the other settings untouched
             string output = bundle ? BuildOutput.Choose("aab", "release") : BuildOutput.Choose("apk", "release");
             if (output == null) return false;
 
@@ -122,7 +143,9 @@ namespace KoiPath.EditorTools
                           + (setPath ? " (" + SigningFile + ")" : " (Player Settings)") + ", output " + Path.GetFullPath(output));
                 EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.development = false;
-                return Done(kind, Build(output, BuildOptions.None));
+                bool ok = Done(kind, Build(output, BuildOptions.None));
+                if (ok && bundle) EditorPrefs.SetInt(LastBuiltKey, PlayerSettings.Android.bundleVersionCode);
+                return ok;
             }
             finally
             {

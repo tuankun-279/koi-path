@@ -56,10 +56,18 @@ namespace KoiPath.Tests
         }
 
         [Test]
-        public void NextBuild_IsVersionCode4()
+        public void NextBuild_HasAnUnusedVersionCode()
         {
-            Assert.AreEqual("0.1.0", PlayerSettings.bundleVersion);
-            Assert.GreaterOrEqual(PlayerSettings.Android.bundleVersionCode, 4, "code 3 is already on Play");
+            Assert.Greater(PlayerSettings.Android.bundleVersionCode, AndroidBuild.LastUploadedCode, "Play already has that code");
+        }
+
+        [Test]
+        public void ReleaseCode_NeverReusesOne()
+        {
+            Assert.AreEqual(7, AndroidBuild.NextReleaseCode(6, 6, 0), "code 6 is on Play");
+            Assert.AreEqual(8, AndroidBuild.NextReleaseCode(7, 6, 7), "7 was built here already");
+            Assert.AreEqual(9, AndroidBuild.NextReleaseCode(9, 6, 7), "a higher code set by hand stays");
+            Assert.AreEqual(7, AndroidBuild.NextReleaseCode(1, 6, 0));
         }
     }
 }
