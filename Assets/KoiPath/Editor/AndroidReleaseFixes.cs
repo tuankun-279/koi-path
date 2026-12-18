@@ -31,7 +31,8 @@ namespace KoiPath.EditorTools
             if (UserBuildSettings.DebugSymbols.level == Unity.Android.Types.DebugSymbolLevel.None)
                 UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
             // without this flag the symbols only go into a separate zip (seen on a first upload)
-            UserBuildSettings.DebugSymbols.format |= Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
+            UserBuildSettings.DebugSymbols.format |= Unity.Android.Types.DebugSymbolFormat.IncludeInBundle
+                                                     | Unity.Android.Types.DebugSymbolFormat.Zip;   // kept beside the build for Crashlytics
         }
 
         public void OnPostGenerateGradleAndroidProject(string path)

@@ -22,10 +22,10 @@ namespace KoiPath.EditorTools
         public static string SuggestedName(string product, string version, int versionCode, string extension, string suffix = "") =>
             Safe(product) + "-" + Safe(version) + "-vc" + versionCode + (string.IsNullOrEmpty(suffix) ? "" : "-" + Safe(suffix)) + "." + extension.TrimStart('.');
 
-        static string Safe(string s)
+        static string Safe(string s, bool spaces = true)
         {
             foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_');
-            return s.Replace(' ', '_');
+            return spaces ? s.Replace(' ', '_') : s;
         }
 
         /// <summary>The value after <paramref name="flag"/> in the command line (any case), or null.</summary>
@@ -38,6 +38,38 @@ namespace KoiPath.EditorTools
 
         /// <summary>The EditorPrefs key of the last folder for one type of build in this project.</summary>
         public static string FolderKey(string projectId, string type) => "KoiPath.BuildOutput." + projectId + "." + type;
+
+        /// <summary>
+        /// The two folders Unity writes beside a build (IL2CPP sources and Burst debug info). Crash reports do
+        /// not need them: the symbols are in the *.symbols.zip beside the build and in the release bundle
+        /// (<see cref="AndroidReleaseFixes"/>).
+        /// </summary>
+        public static string[] ExtraFolders(string outputPath, string productName)
+        {
+            string full = Path.GetFullPath(outputPath), folder = Path.GetDirectoryName(full);
+            return new[]
+            {
+                Path.Combine(folder, Path.GetFileNameWithoutExtension(full) + "_BackUpThisFolder_ButDontShipItWithYourGame"),
+                Path.Combine(folder, Safe(productName, false) + "_BurstDebugInformation_DoNotShip"),
+            };
+        }
+
+        /// <summary>
+        /// Deletes <see cref="ExtraFolders"/> of this build (owner 2026-12-16: no backup folders). Other builds' folders
+        /// stay. A folder that cannot be deleted is only a warning: the build itself is fine.
+        /// </summary>
+        public static void DeleteExtraFolders(string outputPath, string productName)
+        {
+            foreach (string dir in ExtraFolders(outputPath, productName))
+            {
+                if (!Directory.Exists(dir)) continue;
+                try { Directory.Delete(dir, true); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    Debug.LogWarning("[BuildOutput] could not delete " + dir + ": " + e.Message);
+                }
+            }
+        }
 
         /// <summary>The type of build a folder is remembered for: the extension plus the suffix, e.g. "apk-dev".</summary>
         public static string TypeOf(string extension, string suffix) => extension + (string.IsNullOrEmpty(suffix) ? "" : "-" + suffix);

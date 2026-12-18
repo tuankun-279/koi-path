@@ -177,6 +177,7 @@ namespace KoiPath.EditorTools
             string line = $"{kind} {s.result}: {s.outputPath}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime}";
             Debug.Log("[AndroidBuild] " + line);
             bool ok = s.result == BuildResult.Succeeded;
+            if (ok) BuildOutput.DeleteExtraFolders(s.outputPath, PlayerSettings.productName);
             if (!Application.isBatchMode)
             {
                 if (ok) EditorUtility.RevealInFinder(s.outputPath);

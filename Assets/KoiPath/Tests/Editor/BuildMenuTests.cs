@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using KoiPath.EditorTools;
@@ -40,6 +41,32 @@ namespace KoiPath.Tests
             Assert.AreEqual("apk-dev", BuildOutput.TypeOf("apk", "dev"));
             Assert.AreNotEqual(BuildOutput.FolderKey("p", BuildOutput.TypeOf("apk", "dev")), BuildOutput.FolderKey("p", BuildOutput.TypeOf("apk", "release")));
             Assert.AreNotEqual(BuildOutput.FolderKey("p", "aab-release"), BuildOutput.FolderKey("q", "aab-release"));
+        }
+
+        [Test]
+        public void DeleteExtraFolders_RemovesOnlyThisBuildsFolders()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "koipath-build-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                string output = Path.Combine(root, "KoiPath-0.2.0-vc6-release.aab");
+                string backup = Path.Combine(root, "KoiPath-0.2.0-vc6-release_BackUpThisFolder_ButDontShipItWithYourGame");
+                string burst = Path.Combine(root, "Koi Path Puzzle_BurstDebugInformation_DoNotShip");
+                string other = Path.Combine(root, "KoiPath-0.1.0_BackUpThisFolder_ButDontShipItWithYourGame");
+                foreach (string d in new[] { backup, burst, other })
+                {
+                    Directory.CreateDirectory(Path.Combine(d, "sub"));
+                    File.WriteAllText(Path.Combine(d, "sub", "a.txt"), "x");
+                }
+                File.WriteAllText(output, "aab");
+                BuildOutput.DeleteExtraFolders(output, "Koi Path Puzzle");
+                Assert.IsFalse(Directory.Exists(backup));
+                Assert.IsFalse(Directory.Exists(burst));
+                Assert.IsTrue(Directory.Exists(other), "another build's folder stays");
+                Assert.IsTrue(File.Exists(output), "the build stays");
+                Assert.DoesNotThrow(() => BuildOutput.DeleteExtraFolders(output, "Koi Path Puzzle"), "nothing left to delete");
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }
 
         [Test]

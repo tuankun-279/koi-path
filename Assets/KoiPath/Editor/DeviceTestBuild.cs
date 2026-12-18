@@ -80,6 +80,7 @@ namespace KoiPath.EditorTools
                 scenes = scenes, locationPathName = path, target = BuildTarget.Android, options = options,
             });
             var s = report.summary;
+            if (s.result == BuildResult.Succeeded) BuildOutput.DeleteExtraFolders(path, PlayerSettings.productName);
             return s.result + " size=" + s.totalSize + " errors=" + s.totalErrors;
         }
     }
